@@ -3,6 +3,12 @@
 All notable changes are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- Requires `phactorial/phactorial` `^1.0`, the first stable release, whose API is the one 0.21 shipped. Output is unchanged. Phactorial makes no breaking changes within 1.x, so this is the last Quoin release that has to move with a Phactorial minor; see Phactorial's [stability page](https://one-learning-community.github.io/phactorial/stability.html). Code that also requires `phactorial/phactorial` directly at `^0.21` needs `^1.0`.
+
 ## [0.21.1] - 2026-12-15
 
 ### Fixed

@@ -30,7 +30,7 @@
         "ext-mbstring": "*",
         "ext-zlib": "*",
         "dskripchenko/php-pdf": "^1.30",
-        "phactorial/phactorial": "^0.21"
+        "phactorial/phactorial": "^1.0"
     },
     "require-dev": {
         "bacon/bacon-qr-code": "^3.1",

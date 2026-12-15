@@ -12,7 +12,7 @@ A breaking change to the public API waits for the next major version (2.0). Mino
 
 ## The three packages move together
 
-`quoin/core`, `quoin/laravel` and `quoin/docx` share one version number and are released together. Word export and the Blade package use parts of the core that aren't public, so install the same minor version of each. Before 1.0, Composer enforces this: the other packages require the matching core minor, such as `^0.21` for 0.21. Equations come from `phactorial/phactorial`, which is a separate version line with its own releases; core requires a compatible Phactorial minor.
+`quoin/core`, `quoin/laravel` and `quoin/docx` share one version number and are released together. Word export and the Blade package use parts of the core that aren't public, so install the same minor version of each. Before 1.0, Composer enforces this: the other packages require the matching core minor, such as `^0.21` for 0.21. Equations come from `phactorial/phactorial`, which is a separate version line with its own releases. Core requires `^1.0`, and Phactorial makes no breaking changes within 1.x, so any later 1.x release fits.
 
 ## What the promise covers
 
