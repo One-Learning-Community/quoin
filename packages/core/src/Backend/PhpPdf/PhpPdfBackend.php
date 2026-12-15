@@ -218,7 +218,6 @@ final class PhpPdfBackend implements Backend, PdfPageLoader, TaggingCapability
                 }
             }
             if ($tagged) {
-                \assert($this->root !== null);
                 $this->headings = $this->root->headings();
                 $this->structureHasContent = $this->root->holdsContent();
                 $this->writeStructure($doc, $this->root);

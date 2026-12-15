@@ -223,6 +223,6 @@ final class ColumnFlowBalanceTest extends TestCase
     {
         $this->paginate(Document::make($this->page()->body($this->flow(...self::lines(1, 7)))));
         self::assertSame([], $this->warnings);
-        self::assertNull($this->lastCtx?->lastFailurePath);
+        self::assertNull($this->lastCtx->lastFailurePath);
     }
 }

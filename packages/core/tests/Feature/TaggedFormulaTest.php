@@ -123,7 +123,7 @@ final class TaggedFormulaTest extends TestCase
             \Quoin\Link::to('https://e.example', Equation::of(\Phactorial\Math::tex('E = mc^2'))),
         )->toPdf(new PdfOptions(tagged: true))->bytes();
 
-        self::assertSame(['the x squared link', 'E = mc²'], array_values(StructTree::linkContents($pdf)));
+        self::assertSame(['the x squared link', 'E = mc²'], StructTree::linkContents($pdf));
     }
 
     public function test_mathtype_and_wiris_mathml_alttext_is_the_formula_alt(): void
