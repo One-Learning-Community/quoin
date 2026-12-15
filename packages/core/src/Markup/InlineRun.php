@@ -7,6 +7,7 @@ namespace Quoin\Markup;
 use Phactorial\Node\Node as MathNode;
 use Quoin\Span;
 use Quoin\Style\Style;
+use Quoin\Support\AltText;
 
 /**
  * Accumulates the inline content of one block, collapsing whitespace the way
@@ -39,9 +40,9 @@ final class InlineRun
     }
 
     /** A formula takes only the color, size, background and link of the text around it, not its weight, slant, spacing or decorations. */
-    public function math(MathNode $math, Style $style, ?string $href): void
+    public function math(MathNode $math, Style $style, ?string $href, string $alt = ''): void
     {
-        $this->spans[] = new Span('', new Style(fontSize: $style->fontSize, color: $style->color, background: $style->background), $href, math: $math);
+        $this->spans[] = new Span('', new Style(fontSize: $style->fontSize, color: $style->color, background: $style->background), $href, math: $math, mathAlt: AltText::normalize($alt));
     }
 
     public function break(bool $preserve = false): void

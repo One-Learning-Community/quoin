@@ -57,7 +57,7 @@ final class Text implements Styled, Annotated
             $clean = Utf8::scrub($span->text, $changed);
             if ($changed) {
                 $bad = true;
-                $spans[$i] = new Span($clean, $span->style, $span->href, $span->lineBreak, $span->styleName, $span->base, $span->math);
+                $spans[$i] = new Span($clean, $span->style, $span->href, $span->lineBreak, $span->styleName, $span->base, $span->math, $span->mathAlt);
             }
         }
         return $spans;

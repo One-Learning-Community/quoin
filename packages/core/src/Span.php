@@ -10,6 +10,7 @@ use Phactorial\Math;
 use Phactorial\Node\Node as MathNode;
 use Quoin\Paint\Link as PaintLink;
 use Quoin\Style\Style;
+use Quoin\Support\AltText;
 
 final readonly class Span
 {
@@ -27,6 +28,8 @@ final readonly class Span
         public ?Style $base = null,
         /** An inline equation, set in text style among the words; $text is empty then. Build it with {@see self::math()}. */
         public ?MathNode $math = null,
+        /** For an inline equation: what a tagged PDF gives a screen reader for it; empty for the formula's linear text. */
+        public string $mathAlt = '',
     ) {
         // The same checks as Link::to(); the address is kept as markup trims it.
         $this->href = $href === null ? null : PaintLink::checked($href, 'Span');
@@ -70,6 +73,20 @@ final readonly class Span
     public static function math(string|MathNode ...$parts): self
     {
         return new self('', Style::none(), math: Math::row(...$parts));
+    }
+
+    /**
+     * The alt text of an equation made with {@see self::math()}: what a tagged PDF gives a screen reader for it.
+     * Runs of whitespace are collapsed to one space; a blank string goes back to the formula's linear text.
+     *
+     * @throws \InvalidArgumentException for a span that is not an equation
+     */
+    public function alt(string $text): self
+    {
+        if ($this->math === null) {
+            throw new \InvalidArgumentException('Span::alt() is for an equation made with Span::math().');
+        }
+        return new self($this->text, $this->style, $this->href, $this->lineBreak, $this->styleName, $this->base, $this->math, AltText::normalize($text));
     }
 
     public static function break(): self

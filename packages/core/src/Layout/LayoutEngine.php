@@ -10,6 +10,7 @@ use Quoin\Paint\{Anchor, Bookmark, Tag};
 use Quoin\Style\{ComputedStyle, Direction, StyleName};
 use Quoin\Toc\{HeadingText, TocLine};
 use Quoin\Tree\{Expander, NodePath, Region};
+use Quoin\Text\FormulaAlt;
 use Quoin\Value\Auto;
 
 /**
@@ -370,6 +371,7 @@ final class LayoutEngine
                 ? new Tag('Figure', $key, alt: $alt)
                 : $this->undescribed($node->isDecorative(), 'An SVG with no title'),
             $node instanceof QrCode => new Tag('Figure', $key, alt: $node->label()),
+            $node instanceof Equation => new Tag('Formula', $key, alt: FormulaAlt::of($node->math(), $node->altText()), attributes: ['O' => 'Layout', 'Placement' => 'Block']),
             $node instanceof PdfPage, $node instanceof Spacer => Tag::artifact($key),
             default => null,
         };

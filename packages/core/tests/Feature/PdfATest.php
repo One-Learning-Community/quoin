@@ -146,7 +146,7 @@ final class PdfATest extends TestCase
     {
         $svg = static fn (string $body): Svg => Svg::fromString('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">' . $body . '</svg>')->alt('x');
         yield 'opacity on a box' => [Column::make(Text::make('x'))->opacity(0.5), 'opacity'];
-        yield 'a colour with alpha' => [Text::make('x')->color('#ff000080'), 'alpha'];
+        yield 'a color with alpha' => [Text::make('x')->color('#ff000080'), 'alpha'];
         yield 'a background with alpha' => [Column::make(Text::make('x'))->background('#00ff0080'), 'alpha'];
         yield 'an image with an alpha channel' => [Image::bytes(TestImages::png(alpha: true))->alt('x'), 'an image with an alpha channel'];
         yield 'svg opacity' => [$svg('<rect width="5" height="5" opacity="0.5"/>'), 'SVG'];

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Quoin\Layout;
 
 use Quoin\{Column, Node, Text, Toc};
-use Quoin\Paint\{Tag, TextRun, TocSlot};
+use Quoin\Paint\{Clip, Op, Opacity, Tag, Tagged, TextRun, TocSlot};
 use Quoin\Style\ComputedStyle;
 use Quoin\Text\{CachedFont, FontStyle};
 use Quoin\Toc\{HeadingText, TocLine};
@@ -174,14 +174,28 @@ final class TocLayouter implements Layouter
      */
     private static function runs(Fragment $f, float $dx, float $dy): array
     {
-        $out = [];
-        foreach ($f->ops() as $op) {
-            if ($op instanceof TextRun) {
-                $out[] = [$dy + $op->baseline, $dx + $op->x + $op->font->advance($op->text, $op->size, $op->letterSpacing)];
-            }
-        }
+        $out = self::opRuns($f->ops(), $dx, $dy);
         foreach ($f->children() as $child) {
             array_push($out, ...self::runs($child['fragment'], $dx + $child['x'], $dy + $child['y']));
+        }
+        return $out;
+    }
+
+    /**
+     * The runs among $ops, looking inside groups (a tagged PDF wraps runs in Span parts).
+     *
+     * @param list<Op> $ops
+     * @return list<array{float, float}>
+     */
+    private static function opRuns(array $ops, float $dx, float $dy): array
+    {
+        $out = [];
+        foreach ($ops as $op) {
+            if ($op instanceof TextRun) {
+                $out[] = [$dy + $op->baseline, $dx + $op->x + $op->font->advance($op->text, $op->size, $op->letterSpacing)];
+            } elseif ($op instanceof Tagged || $op instanceof Clip || $op instanceof Opacity) {
+                array_push($out, ...self::opRuns($op->ops, $dx, $dy));
+            }
         }
         return $out;
     }

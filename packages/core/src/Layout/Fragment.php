@@ -48,6 +48,16 @@ final class Fragment
         $this->slots[] = $s;
     }
 
+    /**
+     * Replaces the ops from index $from on, as when a painted line is regrouped for tagging.
+     *
+     * @param list<Op> $ops
+     */
+    public function replaceOpsFrom(int $from, array $ops): void
+    {
+        $this->ops = [...array_slice($this->ops, 0, $from), ...$ops];
+    }
+
     /** @return list<Op> */
     public function ops(): array
     {

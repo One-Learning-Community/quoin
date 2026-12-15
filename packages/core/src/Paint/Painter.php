@@ -212,6 +212,7 @@ final class Painter
             $op instanceof Link => new Link($op->x + $dx, $op->y + $dy, $op->width, $op->height, $op->uri, $op->description),
             $op instanceof Clip => new Clip($op->x + $dx, $op->y + $dy, $op->width, $op->height, array_map(static fn (Op $o): Op => self::translate($o, $dx, $dy), $op->ops)),
             $op instanceof Opacity => new Opacity($op->alpha, array_map(static fn (Op $o): Op => self::translate($o, $dx, $dy), $op->ops)),
+            $op instanceof Tagged => new Tagged($op->tag, array_map(static fn (Op $o): Op => self::translate($o, $dx, $dy), $op->ops)),
             default => throw new \LogicException(sprintf('Painter cannot translate %s.', $op::class)),
         };
     }

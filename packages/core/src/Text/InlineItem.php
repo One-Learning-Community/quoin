@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Quoin\Text;
 
 use Phactorial\Layout\Box;
+use Phactorial\Node\Node as MathNode;
 use Quoin\Style\ComputedStyle;
 
 /** @internal Engine detail, not public API. It may change in any release. */
@@ -29,6 +30,9 @@ final readonly class InlineItem
         public ?Box $math = null,
         /** for an item of a link: what the whole link says, for its description in a tagged PDF (set only when tagging) */
         public ?string $linkText = null,
+        /** for an inline equation: the formula $math was laid out from, and its alt text (empty for the default), read only when tagging */
+        public ?MathNode $formula = null,
+        public string $formulaAlt = '',
     ) {
     }
 
@@ -40,16 +44,16 @@ final readonly class InlineItem
 
     public function withWidth(float $width): self
     {
-        return new self($this->kind, $this->text, $this->font, $this->size, $width, $this->style, $this->href, $this->breakAfter, $this->box, $this->math, $this->linkText);
+        return new self($this->kind, $this->text, $this->font, $this->size, $width, $this->style, $this->href, $this->breakAfter, $this->box, $this->math, $this->linkText, $this->formula, $this->formulaAlt);
     }
 
     public function withText(string $text, float $width, bool $breakAfter): self
     {
-        return new self($this->kind, $text, $this->font, $this->size, $width, $this->style, $this->href, $breakAfter, $this->box, $this->math, $this->linkText);
+        return new self($this->kind, $text, $this->font, $this->size, $width, $this->style, $this->href, $breakAfter, $this->box, $this->math, $this->linkText, $this->formula, $this->formulaAlt);
     }
 
     public function withLinkText(string $linkText): self
     {
-        return new self($this->kind, $this->text, $this->font, $this->size, $this->width, $this->style, $this->href, $this->breakAfter, $this->box, $this->math, $linkText);
+        return new self($this->kind, $this->text, $this->font, $this->size, $this->width, $this->style, $this->href, $this->breakAfter, $this->box, $this->math, $linkText, $this->formula, $this->formulaAlt);
     }
 }

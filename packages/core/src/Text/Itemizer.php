@@ -59,7 +59,7 @@ final class Itemizer
                     $pending = null;
                 }
                 $box = $this->mathBox($span->math, $style, false);
-                $items[] = new InlineItem('word', '', $font, $style->fontSize, $box->width, $style, $span->href, false, false, $box);
+                $items[] = new InlineItem('word', '', $font, $style->fontSize, $box->width, $style, $span->href, false, false, $box, formula: $span->math, formulaAlt: $span->mathAlt);
                 $atStart = false;
                 continue;
             }
@@ -203,7 +203,12 @@ final class Itemizer
                 }
                 $text = '';
                 for ($k = $i; $k <= $j; $k++) {
-                    $text .= $items[$k]->kind === 'break' ? ' ' : $items[$k]->text;
+                    $item = $items[$k];
+                    $text .= match (true) {
+                        $item->kind === 'break' => ' ',
+                        $item->formula !== null => ' ' . FormulaAlt::of($item->formula, $item->formulaAlt) . ' ',
+                        default => $item->text,
+                    };
                 }
                 $text = trim((string) preg_replace('/\s+/u', ' ', $text));
             }

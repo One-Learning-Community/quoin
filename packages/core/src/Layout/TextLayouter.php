@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Quoin\Layout;
 
 use Quoin\{Node, Text};
-use Quoin\Paint\{Line as LineOp, Link as LinkOp, Rect, TextRun};
+use Quoin\Paint\{Line as LineOp, Link as LinkOp, Op, Rect, Tag, Tagged, TextRun};
 use Quoin\Style\{ComputedStyle, TextAlign, WhiteSpace};
-use Quoin\Text\{FontStyle, InlineItem, Itemizer, Line, LineBreaker};
+use Quoin\Text\{FontStyle, FormulaAlt, InlineItem, Itemizer, Line, LineBreaker};
 use Quoin\Value\Length;
 
 /**
@@ -279,8 +279,11 @@ final class TextLayouter implements Layouter
         BoxGeometry::decorate($f, $style, $box['first'], $last);
         $ox = $style->borderWidth->left->points + $style->padding->left->points;
         $top = $box['first'] ? BoxGeometry::topEdge($style) : 0.0;
+        // Tagging: a paragraph with an inline equation holds Span and Formula parts, so each of its lines is regrouped.
+        // Decided over the whole paragraph, so each page's slice of it is the same kind of element and keeps its place.
+        $parts = $engine->context()->tagged && !$this->measureOnly && self::holdsMath($lines, 0, count($lines));
         for ($i = $start; $i < $end; $i++) {
-            $this->paintLine($f, $lines[$i], $ox, $top, $boxes[$i], $style->textAlign, $box['content'], $engine);
+            $this->paintLine($f, $lines[$i], $ox, $top, $boxes[$i], $style->textAlign, $box['content'], $engine, $parts);
             $top += $boxes[$i]['height'];
         }
         if ($allowed !== null) {
@@ -290,8 +293,9 @@ final class TextLayouter implements Layouter
     }
 
     /** @param array{baseline: float, height: float} $box */
-    private function paintLine(Fragment $f, Line $line, float $ox, float $top, array $box, TextAlign $align, float $width, LayoutEngine $engine): void
+    private function paintLine(Fragment $f, Line $line, float $ox, float $top, array $box, TextAlign $align, float $width, LayoutEngine $engine, bool $parts = false): void
     {
+        $lineOps = count($f->ops());
         // Pre-wrap lines are never stretched: their spaces are layout (indentation, columns), not word gaps.
         $justified = $align === TextAlign::Justify && !$line->isLast && !$line->endsWithBreak
             && array_all($line->items, static fn (InlineItem $i): bool => $i->style->whiteSpace === WhiteSpace::Normal);
@@ -376,7 +380,7 @@ final class TextLayouter implements Layouter
             $f->addOp(new TextRun($group[0]['x'] + self::boxInset($first), $baseline, $text, $first->font, $first->size, $first->style->color, $first->style->letterSpacing));
         }
 
-        self::paintMath($f, $placed, 0.0, $baseline, $engine);
+        $formulas = self::paintMath($f, $placed, 0.0, $baseline, $engine);
 
         // Decorations span contiguous same-style items, including stretched spaces.
         foreach (self::group($placed, $styleKeys) as $group) {
@@ -405,21 +409,104 @@ final class TextLayouter implements Layouter
             }
             $f->addOp(new LinkOp($group[0]['x'], $top, array_sum(array_column($group, 'w')), $box['height'], $href, $group[0]['item']->linkText ?? implode('', array_column(array_column($group, 'item'), 'text'))));
         }
+        if ($parts) {
+            $f->replaceOpsFrom($lineOps, self::tagParts(array_slice($f->ops(), $lineOps), $formulas, $lineOps, $engine->context()->path()));
+        }
+    }
+
+    /** @param list<Line> $lines */
+    private static function holdsMath(array $lines, int $start, int $end): bool
+    {
+        for ($i = $start; $i < $end; $i++) {
+            foreach ($lines[$i]->items as $item) {
+                if ($item->math !== null) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * One painted line regrouped for a tagged PDF, in reading order: its text runs as Span parts and each equation as a
+     * Formula part with its alt text. Highlights before the text and decorations and links after it stay where they are.
+     *
+     * @param list<Op> $ops the line's ops
+     * @param list<array{x: float, from: int, to: int, item: InlineItem}> $formulas op ranges in the fragment, $to exclusive
+     * @return list<Op>
+     */
+    private static function tagParts(array $ops, array $formulas, int $offset, string $path): array
+    {
+        $owner = [];
+        foreach ($formulas as $n => $formula) {
+            for ($i = $formula['from']; $i < $formula['to']; $i++) {
+                $owner[$i - $offset] = $n;
+            }
+        }
+        $isPart = static fn (int $i): bool => isset($owner[$i]) || $ops[$i] instanceof TextRun;
+        $parts = array_values(array_filter(array_keys($ops), $isPart));
+        if ($parts === []) {
+            return $ops;
+        }
+        $lo = $parts[0];
+        $hi = $parts[count($parts) - 1];
+        /** @var list<array{x: float, formula: ?int, ops: list<Op>}> $pieces */
+        $pieces = [];
+        for ($i = $lo; $i <= $hi; $i++) {
+            if (isset($owner[$i])) {
+                $n = $owner[$i];
+                $last = count($pieces) - 1;
+                if ($last >= 0 && $pieces[$last]['formula'] === $n) {
+                    $pieces[$last]['ops'][] = $ops[$i];
+                } else {
+                    $pieces[] = ['x' => $formulas[$n]['x'], 'formula' => $n, 'ops' => [$ops[$i]]];
+                }
+            } elseif ($ops[$i] instanceof TextRun) {
+                $pieces[] = ['x' => $ops[$i]->x, 'formula' => null, 'ops' => [$ops[$i]]];
+            }
+        }
+        usort($pieces, static fn (array $a, array $b): int => $a['x'] <=> $b['x']);
+        // Between the first and last part there are only runs and formula ops: highlights and inline-box pills are
+        // painted before the runs, decorations and links after them.
+        $out = array_slice($ops, 0, $lo);
+        $span = [];
+        foreach ($pieces as $piece) {
+            if ($piece['formula'] === null) {
+                array_push($span, ...$piece['ops']);
+                continue;
+            }
+            if ($span !== []) {
+                $out[] = new Tagged(new Tag('Span', $path), $span);
+                $span = [];
+            }
+            $item = $formulas[$piece['formula']]['item'];
+            \assert($item->formula !== null);
+            $out[] = new Tagged(new Tag('Formula', $path, alt: FormulaAlt::of($item->formula, $item->formulaAlt)), $piece['ops']);
+        }
+        if ($span !== []) {
+            $out[] = new Tagged(new Tag('Span', $path), $span);
+        }
+        return [...$out, ...array_slice($ops, $hi + 1)];
     }
 
     /**
      * The equations among the placed items, each on the baseline at its own x (moved right by $dx).
      *
      * @param list<array{item: InlineItem, x: float, w: float}> $placed
+     * @return list<array{x: float, from: int, to: int, item: InlineItem}> each equation's ops in the fragment, $to exclusive
      */
-    private static function paintMath(Fragment $f, array $placed, float $dx, float $baseline, LayoutEngine $engine): void
+    private static function paintMath(Fragment $f, array $placed, float $dx, float $baseline, LayoutEngine $engine): array
     {
+        $painted = [];
         foreach ($placed as $p) {
             if ($p['item']->math !== null) {
                 $math = $engine->context()->fonts->mathFont();
+                $from = count($f->ops());
                 MathPainter::paint($f, $p['item']->math, $p['x'] + $dx, $baseline, $p['item']->style->color, $math['handle'], $math['font'], $engine, $p['item']->style);
+                $painted[] = ['x' => $p['x'] + $dx, 'from' => $from, 'to' => count($f->ops()), 'item' => $p['item']];
             }
         }
+        return $painted;
     }
 
     /** How far an inline box's text sits in from the box's left edge: its border and left padding; 0 for any other item. */

@@ -7,7 +7,7 @@ namespace Quoin\Backend;
 /**
  * A backend that can say whether it is able to write a tagged PDF. One that does not implement it is treated as unable: a tagged export warns and writes an untagged PDF.
  *
- * @internal Part of Quoin's PDF writer. Custom backends aren't supported, and it may change in any release.
+ * @internal Part of the PDF writer. Custom backends aren't supported, and it may change in any release.
  */
 interface TaggingCapability
 {

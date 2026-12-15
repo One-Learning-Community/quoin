@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Quoin\Layout;
 
 use Quoin\Node;
-use Quoin\Paint\{Tag, TextRun};
+use Quoin\Paint\{Clip, Op, Opacity, Tag, Tagged, TextRun};
 use Quoin\Style\ComputedStyle;
 
 /**
@@ -75,15 +75,36 @@ final class MarkedItemLayouter implements Layouter
     /** Baseline of the first TextRun in paint order, in $f's coordinates; null without text. */
     private static function firstBaseline(Fragment $f): ?float
     {
-        foreach ($f->ops() as $op) {
-            if ($op instanceof TextRun) {
-                return $op->baseline;
-            }
+        $baseline = self::firstRunBaseline($f->ops());
+        if ($baseline !== null) {
+            return $baseline;
         }
         foreach ($f->children() as $child) {
             $baseline = self::firstBaseline($child['fragment']);
             if ($baseline !== null) {
                 return $child['y'] + $baseline;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The first TextRun's baseline among $ops, looking inside groups (a tagged PDF wraps the runs of a paragraph that
+     * holds an equation in Span parts).
+     *
+     * @param list<Op> $ops
+     */
+    private static function firstRunBaseline(array $ops): ?float
+    {
+        foreach ($ops as $op) {
+            if ($op instanceof TextRun) {
+                return $op->baseline;
+            }
+            if ($op instanceof Tagged || $op instanceof Clip || $op instanceof Opacity) {
+                $baseline = self::firstRunBaseline($op->ops);
+                if ($baseline !== null) {
+                    return $baseline;
+                }
             }
         }
         return null;

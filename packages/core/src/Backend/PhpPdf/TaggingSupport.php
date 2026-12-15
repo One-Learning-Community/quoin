@@ -11,7 +11,7 @@ use Dskripchenko\PhpPdf\Pdf\Page as PdfPage;
  * Whether the installed php-pdf can write a tagged PDF. Tagging needs methods that older releases
  * lack, and some are marked @internal upstream, so it is checked rather than assumed.
  *
- * @internal Part of Quoin's PDF writer. It may change in any release.
+ * @internal Part of the PDF writer. It may change in any release.
  */
 final class TaggingSupport
 {

@@ -296,7 +296,10 @@ final class PhpPdfBackend implements Backend, PdfPageLoader, TaggingCapability
         }
         if ($t->ops === [] || self::holdsTags($t->ops)) {
             $chain[] = $tag;
-            $this->node($p, $chain, $column);
+            $node = $this->node($p, $chain, $column);
+            if (preg_match('/^H[1-6]$/', $tag->role) === 1) {
+                $node->markHeading(['key' => $tag->key, 'text' => self::plainText($t->ops), 'page' => $this->pageNumber]);
+            }
             $this->drawStructured($p, $h, $t->ops, $inherited, $chain);
             return;
         }
@@ -431,6 +434,8 @@ final class PhpPdfBackend implements Backend, PdfPageLoader, TaggingCapability
         foreach ($ops as $op) {
             if ($op instanceof TextRun) {
                 $text .= $op->text . ' ';
+            } elseif ($op instanceof Tagged && $op->tag->role === 'Formula' && $op->tag->alt !== null) {
+                $text .= $op->tag->alt . ' '; // a formula reads as its alt text, not as its glyphs
             } elseif ($op instanceof Clip || $op instanceof Opacity || $op instanceof Tagged) {
                 $text .= self::plainText($op->ops) . ' ';
             }
@@ -598,7 +603,7 @@ final class PhpPdfBackend implements Backend, PdfPageLoader, TaggingCapability
             $draw();
             return;
         }
-        $this->refuseTransparency(sprintf('a colour with alpha %s', round($c->alpha, 4)));
+        $this->refuseTransparency(sprintf('a color with alpha %s', round($c->alpha, 4)));
         $this->wrapped($p, fn () => $p->withOpacity($effective, $effective, $draw));
     }
 

@@ -6,9 +6,9 @@ namespace Quoin\Paint;
 
 /**
  * A structure role for a fragment, for tagged PDF. $key is the node path, so a node split
- * over pages can be recognised as the same element.
+ * over pages can be recognized as the same element.
  *
- * @internal Part of Quoin's engine, not its public API. It may change in any release.
+ * @internal Engine detail, not public API. It may change in any release.
  */
 final readonly class Tag
 {

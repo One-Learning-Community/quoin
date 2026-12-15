@@ -7,7 +7,7 @@ namespace Quoin\Paint;
 /**
  * Ops that belong to one structure element.
  *
- * @internal Part of Quoin's engine, not its public API. It may change in any release.
+ * @internal Engine detail, not public API. It may change in any release.
  */
 final readonly class Tagged implements Op
 {

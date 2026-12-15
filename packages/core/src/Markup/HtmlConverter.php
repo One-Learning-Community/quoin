@@ -202,7 +202,8 @@ final class HtmlConverter
             if ($offset > $at) {
                 $this->run->text(substr($data, $at, $offset - $at), $style, $href, false, $name);
             }
-            $this->math(MathmlReader::read(SafeXml::decode(substr($data, $offset, $length))), $style, $href, $preset);
+            $mathml = SafeXml::decode(substr($data, $offset, $length));
+            $this->math(MathmlReader::read($mathml), $style, $href, $preset, self::altText($mathml));
             $at = $offset + $length;
         }
         if ($at < strlen($data)) {
@@ -211,18 +212,26 @@ final class HtmlConverter
     }
 
     /** An empty formula adds nothing; a display one is a block of its own, any other sits in the run. Reader notes are reported from the tree at export. */
-    private function math(MathmlResult $result, Style $style, ?string $href, ?string $preset): void
+    private function math(MathmlResult $result, Style $style, ?string $href, ?string $preset, string $alt = ''): void
     {
         if (self::emptyMath($result)) {
             return;
         }
         if ($result->display) {
             $this->flush($preset);
-            $equation = Equation::of($result->node);
+            $equation = Equation::of($result->node)->alt($alt);
             $this->blocks[] = [$href === null ? $equation : Link::to($href, $equation), false];
             return;
         }
-        $this->run->math($result->node, $style, $href);
+        $this->run->math($result->node, $style, $href, $alt);
+    }
+
+    /** The alttext on the root of serialized MathML, or an empty string. */
+    private static function altText(string $mathml): string
+    {
+        return preg_match('/^\s*<(?:[A-Za-z_][\w.-]*:)?math\b[^>]*?\salttext\s*=\s*(["\'])(.*?)\1/s', $mathml, $m) === 1
+            ? html_entity_decode($m[2], ENT_QUOTES | ENT_XML1 | ENT_SUBSTITUTE, 'UTF-8')
+            : '';
     }
 
     private static function emptyMath(MathmlResult $result): bool
@@ -234,7 +243,7 @@ final class HtmlConverter
     {
         $tag = $el->localName;
         if ($tag === 'math' || str_ends_with($tag, ':math')) {
-            $this->math(MathmlReader::read($el), $style, $href, $preset);
+            $this->math(MathmlReader::read($el), $style, $href, $preset, $el->getAttribute('alttext') ?? '');
             return;
         }
         $css = $tag === 'br' || in_array($tag, self::REMOVED, true)
@@ -1066,7 +1075,8 @@ final class HtmlConverter
             // Text that is not markup would be drawn as formula text; the picture is the better fallback.
             $result = stripos($mathml, '<math') !== false ? MathmlReader::read($mathml) : null;
             if ($result !== null && !self::emptyMath($result)) {
-                $this->math($result, $style, $href, $preset);
+                $alt = trim($el->getAttribute('alt') ?? '');
+                $this->math($result, $style, $href, $preset, $alt !== '' ? $alt : self::altText($mathml));
                 return;
             }
         }

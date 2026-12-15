@@ -12,7 +12,7 @@ use Quoin\Paint\Tag;
  * with a stack, where an element cannot be reopened once a sibling has started; a group that goes on over a page
  * or beside a sibling needs to, so the tree is made here first and written to php-pdf afterwards.
  *
- * @internal Part of Quoin's PDF writer. It may change in any release.
+ * @internal Part of the PDF writer. It may change in any release.
  */
 final class StructNode
 {
@@ -40,8 +40,8 @@ final class StructNode
         public readonly ?int $mcid = null,
         public readonly ?array $link = null,
         public readonly ?int $column = null,
-        /** @var array{key: string, text: string, page: int}|null for a heading leaf: what the heading check names */
-        public readonly ?array $heading = null,
+        /** @var array{key: string, text: string, page: int}|null for a heading: what the heading check names */
+        public private(set) ?array $heading = null,
     ) {
     }
 
@@ -73,6 +73,17 @@ final class StructNode
     public function leaf(string $role, PdfPage $page, int $mcid, ?string $alt, array $attributes, ?array $heading = null): void
     {
         $this->children[] = new self(self::LEAF, $role, $page, $attributes, $alt, $mcid, heading: $heading);
+    }
+
+    /**
+     * Marks a container as a heading (one that holds tagged parts, such as an inline formula), as leaf() does for a
+     * plain one. The first call wins, so the container keeps the text its first part on the page carries.
+     *
+     * @param array{key: string, text: string, page: int} $heading
+     */
+    public function markHeading(array $heading): void
+    {
+        $this->heading ??= $heading;
     }
 
     /**
