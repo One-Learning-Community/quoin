@@ -6,10 +6,10 @@ namespace Quoin\Layout;
 
 use Quoin\{ColumnBreak, Component, Equation, Image, Link, ListItem, ListNode, Node, OverflowMode, Page, PageBreak, PageNumber, PdfPage, Place, QrCode, Spacer, Svg, Table, TableCell, TableRow, Text, Toc, View};
 use Quoin\Exception\{InvalidStructure, InvalidValue, UnknownAttribute};
-use Quoin\Paint\{Anchor, Bookmark};
-use Quoin\Style\{ComputedStyle, Direction};
+use Quoin\Paint\{Anchor, Bookmark, Tag};
+use Quoin\Style\{ComputedStyle, Direction, StyleName};
 use Quoin\Toc\{HeadingText, TocLine};
-use Quoin\Tree\{Expander, NodePath};
+use Quoin\Tree\{Expander, NodePath, Region};
 use Quoin\Value\Auto;
 
 /**
@@ -116,6 +116,7 @@ final class LayoutEngine
             $pushed = true;
             $layouter = $this->layouterFor($node, $style);
             $result = $layouter->layout($node, $style, $c, $token, $this);
+            $this->tag($result, $node, $pathName, $index);
             if ($token === null && $this->ctx->bookmarks && $result->fragment !== null) {
                 $bookmark = self::bookmark($node, $style);
                 if ($bookmark !== null) {
@@ -133,6 +134,7 @@ final class LayoutEngine
                     ? $this->clipped($layouter, $node, $style, $c, $token)
                     : null;
                 if ($clipped !== null) {
+                    $this->tag($clipped, $node, $pathName, $index);
                     return $clipped;
                 }
                 $this->recordFailure();
@@ -321,6 +323,81 @@ final class LayoutEngine
             $this->ctx->pushNodePath($node, $style, $index);
         }
         return $style;
+    }
+
+    /** Gives the result's fragment its structure role when tagging, unless a layouter already did. */
+    private function tag(LayoutResult $result, Node $node, ?string $pathName, ?int $index): void
+    {
+        if ($this->ctx->tagged && $result->fragment !== null && $result->fragment->tag === null) {
+            $result->fragment->tag = $this->tagFor($node, $pathName, $index);
+        }
+    }
+
+    /** The structure role of a node's fragment, or null for none (its content joins the parent). */
+    private function tagFor(Node $node, ?string $pathName, ?int $index): ?Tag
+    {
+        $key = $this->ctx->path();
+        $region = $this->ctx->region;
+        if ($region !== Region::Body && !($region === Region::Overlay && $this->ctx->tagOverlay)) {
+            return Tag::artifact($key, match (true) {
+                $region === Region::Background || $region === Region::Overlay => Tag::BACKGROUND,
+                default => Tag::PAGINATION,
+            });
+        }
+        if ($pathName === 'marker') {
+            return new Tag('Lbl', $key);
+        }
+        if ($node instanceof PdfPage) {
+            $this->ctx->dropped('the content of an imported PDF page from the tagged structure (it stays an artifact that a screen reader cannot see)');
+        }
+        return match (true) {
+            // The contents list's title: tagged-PDF practice (ISO 32000-1 14.8.4.3) keeps a TOC to TOCI, TOC and Caption children.
+            $node instanceof Text && $this->ctx->isCaption($node) => new Tag('Caption', $key),
+            $node instanceof Text && ($node->isHtmlCode() || StyleName::leads($node->styleName(), 'pre')) => new Tag('Code', $key, attributes: ['O' => 'Layout', 'Placement' => 'Block']),
+            $node instanceof Text => new Tag(($level = HeadingText::level($node)) !== null ? 'H' . min(6, $level) : 'P', $key),
+            $node instanceof View && $node->structRoleName() !== null => new Tag($node->structRoleName(), $key, alt: $node->structAltText()),
+            $node instanceof Toc => new Tag('TOC', $key),
+            $node instanceof TocLine => new Tag('TOCI', $key),
+            $node instanceof Link => new Tag('Link', $key),
+            $node instanceof ListNode => new Tag('L', $key),
+            $node instanceof MarkedItem => new Tag('LI', $key),
+            $node instanceof Table => new Tag('Table', $key),
+            $node instanceof TableCell => $this->cellTag($node, $key, $index),
+            $node instanceof Image => $node->altText() !== ''
+                ? new Tag('Figure', $key, alt: $node->altText())
+                : $this->undescribed($node->isDecorative(), 'An image'),
+            $node instanceof Svg => ($alt = $node->altText()) !== ''
+                ? new Tag('Figure', $key, alt: $alt)
+                : $this->undescribed($node->isDecorative(), 'An SVG with no title'),
+            $node instanceof QrCode => new Tag('Figure', $key, alt: $node->label()),
+            $node instanceof PdfPage, $node instanceof Spacer => Tag::artifact($key),
+            default => null,
+        };
+    }
+
+    /** An artifact for an image with no description; a missing alt (not a deliberate `alt('')`) is reported first. */
+    private function undescribed(bool $decorative, string $what): Tag
+    {
+        if (!$decorative) {
+            $this->ctx->missingAlt($what);
+        }
+        return Tag::artifact($this->ctx->path());
+    }
+
+    /** TH for a header cell (its scope a column in the header rows, a row elsewhere), TD otherwise; spans are attributes. */
+    private function cellTag(TableCell $cell, string $key, ?int $column): Tag
+    {
+        $header = $cell->header() || $this->ctx->inHeaderRow;
+        $attributes = [];
+        if ($header) {
+            $attributes = ['O' => 'Table', 'Scope' => $this->ctx->inHeaderRow ? 'Column' : 'Row'];
+        }
+        foreach (['ColSpan' => $cell->colsSpanned(), 'RowSpan' => $cell->rowsSpanned()] as $name => $span) {
+            if ($span > 1) {
+                $attributes = ['O' => 'Table'] + $attributes + [$name => $span];
+            }
+        }
+        return new Tag($header ? 'TH' : 'TD', $key, attributes: $attributes, column: $column);
     }
 
     /** A heading's automatic bookmark, or the one set with bookmark(); placed on the block's first fragment only. */

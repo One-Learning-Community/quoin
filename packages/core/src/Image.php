@@ -13,8 +13,8 @@ final class Image implements Styled
     use HasStyle;
 
     private ImageFit $fit = ImageFit::Contain;
-
     private string $alt = '';
+    private bool $decorative = false;
 
     private function __construct(
         private readonly string $kind,
@@ -42,13 +42,16 @@ final class Image implements Styled
     }
 
     /**
-     * Describes the picture for people who cannot see it. HTML export writes it as the alt text;
-     * runs of whitespace are collapsed to one space. An image with no alt text is decorative.
+     * Describes the picture for people who cannot see it: the alt text in HTML, the description in Word and
+     * in a tagged PDF. Runs of whitespace are collapsed to one space. A blank string marks the image as
+     * decorative, which keeps it out of a tagged PDF's structure; an image never given alt text is missing
+     * it, and a tagged PDF warns about that.
      */
     public function alt(string $text): self
     {
         $clone = clone $this;
         $clone->alt = AltText::normalize($text);
+        $clone->decorative = $clone->alt === '';
         return $clone;
     }
 
@@ -56,6 +59,12 @@ final class Image implements Styled
     public function altText(): string
     {
         return $this->alt;
+    }
+
+    /** True after a blank alt(): the image is deliberately decorative, as opposed to missing its alt text. */
+    public function isDecorative(): bool
+    {
+        return $this->decorative;
     }
 
     public function fitMode(): ImageFit

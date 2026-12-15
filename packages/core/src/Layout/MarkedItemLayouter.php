@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Quoin\Layout;
 
 use Quoin\Node;
-use Quoin\Paint\TextRun;
+use Quoin\Paint\{Tag, TextRun};
 use Quoin\Style\ComputedStyle;
 
 /**
@@ -26,6 +26,12 @@ final class MarkedItemLayouter implements Layouter
         }
 
         $body = $res->fragment;
+        if ($engine->context()->tagged) {
+            // The item's content gets its own group, so it is an LBody beside the marker's Lbl.
+            $body = new Fragment($res->fragment->width, $res->fragment->height);
+            $body->addChild(0.0, 0.0, $res->fragment);
+            $body->tag = new Tag('LBody', $engine->context()->path() . ' > body');
+        }
         $f = new Fragment($c->width, $body->height);
         if ($token === null && $item->marker !== null && $item->content->children() !== []) {
             $marker = self::marker($item, $style, $engine);

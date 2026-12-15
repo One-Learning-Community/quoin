@@ -42,9 +42,10 @@ final class Svg implements Styled
     }
 
     /**
-     * Describes the drawing for people who cannot see it. HTML export writes it as the alt text;
-     * runs of whitespace are collapsed to one space. An empty string marks the drawing as
-     * decorative. Without a call to this, the SVG's own title is used.
+     * Describes the drawing for people who cannot see it: the alt text in HTML, the description in Word and
+     * in a tagged PDF. Runs of whitespace are collapsed to one space. An empty string marks the drawing as
+     * decorative, even when it has a title, which keeps it out of a tagged PDF's structure. Without a call
+     * to this, the SVG's own title is used.
      */
     public function alt(string $text): self
     {
@@ -53,8 +54,15 @@ final class Svg implements Styled
         return $clone;
     }
 
+    /** True after a blank alt(): the drawing is deliberately decorative, even if it has a title. */
+    public function isDecorative(): bool
+    {
+        return $this->alt === '';
+    }
+
     /**
-     * The alt text: the one set with alt(), else the SVG's title. An empty string means decorative.
+     * The alt text: the one set with alt(), else the SVG's title. An empty string means decorative,
+     * or, when isDecorative() is false, that the drawing has no description at all.
      *
      * @throws ImageUnreadable when the SVG has no alt() and its markup cannot be read for a title
      */

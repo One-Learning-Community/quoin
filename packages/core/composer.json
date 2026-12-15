@@ -29,7 +29,7 @@
         "ext-dom": "*",
         "ext-mbstring": "*",
         "ext-zlib": "*",
-        "dskripchenko/php-pdf": "^1.26",
+        "dskripchenko/php-pdf": "^1.30",
         "phactorial/phactorial": "^0.21"
     },
     "require-dev": {

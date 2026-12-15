@@ -42,8 +42,16 @@ final class LayoutContext
     public private(set) ?string $lastFailurePath = null;
     /** The region being laid out; the paginator sets it around each call. Body unless it says otherwise. */
     public Region $region = Region::Body;
+    /** On to give fragments structure roles (tagged PDF). */
+    public bool $tagged = false;
+    /** True while the first page's overlay is laid out when tagging: its content is tagged like the body's, not an artifact. */
+    public bool $tagOverlay = false;
+    /** True while a table header row's cells are laid out; read only when tagging. */
+    public bool $inHeaderRow = false;
     /** @var list<array{node: Node, style: ComputedStyle}> every node being laid out, outermost first, the current one last */
     private array $stack = [];
+    /** @var \SplObjectStorage<Node, mixed>|null */
+    private ?\SplObjectStorage $captions = null;
     /** Stack index of the region root while inRegion() runs, or null outside it. */
     private ?int $rootIndex = null;
     /** Off while laying out headers, footers and backgrounds, which repeat on every page. */
@@ -179,6 +187,36 @@ final class LayoutContext
     public function holdBack(): void
     {
         $this->heldBack = true;
+    }
+
+    /**
+     * Reports content the output drops at the current path, once per path and feature; strict mode throws.
+     *
+     * @throws UnsupportedFeature in strict mode
+     */
+    public function dropped(string $feature): void
+    {
+        if ($this->strict && !$this->muted) {
+            throw UnsupportedFeature::from(new FidelityReport(FidelityLevel::Dropped, $this->format, $feature, $this->path()));
+        }
+        $this->note(FidelityLevel::Dropped, $feature);
+    }
+
+    /**
+     * Tagged PDF: an image or drawing with no alt text and no decorative mark. Warns once per path; strict mode throws.
+     *
+     * @throws \Quoin\Exception\InvalidStructure in strict mode
+     */
+    public function missingAlt(string $what): void
+    {
+        $message = sprintf(
+            "%s has no alt text, so a tagged PDF treats it as decorative and a screen reader skips it. Describe it with ->alt('…') (the alt attribute in Blade and markup), or mark it decorative on purpose with ->alt('').",
+            $what,
+        );
+        if ($this->strict && !$this->muted) {
+            throw new \Quoin\Exception\InvalidStructure(sprintf('[%s] %s', $this->path(), $message));
+        }
+        $this->warnOnce($message);
     }
 
     /** Reports a fidelity approximation at the current path, once per path and feature. */
@@ -333,6 +371,18 @@ final class LayoutContext
     public function lineage(): array
     {
         return array_slice($this->stack, $this->rootIndex === null ? 0 : $this->rootIndex + 1);
+    }
+
+    /** Marks a Text as a caption (a contents list's title), which a tagged PDF gives the Caption role. */
+    public function markCaption(Node $node): void
+    {
+        $this->captions ??= new \SplObjectStorage();
+        $this->captions->offsetSet($node);
+    }
+
+    public function isCaption(Node $node): bool
+    {
+        return $this->captions !== null && $this->captions->offsetExists($node);
     }
 
     public function path(): string

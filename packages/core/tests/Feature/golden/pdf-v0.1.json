@@ -1,7 +1,7 @@
 {
-    "example:invoice": "7a1cb2f8a0a88e2e2789a662c2e3f4189e381f7687148413439994993ac43309",
-    "example:report": "32a056c0b8c04300c00f01450c32133956342fa876deb6fa652615e0f7e11e28",
-    "example:transcript": "9ee1191257109f65d0dd5971f31f0f89591e9c37dad5e85ef65ebaa0e7d05932",
+    "example:invoice": "d24b5aa4d42668287e98f9272703921062c2638402ccf7495ead6ee4737346e2",
+    "example:report": "6b927c0accb4ff4c8a4e582690f7b091fcb587bf7a0bb800af76766d5d435ef0",
+    "example:transcript": "9af881721b824dd7db566987655860a285fcff033f5b508ee27a6f1709d6f927",
     "fixture:borders-radius-background": "0a70cf70c238a174e0034efc4c429c53de0b399833f73352051c7a12658139b4",
     "fixture:flex-justify": "413899c446d2c4fcfc3be9d0693e11770401526083346cefb5bc9c9c98afb29a",
     "fixture:image-fit": "b2f93d9f3fd0e1cd659e85b0d46185700e7d82e3cdf33ffa20d8bee93e4e2d76",

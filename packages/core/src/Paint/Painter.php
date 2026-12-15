@@ -95,14 +95,20 @@ final class Painter
                 }
                 continue;
             }
-            if ($op instanceof Clip || $op instanceof Opacity) {
+            if ($op instanceof Clip || $op instanceof Opacity || $op instanceof Tagged) {
                 $inner = self::resolveOps($op->ops, $page, $total, $anchors);
                 if ($inner !== null) {
                     $changed = true;
                     if ($inner === []) {
-                        continue; // a group around nothing is left out, as flatten() leaves out one with no ops
+                        if (!($op instanceof Tagged && $op->tag->keepsWhenEmpty())) {
+                            continue; // a group around nothing is left out, as flatten() leaves out one with no ops
+                        }
                     }
-                    $op = $op instanceof Clip ? new Clip($op->x, $op->y, $op->width, $op->height, $inner) : new Opacity($op->alpha, $inner);
+                    $op = match (true) {
+                        $op instanceof Clip => new Clip($op->x, $op->y, $op->width, $op->height, $inner),
+                        $op instanceof Opacity => new Opacity($op->alpha, $inner),
+                        default => new Tagged($op->tag, $inner),
+                    };
                 }
             }
             $out[] = $op;
@@ -160,7 +166,7 @@ final class Painter
         foreach ($ops as $op) {
             if ($op instanceof Anchor) {
                 $found[$op->name] ??= $page;
-            } elseif ($op instanceof Clip || $op instanceof Opacity) {
+            } elseif ($op instanceof Clip || $op instanceof Opacity || $op instanceof Tagged) {
                 self::collectOpAnchors($op->ops, $page, $found);
             }
         }
@@ -186,6 +192,9 @@ final class Painter
         if ($f->opacity !== null && $ops !== []) {
             $ops = [new Opacity($f->opacity, $ops)];
         }
+        if ($f->tag !== null && ($ops !== [] || $f->tag->keepsWhenEmpty())) {
+            $ops = [new Tagged($f->tag, $ops)];
+        }
         return $ops;
     }
 
@@ -200,7 +209,7 @@ final class Painter
             $op instanceof DrawPdfPage => new DrawPdfPage($op->x + $dx, $op->y + $dy, $op->width, $op->height, $op->page),
             $op instanceof Bookmark => new Bookmark($op->level, $op->title, $op->x + $dx, $op->y + $dy),
             $op instanceof Anchor => new Anchor($op->name, $op->x + $dx, $op->y + $dy),
-            $op instanceof Link => new Link($op->x + $dx, $op->y + $dy, $op->width, $op->height, $op->uri),
+            $op instanceof Link => new Link($op->x + $dx, $op->y + $dy, $op->width, $op->height, $op->uri, $op->description),
             $op instanceof Clip => new Clip($op->x + $dx, $op->y + $dy, $op->width, $op->height, array_map(static fn (Op $o): Op => self::translate($o, $dx, $dy), $op->ops)),
             $op instanceof Opacity => new Opacity($op->alpha, array_map(static fn (Op $o): Op => self::translate($o, $dx, $dy), $op->ops)),
             default => throw new \LogicException(sprintf('Painter cannot translate %s.', $op::class)),
@@ -245,7 +254,7 @@ final class Painter
                 $ops[] = new TextRun($start, $baseline, str_repeat('.', $count), $s->font, $s->size, $s->color, $s->letterSpacing);
             }
         }
-        $ops[] = new Link($dx, $dy, $s->boxWidth, $s->boxHeight, '#' . $s->destination);
+        $ops[] = new Link($dx, $dy, $s->boxWidth, $s->boxHeight, '#' . $s->destination, $s->description);
         return $ops;
     }
 }

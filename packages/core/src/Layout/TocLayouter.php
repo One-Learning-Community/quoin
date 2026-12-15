@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Quoin\Layout;
 
 use Quoin\{Column, Node, Text, Toc};
-use Quoin\Paint\{TextRun, TocSlot};
+use Quoin\Paint\{Tag, TextRun, TocSlot};
 use Quoin\Style\ComputedStyle;
 use Quoin\Text\{CachedFont, FontStyle};
-use Quoin\Toc\TocLine;
+use Quoin\Toc\{HeadingText, TocLine};
 use Quoin\View;
 
 /**
@@ -69,7 +69,9 @@ final class TocLayouter implements Layouter
         }
         $children = [];
         if ($toc->titleText() !== null) {
-            $children[] = Text::make($toc->titleText())->apply('toc.title')->keepWithNext();
+            $title = Text::make($toc->titleText())->apply('toc.title')->keepWithNext();
+            $engine->context()->markCaption($title);
+            $children[] = $title;
         }
         foreach ($entries as $entry) {
             $children[] = new TocLine($entry, $toc->hasLeaders());
@@ -104,11 +106,18 @@ final class TocLayouter implements Layouter
 
         $f = new Fragment($c->width, $title->height + $edges);
         BoxGeometry::decorate($f, $style, true, true);
-        $f->addChild($left, $top, $title);
+        // Tagged, the title, page number and link are one Link inside the entry; untagged, the slot stays on the entry.
+        $holder = $f;
+        if ($engine->context()->tagged) {
+            $holder = new Fragment($c->width, $f->height);
+            $holder->tag = new Tag('Link', $engine->context()->path() . ' > link');
+            $f->addChild(0.0, 0.0, $holder);
+        }
+        $holder->addChild($left, $top, $title);
         [$baseline, $leaderStart] = self::lastLine($title) ?? [$title->height - $font->descent($entry->fontSize), 0.0];
         $baseline += $top;
         $leaderStart += $left;
-        $f->addSlot(new TocSlot(
+        $holder->addSlot(new TocSlot(
             $line->entry->destination,
             $c->width - $number,
             $baseline,
@@ -121,6 +130,7 @@ final class TocLayouter implements Layouter
             $entry->letterSpacing,
             $c->width,
             $f->height,
+            HeadingText::plain($line->title),
         ));
         return LayoutResult::complete($f);
     }

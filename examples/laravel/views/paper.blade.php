@@ -1,5 +1,5 @@
 {{-- App-side content: an academic paper. The title block and abstract run full width, the body flows through two columns, and a closing note runs full width again. --}}
-<x-doc::document title="Wider Hive Spacing Improves Winter Survival of Honey Bee Colonies" author="Marta Lindqvist, Tomas Okafor, Reiko Havel">
+<x-doc::document title="Wider Hive Spacing Improves Winter Survival of Honey Bee Colonies" lang="en" author="Marta Lindqvist, Tomas Okafor, Reiko Havel">
     <x-doc::page size="a4" margin="18mm">
         <x-slot:header>
             <x-doc::row padding="0 0 4pt 0" border-width="0 0 0.5pt 0" border-color="slate-200">
@@ -27,7 +27,7 @@
 
         <x-doc::column-flow columns="2" column-gap="6mm" rule>
             @foreach ($sections as $i => [$title, $paragraphs])
-                <x-doc::h3 margin="{{ $i === 0 ? '0' : '8pt 0 0 0' }}">{{ $title }}</x-doc::h3>
+                <x-doc::h3 heading="2" margin="{{ $i === 0 ? '0' : '8pt 0 0 0' }}">{{ $title }}</x-doc::h3>
                 @foreach ($paragraphs as $paragraph)
                     @if ($paragraph === '@logit')
                         <x-doc::p align="justify">We compared survival with a logistic model that included site and year, and the weight lost with a linear model. For a colony at spacing <x-doc::math math="d" />, the model gives the log odds of survival as</x-doc::p>
@@ -63,7 +63,7 @@
                         </x-doc::table>
                     </x-doc::column>
                     <x-doc::column gap="4pt" margin="4pt 0 8pt 0" keep-together>
-                        <x-doc::svg src="survival-chart.svg" width="80mm" />
+                        <x-doc::svg src="survival-chart.svg" alt="Bar chart of the share of colonies alive in spring at 10, 20, 30 and 40 cm spacing" width="80mm" />
                         <x-doc::text size="8.5pt" color="slate-600" bold>Figure 1. Colonies alive in spring at 10, 20, 30 and 40 cm (left to right); the gridlines mark 25, 50, 75 and 100 percent.</x-doc::text>
                     </x-doc::column>
                 @endif

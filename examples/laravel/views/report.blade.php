@@ -1,4 +1,4 @@
-<x-doc::document title="Designing Quoin" author="Quoin">
+<x-doc::document title="Designing Quoin" lang="en" author="Quoin">
     <x-doc::page size="a4" margin="22mm">
         <x-slot:header>
             <x-doc::row>

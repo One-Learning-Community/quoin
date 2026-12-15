@@ -6,6 +6,7 @@ namespace Quoin\Decorator;
 
 use Quoin\{Component, Node, Row, View};
 use Quoin\Concerns\{HasStyle, HasVariants};
+use Quoin\Exception\InvalidValue;
 use Quoin\Style\Justify;
 use Quoin\Value\Length;
 
@@ -26,6 +27,8 @@ final class ChoiceList implements Decorator
     /** @var list<ChoiceOption> */
     private array $options = [];
     private bool $emphasizeSelected = false;
+    private string $selectedText = 'selected';
+    private string $unselectedText = 'not selected';
 
     private function __construct(private readonly bool $radio)
     {
@@ -66,6 +69,23 @@ final class ChoiceList implements Decorator
         return $clone;
     }
 
+    /**
+     * The words a screen reader gets for a marker's state, in the document's language. Used only as
+     * alternative text in tagged PDFs; nothing is drawn. Defaults to "selected" and "not selected".
+     */
+    public function stateText(string $selected, string $unselected): self
+    {
+        foreach (['selected' => $selected, 'unselected' => $unselected] as $name => $text) {
+            if (trim($text) === '') {
+                throw InvalidValue::for("choice list $name text", $text)->because('it cannot be blank');
+            }
+        }
+        $clone = clone $this;
+        $clone->selectedText = $selected;
+        $clone->unselectedText = $unselected;
+        return $clone;
+    }
+
     /** @return list<ChoiceOption> */
     public function options(): array
     {
@@ -84,12 +104,14 @@ final class ChoiceList implements Decorator
         foreach ($this->options as $option) {
             $rows[] = Row::make($this->marker($option->selected), $this->label($option))
                 ->apply($this->part('choice.option'))
-                ->keepTogether(true);
+                ->keepTogether(true)
+                ->structRole('LI');
         }
 
         return View::make(...$rows)
             ->apply(trim($this->part('choice') . ' ' . ($this->styleName() ?? '')))
-            ->apply($this->style());
+            ->apply($this->style())
+            ->structRole('L');
     }
 
     private function marker(bool $selected): View
@@ -100,7 +122,9 @@ final class ChoiceList implements Decorator
             $marker = View::make(View::make()->apply($this->part('choice.mark') . ($this->radio ? ' ' . $this->part('choice.mark.radio') : '')));
         }
         // A slot one line tall centers the marker on the label's first line at any font size or line height.
-        return View::make($marker->apply($name))->height(Length::lh(1))->justify(Justify::Center)->shrink(0);
+        // The marker is drawn, so a tagged PDF carries the state as the label's alternative text.
+        return View::make($marker->apply($name))->height(Length::lh(1))->justify(Justify::Center)->shrink(0)
+            ->structRole('Lbl', $selected ? $this->selectedText : $this->unselectedText);
     }
 
     private function label(ChoiceOption $option): View
@@ -109,6 +133,6 @@ final class ChoiceList implements Decorator
         if ($this->emphasizeSelected && $option->selected) {
             $label = $label->apply($this->part('choice.label.selected'));
         }
-        return $label;
+        return $label->structRole('LBody');
     }
 }

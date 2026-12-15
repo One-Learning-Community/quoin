@@ -1,0 +1,3 @@
+Document
+  P x3
+  Figure (alt)

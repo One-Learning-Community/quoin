@@ -9,7 +9,7 @@ use Quoin\Barcode\Bacon\BaconQrSvg;
 use Quoin\Barcode\{ErrorCorrection, QrDesign, QrEncoder, QrEyes, QrGradient, QrShape};
 use Quoin\Concerns\HasStyle;
 use Quoin\Exception\{InvalidStructure, InvalidValue, MissingPackage};
-use Quoin\Support\{Check, EnumValue};
+use Quoin\Support\{AltText, Check, EnumValue};
 use Quoin\Value\Color;
 
 /**
@@ -31,6 +31,7 @@ final class QrCode implements Styled
     public const int MAX_QUIET_ZONE = 100;
 
     private ?QrDesign $design = null;
+    private string $alt = '';
 
     /**
      * @param non-empty-list<non-empty-list<bool>> $modules
@@ -105,6 +106,7 @@ final class QrCode implements Styled
         $clone->style = $this->style;
         $clone->styleName = $this->styleName;
         $clone->design = $this->design;
+        $clone->alt = $this->alt;
 
         return $clone;
     }
@@ -196,6 +198,30 @@ final class QrCode implements Styled
         $to = self::toColor($to);
 
         return $this->designed(static fn (QrDesign $d): QrDesign => $d->with(gradientFrom: $from, gradientTo: $to, gradientType: $type));
+    }
+
+    /**
+     * Describes the code for people who cannot see it: the alt text in HTML, the description in Word and
+     * in a tagged PDF. Runs of whitespace are collapsed to one space. A blank string goes back to the
+     * default, "QR code: <value>".
+     */
+    public function alt(string $text): self
+    {
+        $clone = clone $this;
+        $clone->alt = AltText::normalize($text);
+        return $clone;
+    }
+
+    /** The alt text set with alt(), or an empty string for the default. */
+    public function altText(): string
+    {
+        return $this->alt;
+    }
+
+    /** What a screen reader says for the code: its alternative text, else "QR code: <value>" ("QR code" for a code made from modules). */
+    public function label(): string
+    {
+        return $this->alt !== '' ? $this->alt : ($this->value === null ? 'QR code' : 'QR code: ' . $this->value);
     }
 
     /** The code's styling, or null for a plain code drawn as squares. */

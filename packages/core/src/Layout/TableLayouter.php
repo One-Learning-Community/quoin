@@ -6,6 +6,7 @@ namespace Quoin\Layout;
 
 use Quoin\{Node, OverflowMode, Table, TableCell, TableRow, View};
 use Quoin\Exception\{LayoutOverflow, UnknownAttribute};
+use Quoin\Paint\Tag;
 use Quoin\Style\{ComputedStyle, Justify, Style, Theme};
 use Quoin\Value\{Auto, Fr, Length, Percent};
 
@@ -98,8 +99,17 @@ final class TableLayouter implements Layouter
             $this->warnStray($node, $engine);
             return $this->block->layout($this->column($node), $style, $c, $token, $engine);
         }
-        return $this->layoutTable(self::table($node), $style, $c, $token, $engine, true);
+        $was = $this->current;
+        $this->current = self::table($node);
+        try {
+            return $this->layoutTable($this->current, $style, $c, $token, $engine, true);
+        } finally {
+            $this->current = $was;
+        }
     }
+
+    /** The table being laid out, to tell its header rows when tagging. */
+    private ?Table $current = null;
 
     /**
      * One fragment of $table. $repeatHeader false lays a continuation out
@@ -139,6 +149,12 @@ final class TableLayouter implements Layouter
             for ($r = 0; $r < $offset; $r = $end + 1) {
                 $end = $tableGrid->groupEnd($r);
                 $headerRows[] = $this->measureUnit($table, $r, $end, $grid, $style, $c->fresh && $headerRows === [], $engine);
+            }
+            if (!$first && $engine->context()->tagged) {
+                // A repeated header is pagination, not content.
+                foreach ($headerRows as $hr) {
+                    $hr['fragment']->tag = Tag::artifact('repeated-header');
+                }
             }
         }
         $headerHeight = array_sum(array_column($headerRows, 'height'));
@@ -765,7 +781,7 @@ final class TableLayouter implements Layouter
             foreach ($cellsOf as $j => $cell) {
                 $cells[] = ['x' => $slots[$j]['x'], 'fragment' => $this->stretch($cell, $j, $frags[$j], $slots[$j]['width'], $height, $rowStyle, $fresh, $engine)];
             }
-            $fragment = self::rowFragment($rowStyle, $grid['width'], $height, $cells, true, true);
+            $fragment = self::rowFragment($rowStyle, $grid['width'], $height, $cells, true, true, self::rowKey($engine));
             return ['height' => $fragment->height, 'fragment' => $fragment];
         });
     }
@@ -980,7 +996,7 @@ final class TableLayouter implements Layouter
 
         /** @var list<array{x: float, y: float, fragment: Fragment}> $rows row boxes, then the spanning cells over them */
         $rows = [];
-        /** @var list<array{x: float, y: float, fragment: Fragment}> $overlay */
+        /** @var list<array{x: float, y: float, fragment: Fragment, row?: int}> $overlay row: the row a cell starts in */
         $overlay = [];
         $state = $started;
         $ox = fn (int $o): float => $rowStyle($cells[$o]->row)->borderWidth->left->points + $rowStyle($cells[$o]->row)->padding->left->points + $slots[$cells[$o]->row][$cells[$o]->index]['x'];
@@ -1022,7 +1038,7 @@ final class TableLayouter implements Layouter
                     }
                     $f = $res->fragment;
                 }
-                $overlay[] = ['x' => $ox($o), 'y' => $ys[$first] + ($topOf($first) ? BoxGeometry::topEdge($rowStyles[$first]) : 0.0), 'fragment' => $f];
+                $overlay[] = ['x' => $ox($o), 'y' => $ys[$first] + ($topOf($first) ? BoxGeometry::topEdge($rowStyles[$first]) : 0.0), 'fragment' => $f, 'row' => $cells[$o]->row];
             }
             $next = $rowPending ? $fit : $fit + 1;
             if ($rowPending) {
@@ -1058,7 +1074,7 @@ final class TableLayouter implements Layouter
                     $placedCells[] = ['x' => $slots[$r][$cells[$o]->index]['x'], 'fragment' => $stretchCell($o, $frags[$o], $heights[$r], $fresh && $r === $from, $r === $fit && $rowPending)];
                     $state[$o] = null;
                 }
-                $row = self::rowFragment($rowStyles[$r], $grid['width'], $heights[$r], $placedCells, $topOf($r), !($r === $fit && $rowPending));
+                $row = self::rowFragment($rowStyles[$r], $grid['width'], $heights[$r], $placedCells, $topOf($r), !($r === $fit && $rowPending), self::rowKey($engine, sprintf(' > tr[%d]', $r)));
                 $rows[] = ['x' => 0.0, 'y' => $ys[$r], 'fragment' => $row];
                 $height = $ys[$r] + $row->height;
             }
@@ -1096,7 +1112,7 @@ final class TableLayouter implements Layouter
                     $f = $stretchCell($o, $f, $sliceHeight, $fresh, $endOf($o) >= $next);
                 }
                 if ($parts[$o]) {
-                    $overlay[] = ['x' => $ox($o), 'y' => $top, 'fragment' => $f];
+                    $overlay[] = ['x' => $ox($o), 'y' => $top, 'fragment' => $f, 'row' => $cells[$o]->row];
                 } else {
                     $sliceCells[] = ['x' => $slots[$from][$cells[$o]->index]['x'], 'fragment' => $f];
                 }
@@ -1113,7 +1129,7 @@ final class TableLayouter implements Layouter
                     $overlay[] = ['x' => $ox($o), 'y' => $top, 'fragment' => $f];
                 }
             }
-            $row = self::rowFragment($rs, $grid['width'], $sliceHeight, $sliceCells, $topOf($from), !$rowPending);
+            $row = self::rowFragment($rs, $grid['width'], $sliceHeight, $sliceCells, $topOf($from), !$rowPending, self::rowKey($engine, sprintf(' > tr[%d]', $from)));
             $rows[] = ['x' => 0.0, 'y' => 0.0, 'fragment' => $row];
             $height = $row->height;
         }
@@ -1126,6 +1142,9 @@ final class TableLayouter implements Layouter
             foreach ($child['fragment']->children() as $cell) {
                 $reach = max($reach, $child['y'] + $cell['y'] + $cell['fragment']->height);
             }
+        }
+        if ($engine->context()->tagged) {
+            self::homeSpanningCells($overlay, $engine);
         }
         foreach ([...$rows, ...$overlay] as $child) {
             $fragment->addChild($child['x'], $child['y'], $child['fragment']);
@@ -1251,9 +1270,38 @@ final class TableLayouter implements Layouter
                 }
                 $cells[] = ['x' => $slot['x'], 'fragment' => $f];
             }
-            $fragment = self::rowFragment($rowStyle, $grid['width'], $split['height'], $cells, $first, !$pending);
+            $fragment = self::rowFragment($rowStyle, $grid['width'], $split['height'], $cells, $first, !$pending, self::rowKey($engine));
             return ['height' => $fragment->height, 'tokens' => $split['tokens'], 'fragment' => $fragment];
         });
+    }
+
+    /**
+     * Cells that span rows are painted over the rows, after them; in the structure they belong in the row they
+     * start in, even when that row is on an earlier page. Marks each with that row's key.
+     *
+     * @param list<array{x: float, y: float, fragment: Fragment, row?: int}> $overlay
+     */
+    private static function homeSpanningCells(array $overlay, LayoutEngine $engine): void
+    {
+        foreach ($overlay as $entry) {
+            if (!isset($entry['row'])) {
+                continue; // decoration only: it is not content
+            }
+            // A cell is laid out as its own tagged fragment, which may sit in a plain box that gives it its height.
+            $cell = $entry['fragment'];
+            while ($cell->tag === null && count($cell->children()) === 1) {
+                $cell = $cell->children()[0]['fragment'];
+            }
+            if ($cell->tag !== null && $cell->tag->keepsWhenEmpty()) {
+                $cell->tag = $cell->tag->homedIn((string) self::rowKey($engine, sprintf(' > tr[%d]', $entry['row'])));
+            }
+        }
+    }
+
+    /** The key of a row's tag: the table's path plus $suffix, or null when not tagging. */
+    private static function rowKey(LayoutEngine $engine, string $suffix = ''): ?string
+    {
+        return $engine->context()->tagged ? $engine->context()->path() . $suffix : null;
     }
 
     /**
@@ -1262,9 +1310,12 @@ final class TableLayouter implements Layouter
      *
      * @param list<array{x: float, y?: float, fragment: Fragment}> $cells
      */
-    private static function rowFragment(ComputedStyle $rowStyle, float $width, float $contentHeight, array $cells, bool $first, bool $last): Fragment
+    private static function rowFragment(ComputedStyle $rowStyle, float $width, float $contentHeight, array $cells, bool $first, bool $last, ?string $key = null): Fragment
     {
         $f = new Fragment($width, BoxGeometry::outerHeight($rowStyle, $contentHeight, $first, $last));
+        if ($key !== null) {
+            $f->tag = new Tag('TR', $key);
+        }
         BoxGeometry::decorate($f, $rowStyle, $first, $last);
         $ox = $rowStyle->borderWidth->left->points + $rowStyle->padding->left->points;
         $oy = $first ? BoxGeometry::topEdge($rowStyle) : 0.0;
@@ -1321,10 +1372,15 @@ final class TableLayouter implements Layouter
         $rowStyle = $engine->styleOf($row, $style, $r);
         $ctx = $engine->context();
         $ctx->pushPath(sprintf('tr[%d]', $r));
+        $wasHeader = $ctx->inHeaderRow;
+        if ($ctx->tagged) {
+            $ctx->inHeaderRow = $this->current !== null && $r < count($this->current->headerRows());
+        }
         try {
             return $fn($rowStyle);
         } finally {
             $ctx->popPath();
+            $ctx->inHeaderRow = $wasHeader;
         }
     }
 

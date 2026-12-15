@@ -5,6 +5,21 @@ and the project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [Unreleased]
+
+### Added
+
+- Accessible PDFs: `new PdfOptions(tagged: true)` writes a tagged PDF with a structure tree and PDF/UA-1 identification. Headings, paragraphs, lists, tables (header cells, scopes and spans), images, SVG and QR codes (as figures), links, block quotes, sections, cards, callouts, code blocks and tables of contents get structure roles; page headers, footers and backgrounds are artifacts, and overlay content is tagged on the first page it appears. It needs `Document::title()` and `->lang()`, and throws `InvalidStructure` without them. Heading levels that skip a level warn through `onWarning` and throw in strict mode; `asHeading()` or `heading` fixes them. A php-pdf too old for tagging warns and writes an untagged PDF. Encrypted tagged PDFs always let screen readers extract text. In Laravel, set `quoin.tagged` or call `->tagged()` on a document (`->tagged(false)` opts out); `PdfOptions::withTagged()` copies options with tagging on or off. See the new [Accessible PDFs](site/src/guide/accessibility.md) guide.
+- Alternative text: `alt()` on `Svg` and `QrCode` (as on `Image`), `alt` on `<x-doc::image>`, `<x-doc::svg>` and `<x-doc::qr-code>`. It is the figure's text in a tagged PDF, the `alt` attribute in HTML and the picture's description in Word. An SVG's `<title>` is its alt text by default, a QR code's is `QR code: <value>`, and an `<img alt>` in markup is used the same way.
+- Localizable tagged-PDF text for choice lists: `ChoiceList::stateText($selected, $unselected)` sets the words a screen reader gets for a marker (default "selected" and "not selected"). `<x-doc::choices>` takes `selected-text` and `unselected-text`, and otherwise uses the `quoin::choices.selected` and `quoin::choices.unselected` translations. The package ships `lang/en/choices.php`; publish it with the `quoin-lang` tag, or override it in `lang/vendor/quoin/{locale}/choices.php`.
+- `heading="1"` to `"4"` on `<x-doc::text>`, `<x-doc::p>` and `<x-doc::h1>` to `<x-doc::h4>`, matching `Text::asHeading()`.
+- Archival PDFs: `new PdfOptions(pdfA: PdfA::A2u)` writes a PDF/A file at one of seven levels (`PdfA::A1b`, `A2b`, `A2u`, `A2a`, `A3b`, `A3u`, `A3a`), with an embedded sRGB output intent and XMP metadata. The "a" levels also write a tagged PDF and identify as PDF/UA-1, and need a title and language; `tagged: true` with a "b" or "u" level gives PDF/A plus PDF/UA-1. Without a document language PDF/A writes an empty one rather than claiming a language. PDF/A with encryption throws `InvalidArgumentException`, and PDF/A-1 throws `InvalidStructure` for transparency (opacity, alpha colors, images with an alpha channel, SVG opacity) and for 16-bit images, and any PDF/A level throws for CMYK JPEGs. Pages imported from other PDFs aren't inspected, and ZUGFeRD and Factur-X aren't supported. Word and HTML exports ignore the option. In Laravel, set `quoin.pdfa` or call `->pdfA()` on a document (`->pdfA(null)` opts out); `PdfOptions::withPdfA()` copies options with a level. The examples are validated as PDF/A-2u and 2a with veraPDF in CI. See the new [Archival PDFs](site/src/guide/pdfa.md) guide.
+
+### Changed
+
+- Image alt text is three-state, as `Svg`'s already was: no alt (or `alt(null)`) is missing, a blank `alt('')` is deliberately decorative, anything else is the text. `Image::isDecorative()` and `Svg::isDecorative()` tell them apart. A tagged PDF warns through `onWarning` about an image, or an SVG with no `alt` and no `<title>`, that has no alt (and throws `InvalidStructure` in strict mode), naming `->alt('…')` and `->alt('')` as the fix; it is still drawn as an artifact. Decorative images do not warn, and an untagged PDF is unchanged. In `<img>` markup and the Blade tags, `alt=""` is decorative and a missing `alt` is missing. A Word export writes an empty description for a decorative image instead of "image", and warns (never throws, even in strict mode) about a missing alt, keeping the default description.
+- The example documents set a language and use heading levels that start at 1 and don't skip, so they pass PDF/UA-1. Their Word and HTML goldens changed with them.
+
 ## [0.20.0] - 2026-11-19
 
 ### Added

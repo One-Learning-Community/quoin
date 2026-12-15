@@ -718,7 +718,7 @@ final class HtmlWriter implements TreeVisitor
         }
         $decls['display'] = 'block';
         $decls['aspect-ratio'] = '1';
-        $label = $n->value() === null ? 'QR code' : 'QR code: ' . $n->value();
+        $label = $n->label();
         $design = $n->design();
         if ($design !== null) {
             // An image, like other SVG: its gradient ids cannot clash with another code's on the page.
