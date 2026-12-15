@@ -85,6 +85,8 @@ Preview routes render each document with sample data at a fixed URL while you wo
 - Code blocks, with syntax highlighting through the optional `phiki/phiki` package.
 - Rich text from your data: `<x-doc::markup>` turns an HTML fragment or plain text (say, from a rich text editor) into document nodes, and reports anything it couldn't convert.
 - PDF templates and placed content: draw a page of an existing PDF behind yours and place text at a point on it, for certificates and letterheads.
+- Accessible PDFs: a tagged structure tree identified as PDF/UA-1, with alt text for images, drawings, QR codes and equations.
+- Archival PDFs: PDF/A-1b through 3a, the examples validated with veraPDF in CI.
 - AES-256 encryption with permissions.
 - HTML export from the same template, and Word export with `quoin/docx`, which writes real Word headings, lists, tables and a table of contents field.
 - Decorators: ready-made card, callout, blockquote, section, field, choice list, key-value list, badge (also inline in a line of text), stat, totals and signature, restyled from the theme (`<x-doc::callout type="warning">`).

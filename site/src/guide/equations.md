@@ -294,9 +294,11 @@ A character the math font has no glyph for, such as a CJK ideograph or an emoji,
 
 **PDF.** Letters and digits are real text in the math font, so they can be selected and searched. Copying them gives the math italic characters (𝑥, not x), because that is what the font's glyphs stand for. Delimiters and radicals that stretch to fit are assembled from glyph pieces drawn as shapes, and fraction bars are rules. In a table of contents and the PDF outline, a heading that holds a formula is listed in a linear text form.
 
+In a [tagged PDF](./accessibility.md) each equation is a Formula element. Its alternative text is the formula's linear text, the same form the outline uses, unless `alt()` on the `Equation` or the `Span::math()` span, or `alt` on the Blade tag, sets other words.
+
 **Word.** Equations are live Word equations (OMML), always in Cambria Math. A block equation is a paragraph of its own with its alignment written out, and an inline one sits among the runs of its line, so a reader can click into it and edit it. See [Word export](./word-export.md#equations-in-word) for what the editors do with them.
 
-**HTML.** Equations are written as MathML Core, `<math display="block">` or `<math display="inline">`, and the browser lays them out. Which math font the browser uses depends on the [font mode](./web-fonts.md): with the default, `none`, it uses its own; `embed` embeds STIX Two Math, `link` links to it, and `sources` embeds it as a `data:` URI. Block equations are placed with margins.
+**HTML.** Equations are written as MathML Core, `<math display="block">` or `<math display="inline">`, and the browser lays them out. Which math font the browser uses depends on the [font mode](./web-fonts.md): with the default, `none`, it uses its own; `embed` embeds STIX Two Math, `link` links to it, and `sources` embeds it as a `data:` URI. Block equations are placed with margins. An equation with its own alt text writes it as `alttext`.
 
 ## Not yet
 
