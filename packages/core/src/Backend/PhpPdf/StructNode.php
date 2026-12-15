@@ -69,10 +69,12 @@ final class StructNode
     /**
      * @param array<string, string|int|float> $attributes
      * @param array{key: string, text: string, page: int}|null $heading
+     * @param int|null $column for a table cell: its column, which later cells are placed by
+     * @param int|null $at for a cell drawn after its row's other cells: the column to insert it at (see container())
      */
-    public function leaf(string $role, PdfPage $page, int $mcid, ?string $alt, array $attributes, ?array $heading = null): void
+    public function leaf(string $role, PdfPage $page, int $mcid, ?string $alt, array $attributes, ?array $heading = null, ?int $column = null, ?int $at = null): void
     {
-        $this->children[] = new self(self::LEAF, $role, $page, $attributes, $alt, $mcid, heading: $heading);
+        $this->insert(new self(self::LEAF, $role, $page, $attributes, $alt, $mcid, column: $column, heading: $heading), $at);
     }
 
     /**

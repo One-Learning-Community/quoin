@@ -131,5 +131,6 @@ It reports each failed rule. A passing file is a good start, not the finish. A v
 ## Limits
 
 - A paragraph or heading that runs over a page break becomes one structure element on each page, not one element across both.
+- A [page template](./pages.md#filling-in-an-existing-pdf) or `PdfPage` is copied in as it is and marked as an artifact, so a screen reader skips it. If the source PDF was tagged, its own tags are carried along unused inside that artifact. Its fonts must be embedded, as PDF/UA requires of every font in the file; the import doesn't check.
 - Nothing here judges alt text or reading order. Content is read in the order it appears in the document, so put it there in the order a reader should hear it.
 - Only PDF export is tagged. HTML exports write `alt` on images and an equation's own alt as MathML `alttext`; Word exports write an image's alt as the picture's description, empty for a decorative image.

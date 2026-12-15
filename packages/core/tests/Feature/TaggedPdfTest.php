@@ -166,6 +166,25 @@ final class TaggedPdfTest extends TestCase
         self::assertSame(['TD', 'TD'], array_column($table['kids'][2]['kids'], 'role'));
     }
 
+    public function test_a_spanning_cell_keeps_its_column_beside_an_empty_decorated_cell(): void
+    {
+        $tree = self::tree($this->small(Table::make()->columns('1fr 1fr 1fr')->head('A', 'B', 'C')
+            ->row(TableCell::make('tall')->rowspan(2), TableCell::make('')->background('#eeeeee'), 'c')->row('p', 'q')));
+        $row = $tree[0]['kids'][1];
+        self::assertSame(['/O /Table /RowSpan 2', null, null], array_column($row['kids'], 'attrs'), 'the spanning cell comes first, as it is in the first column');
+        self::assertSame([1, 0, 1], array_map(static fn (array $c): int => count($c['kids']), $row['kids']), 'the empty cell stays in the middle');
+    }
+
+    public function test_an_empty_decorated_header_cell_spanning_rows_keeps_its_column(): void
+    {
+        $tree = self::tree($this->small(Table::make()->columns('1fr 1fr 1fr')
+            ->head(TableCell::th('')->rowspan(2)->background('#eeeeee'), TableCell::th('Sales')->colspan(2))
+            ->head('Q1', 'Q2')
+            ->row('North', '1', '2')));
+        $first = $tree[0]['kids'][0];
+        self::assertSame([0, 1], array_map(static fn (array $c): int => count($c['kids']), $first['kids']), 'the empty corner comes before Sales');
+    }
+
     public function test_empty_cells_stay_in_the_tree_and_spans_are_attributes(): void
     {
         $tree = self::tree($this->small(Table::make()->columns('1fr 1fr 1fr')->head('A', 'B', 'C')

@@ -3,6 +3,17 @@
 All notable changes are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- Tagged PDF: an empty table cell with a background or border no longer pushes a cell that spans rows out of its column. Before, a row `[spanning cell | empty shaded cell | C]` read as `[empty, spanning, C]`, and an empty shaded corner header spanning two rows came after the header beside it, so a screen reader paired headers with the wrong columns.
+- `<x-doc::choices>` in a locale with no `quoin::choices` translation (and no English fallback locale) read its markers as `quoin::choices.selected` in a tagged PDF. It now falls back to "selected" and "not selected".
+
+### Documentation
+
+- Accessible PDFs: a page template or `PdfPage` is an artifact; a tagged source's own tags are carried along unused, and its fonts must be embedded.
+
 ## [0.21.0] - 2026-12-15
 
 ### Added

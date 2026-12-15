@@ -307,10 +307,11 @@ final class PhpPdfBackend implements Backend, PdfPageLoader, TaggingCapability
             $this->drawArtifact($p, $h, $t->ops, $inherited, Tag::LAYOUT);
             return;
         }
-        $parent = $this->node($p, $chain, $column);
+        // A cell with nothing tagged inside (an empty one with a background) is a leaf; it takes its column like a container cell.
+        $parent = $this->node($p, $chain);
         $mcid = $p->nextMcid();
         $heading = preg_match('/^H[1-6]$/', $tag->role) === 1 ? ['key' => $tag->key, 'text' => self::plainText($t->ops), 'page' => $this->pageNumber] : null;
-        $parent->leaf($tag->role, $p, $mcid, $tag->alt, $tag->attributes, $heading);
+        $parent->leaf($tag->role, $p, $mcid, $tag->alt, $tag->attributes, $heading, $tag->column, $column);
         foreach (self::linkOps($t->ops) as $link) {
             $parent->link($p, $this->linkFor($h, $link));
         }
