@@ -24,6 +24,13 @@ final class NodesTest extends TestCase
         self::assertSame(14.0, $b->style()->fontSize?->points);
     }
 
+    public function test_gap_sets_the_fixed_size(): void
+    {
+        self::assertSame(12.0, Spacer::flex()->gap(pt(12))->fixedSize()?->points);
+        self::assertSame(14.0, Spacer::fixed(pt(12))->size(pt(14))->style()->fontSize?->points, 'size() is the font size, as on any styled node');
+        self::assertSame(12.0, Spacer::fixed(pt(12))->size(pt(14))->fixedSize()?->points);
+    }
+
     public function test_padding_shorthand(): void
     {
         $v = View::make()->padding(pt(1), pt(2));
@@ -68,19 +75,19 @@ final class NodesTest extends TestCase
         self::assertSame(4.0, $v->style()->padding?->left->points);
     }
 
-    public function test_size_on_a_spacer_sets_its_gap_and_keeps_its_style(): void
+    public function test_gap_on_a_spacer_sets_its_size_and_keeps_its_style(): void
     {
-        $s = Spacer::flex(2)->background('red-500')->size(pt(9));
+        $s = Spacer::flex(2)->background('red-500')->gap(pt(9));
         self::assertSame(9.0, $s->fixedSize()?->points);
         self::assertSame(2.0, $s->style()->grow);
         self::assertNotNull($s->style()->background);
-        self::assertSame(12.0, Spacer::fixed(pt(4))->size(pt(12))->fixedSize()?->points);
+        self::assertSame(12.0, Spacer::fixed(pt(4))->gap(pt(12))->fixedSize()?->points);
     }
 
     public function test_a_spacer_gap_must_be_absolute(): void
     {
         $this->expectException(\Quoin\Exception\InvalidValue::class);
-        Spacer::flex()->size(\Quoin\Value\Length::em(2));
+        Spacer::flex()->gap(\Quoin\Value\Length::em(2));
     }
 
     public function test_leaf_nodes(): void

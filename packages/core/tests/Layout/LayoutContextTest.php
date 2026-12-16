@@ -80,6 +80,6 @@ final class LayoutContextTest extends TestCase
     {
         $ctx = self::ctx();
         self::assertSame($ctx->rootStyle(), $ctx->rootStyle());
-        self::assertSame(Theme::default()->fontSize, $ctx->rootStyle()->fontSize);
+        self::assertSame(Theme::default()->fontSize->points, $ctx->rootStyle()->fontSize);
     }
 }

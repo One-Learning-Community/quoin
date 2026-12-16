@@ -69,6 +69,8 @@ A table inside a `Row` is narrowed to the space its row gives it, with the same 
 
 A cell can hold any content: a column with two lines, an image or a badge. Use `colspan` to make a cell span several columns and `rowspan` to make it span several rows. `<x-doc::th>` is a header cell with bold text. A cell's `height` or `min-height` sets the least height of its row, which is how you leave blank rows to write in; a cell spanning rows shares it among them.
 
+In Blade, `align` on `<x-doc::th>` and `<x-doc::td>` sets the text alignment of a cell. In PHP, call `textAlign()` on the `TableCell`, for example `TableCell::make('42')->textAlign('right')`.
+
 In Blade, `<x-doc::thead>` goes first. Put cells straight inside it for a single header row, or `<x-doc::tr>` rows for more than one. In PHP, `headerRow()` adds a header row, and `bodyRow()` or `rows()` add body rows.
 
 ## Spanning rows

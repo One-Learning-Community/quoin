@@ -113,7 +113,7 @@ final class GoogleFontsTest extends TestCase
 
         $this->assertSame(
             [[400, 'normal'], [700, 'normal'], [400, 'italic']],
-            array_map(static fn (FontVariant $v): array => [$v->weight, $v->style->value], $request->faces),
+            array_map(static fn (FontVariant $v): array => [$v->weight, $v->style->value], $request->variants),
         );
 
         $this->expectException(\InvalidArgumentException::class);

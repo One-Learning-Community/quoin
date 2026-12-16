@@ -21,14 +21,14 @@ final class Spacer implements Styled
     /** A gap of a fixed size, in an absolute unit. */
     public static function fixed(Length $l): self
     {
-        return (new self())->size($l);
+        return (new self())->gap($l);
     }
 
-    /** Sets the gap to a fixed size, keeping the spacer's style. On a spacer, size is the gap, not a font size. */
-    public function size(Length $v): static
+    /** Sets the gap to a fixed size, keeping the spacer's style. Spacer::size() is the font size, as on any styled node. */
+    public function gap(Length $v): static
     {
         $s = clone $this;
-        $s->fixed = Check::size($v->absolute('spacer size'), 'Spacer::size()');
+        $s->fixed = Check::size($v->absolute('spacer size'), 'Spacer::gap()');
         return $s;
     }
 

@@ -97,7 +97,7 @@ foreach ($prose as $i => $p) {
     if ($i === 6) {
         $body[] = Text::h2($sections[2])->margin(Edges::of(pt(10), pt(0), pt(0), pt(0)));
     }
-    $body[] = Text::p($p)->justify();
+    $body[] = Text::p($p)->justifyText();
 }
 $body[] = Text::markup('Rule of thumb: <b>measure first</b>, then <i>place</i>, and only then paint.')->margin(Edges::of(pt(4), pt(0), pt(8), pt(0)));
 $body[] = Text::h2($sections[3])->margin(Edges::of(pt(10), pt(0), pt(0), pt(0)))->keepWithNext();

@@ -137,7 +137,7 @@ final class FontRegistryTest extends TestCase
     public function test_registry_matches_effective_faces(): void
     {
         $dir = self::DIR;
-        $set = (new \Quoin\Text\FontSet())->with(
+        $set = (new \Quoin\Text\FontSet())->withFaces(
             new \Quoin\Text\FontFace('Brand', "$dir/Inter-Italic.ttf", 400, FontStyle::Italic),
             new \Quoin\Text\FontFace('inter', "$dir/Inter-Regular.ttf", 700),
         );

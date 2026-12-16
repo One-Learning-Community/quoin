@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Quoin\Style;
 
 use Quoin\Decorator\DefaultStyles;
-use Quoin\Exception\InvalidArgument;
+use Quoin\Exception\{InvalidArgument, InvalidValue};
 use Quoin\Exception\UnknownAttribute;
 use Quoin\Support\Suggest;
 use Quoin\Value\{Color, Edges, Length};
@@ -24,7 +24,7 @@ final class Theme
      */
     public function __construct(
         public readonly string $fontFamily,
-        public readonly float $fontSize,
+        public readonly Length $fontSize,
         public readonly int $fontWeight,
         public readonly Color $color,
         public readonly float $lineHeight,
@@ -36,6 +36,10 @@ final class Theme
         /** The code theme name code blocks use when they name none. */
         public readonly ?string $codeTheme = null,
     ) {
+        $fontSize->absolute('theme font size');
+        if (!($fontSize->points > 0.0)) {
+            throw InvalidValue::for('theme font size', (string) $fontSize)->because('it must be positive');
+        }
         if (trim($monoFamily) === '' || strtolower(trim($monoFamily)) === 'monospace') {
             throw new InvalidArgument("The mono family must name a real font family, not '$monoFamily': the keyword `monospace` stands for it.");
         }
@@ -45,7 +49,7 @@ final class Theme
     {
         return new self(
             fontFamily: 'Inter',
-            fontSize: 10.0,
+            fontSize: pt(10),
             fontWeight: 400,
             color: Color::parse('slate-900'),
             lineHeight: 1.4,
@@ -119,7 +123,7 @@ final class Theme
         }
         $theme = $this->with(
             fontFamily: $o->fontFamily,
-            fontSize: $o->fontSize?->points,
+            fontSize: $o->fontSize,
             fontWeight: $o->fontWeight,
             color: $o->color,
             lineHeight: $o->lineHeight,
@@ -167,7 +171,7 @@ final class Theme
 
     public function with(
         ?string $fontFamily = null,
-        ?float $fontSize = null,
+        ?Length $fontSize = null,
         ?int $fontWeight = null,
         ?Color $color = null,
         ?float $lineHeight = null,

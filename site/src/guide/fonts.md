@@ -33,7 +33,7 @@ use function Quoin\{in, pt};
 // The bundled Inter files, registered again under another name.
 $inter = dirname((new ReflectionClass(FontSet::class))->getFileName(), 3) . '/resources/fonts/Inter';
 $fonts = (new FontSet())
-    ->with(new FontFace('Brand', $inter . '/Inter-Regular.ttf', 400), new FontFace('Brand', $inter . '/Inter-Bold.ttf', 700))
+    ->withFaces(new FontFace('Brand', $inter . '/Inter-Regular.ttf', 400), new FontFace('Brand', $inter . '/Inter-Bold.ttf', 700))
     ->withFallbacks('Inter');
 
 $document = Document::make(Page::letter()->margin(in(0.75))->body(
@@ -118,8 +118,8 @@ use Quoin\Export\PdfOptions;
 use Quoin\Text\{FontFace, FontSet};
 
 $fonts = (new FontSet())
-    ->with(new FontFace('Noto Sans SC', __DIR__ . '/fonts/NotoSansSC-Regular.ttf', 400))
-    ->with(new FontFace('Noto Sans Arabic', __DIR__ . '/fonts/NotoSansArabic-Regular.ttf', 400))
+    ->withFaces(new FontFace('Noto Sans SC', __DIR__ . '/fonts/NotoSansSC-Regular.ttf', 400))
+    ->withFaces(new FontFace('Noto Sans Arabic', __DIR__ . '/fonts/NotoSansArabic-Regular.ttf', 400))
     ->withFallbacks('Noto Sans SC', 'Noto Sans Arabic');
 
 $options = new PdfOptions(fonts: $fonts);

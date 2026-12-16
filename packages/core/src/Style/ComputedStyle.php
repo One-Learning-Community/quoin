@@ -95,7 +95,7 @@ final readonly class ComputedStyle
             basis: Auto::instance(),
             wrap: false,
             fontFamily: self::family($theme->fontFamily, $theme->monoFamily),
-            fontSize: $theme->fontSize,
+            fontSize: $theme->fontSize->points,
             fontWeight: $theme->fontWeight,
             italic: false,
             color: $theme->color,

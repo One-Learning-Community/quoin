@@ -20,8 +20,8 @@ final class PageThemesTest extends TestCase
         $themes = PageThemes::for(Theme::default(), Document::make($a, $b)->theme(new ThemeOverride(fontSize: pt(11))));
         self::assertSame($themes->document(), $themes->theme($a));
         self::assertSame($themes->documentStyles(), $themes->styles($a));
-        self::assertSame(11.0, $themes->theme($a)->fontSize);
-        self::assertSame(14.0, $themes->theme($b)->fontSize);
+        self::assertSame(11.0, $themes->theme($a)->fontSize->points);
+        self::assertSame(14.0, $themes->theme($b)->fontSize->points);
         self::assertSame($themes->theme($b), $themes->theme($b));
         self::assertSame($themes->styles($b), $themes->styles($b));
     }
@@ -31,7 +31,7 @@ final class PageThemesTest extends TestCase
         $doc = Document::make($p = Page::a4()->theme(new ThemeOverride(color: Color::parse('red-500'))))
             ->theme(new ThemeOverride(fontSize: pt(11)));
         $t = PageThemes::for(Theme::default(), $doc)->theme($p);
-        self::assertSame(11.0, $t->fontSize);
+        self::assertSame(11.0, $t->fontSize->points);
         self::assertEquals(Color::parse('red-500'), $t->color);
     }
 
@@ -49,7 +49,7 @@ final class PageThemesTest extends TestCase
         $p = Page::a4()->theme(new ThemeOverride(fontSize: pt(11)))->theme(new ThemeOverride(color: Color::parse('red-500')));
         $o = $p->themeOverride();
         self::assertNotNull($o);
-        self::assertSame(11.0, Theme::default()->withOverride($o)->fontSize);
+        self::assertSame(11.0, Theme::default()->withOverride($o)->fontSize->points);
         $d = Document::make($p)->theme(new ThemeOverride(fontSize: pt(9)))->theme(new ThemeOverride(lineHeight: 2.0));
         $do = $d->themeOverride();
         self::assertNotNull($do);

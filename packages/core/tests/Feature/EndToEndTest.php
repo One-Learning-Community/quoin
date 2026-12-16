@@ -97,7 +97,7 @@ final class EndToEndTest extends TestCase
     {
         $doc = Document::make(Page::a5()->body(Text::make('Hello options')))->createdAt(new \DateTimeImmutable('2026-01-01T00:00:00Z'));
         $default = $doc->toPdf()->bytes();
-        $themed = $doc->toPdf(new PdfOptions(theme: Theme::default()->with(fontSize: 20.0)))->bytes();
+        $themed = $doc->toPdf(new PdfOptions(theme: Theme::default()->with(fontSize: pt(20.0))))->bytes();
         PdfInspector::check($themed);
         self::assertNotSame($default, $themed);
 

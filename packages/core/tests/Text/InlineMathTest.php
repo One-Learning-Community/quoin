@@ -31,7 +31,7 @@ final class InlineMathTest extends TestCase
 
     private static function mathWidth(LayoutHarness $h, \Phactorial\Node\Node $m): float
     {
-        return Math::layout($m, Theme::default()->fontSize, false, $h->engine->context()->fonts->mathFont()['font'], false)->width;
+        return Math::layout($m, Theme::default()->fontSize->points, false, $h->engine->context()->fonts->mathFont()['font'], false)->width;
     }
 
     public function test_inline_fraction_grows_line(): void

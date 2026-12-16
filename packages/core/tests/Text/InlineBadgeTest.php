@@ -103,7 +103,7 @@ final class InlineBadgeTest extends TestCase
 
     public function test_justified_lines_do_not_stretch_inside_a_badge(): void
     {
-        $text = Text::spans(Span::text('aa bb '), Span::badge('Strongly agree'), Span::text(' cc dd ee ff gg hh'))->justify();
+        $text = Text::spans(Span::text('aa bb '), Span::badge('Strongly agree'), Span::text(' cc dd ee ff gg hh'))->justifyText();
         $ops = self::ops($text, 130);
         $rect = self::rects($ops)[0];
         // 14 characters at 4.5pt plus 12pt of padding.

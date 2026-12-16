@@ -33,7 +33,7 @@ final class PdfExporterTest extends TestCase
     public function test_export_with_plain_export_options_uses_their_theme(): void
     {
         $doc = $this->doc();
-        $themed = $doc->export(new PdfExporter(), new ExportOptions(theme: Theme::default()->with(fontSize: 20.0)));
+        $themed = $doc->export(new PdfExporter(), new ExportOptions(theme: Theme::default()->with(fontSize: pt(20))));
         self::assertNotSame($doc->export(new PdfExporter())->bytes(), $themed->bytes());
         self::assertSame($doc->toPdf()->bytes(), $doc->export(new PdfExporter())->bytes());
     }
@@ -99,7 +99,7 @@ final class PdfExporterTest extends TestCase
 
     public function test_from_copies_every_shared_field(): void
     {
-        $theme = Theme::default()->with(fontSize: 20.0);
+        $theme = Theme::default()->with(fontSize: pt(20));
         $fonts = new FontSet(fallbacks: ['Inter']);
         $onWarning = static function (string $m): void {
         };

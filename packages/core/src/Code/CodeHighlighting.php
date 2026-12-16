@@ -9,12 +9,12 @@ use Quoin\Exception\InvalidArgument;
 /**
  * How code blocks are highlighted: the highlighter, the default theme and a default variant.
  * A null highlighter resolves lazily to one shared Phiki highlighter when phiki/phiki is installed;
- * false means "no highlighter" (blocks render plain and report the package as missing).
+ * CodeHighlighting::none() means "no highlighter" (blocks render plain and report the package as missing).
  */
 final readonly class CodeHighlighting
 {
     public function __construct(
-        private Highlighter|false|null $highlighterSetting = null,
+        private ?Highlighter $highlighter = null,
         public string $theme = CodeTheme::DEFAULT,
         public ?string $variant = null,
     ) {
@@ -29,13 +29,19 @@ final readonly class CodeHighlighting
         return $default ??= new self();
     }
 
+    /** Highlighting turned off: blocks render plain. */
+    public static function none(string $theme = CodeTheme::DEFAULT, ?string $variant = null): self
+    {
+        return new self(new NoHighlighter(), $theme, $variant);
+    }
+
     public function highlighter(): ?Highlighter
     {
-        if ($this->highlighterSetting === false) {
+        if ($this->highlighter instanceof NoHighlighter) {
             return null;
         }
-        if ($this->highlighterSetting instanceof Highlighter) {
-            return $this->highlighterSetting;
+        if ($this->highlighter !== null) {
+            return $this->highlighter;
         }
         static $shared = null;
         if ($shared === null && PhikiHighlighter::available()) {

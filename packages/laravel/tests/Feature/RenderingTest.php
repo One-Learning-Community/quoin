@@ -70,7 +70,7 @@ final class RenderingTest extends TestCase
         config(['quoin.styles' => ['card' => ['padding' => '12pt', 'background' => 'slate-50']], 'quoin.theme' => ['font_size' => 11.0]]);
         app()->forgetInstance(\Quoin\Laravel\QuoinManager::class);
         $theme = Quoin::pdfOptions()->theme();
-        self::assertSame(11.0, $theme->fontSize);
+        self::assertSame(11.0, $theme->fontSize->points);
         self::assertSame(12.0, $theme->named('card')->padding?->top->points);
     }
 

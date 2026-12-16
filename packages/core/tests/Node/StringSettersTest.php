@@ -37,7 +37,7 @@ final class StringSettersTest extends TestCase
 
     public function test_table_cell_image_list_place(): void
     {
-        self::assertEquals(TableCell::make('x')->align(TextAlign::Right)->style(), TableCell::make('x')->align('right')->style());
+        self::assertEquals(TableCell::make('x')->textAlign(TextAlign::Right)->style(), TableCell::make('x')->textAlign('right')->style());
         self::assertSame(ImageFit::Cover, Image::bytes('x')->fit('cover')->fitMode());
         self::assertSame(ListMarker::LowerRoman, ListNode::ordered(Text::make('a'))->marker('lower-roman')->markerStyle());
         self::assertSame(Anchor::BottomRight, Place::at(mm(1), mm(1))->anchor('bottom-right')->anchorPoint());

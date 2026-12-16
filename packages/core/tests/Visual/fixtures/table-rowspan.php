@@ -20,7 +20,7 @@ return Document::make(
                 ->head('Time', 'Mon', 'Tue', 'Wed')
                 ->row('9:00', TableCell::make('Workshop')->rowspan(2)->background('amber-100'), 'Reading', 'Review')
                 ->row('10:00', 'Writing', 'Lab')
-                ->row('11:00', TableCell::make('Lunch')->colspan(3)->align(TextAlign::Center))
+                ->row('11:00', TableCell::make('Lunch')->colspan(3)->textAlign(TextAlign::Center))
                 ->row('12:00', TableCell::make('Seminar')->rowspan(3), 'Practice', TableCell::make('Demo')->rowspan(2))
                 ->row('13:00', 'Project')
                 ->row('14:00', 'Study', 'Quiz'),

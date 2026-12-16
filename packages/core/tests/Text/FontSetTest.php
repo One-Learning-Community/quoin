@@ -14,7 +14,7 @@ final class FontSetTest extends TestCase
 
     public function test_registry_from_set_has_inter_and_custom_faces_and_fallbacks(): void
     {
-        $set = (new FontSet())->with(new FontFace('Brand', self::INTER, 700, FontStyle::Italic))->withFallbacks('Inter', 'Brand');
+        $set = (new FontSet())->withFaces(new FontFace('Brand', self::INTER, 700, FontStyle::Italic))->withFallbacks('Inter', 'Brand');
         self::assertSame(['Inter', 'Brand'], $set->fallbacks);
         $registry = FontRegistry::fromSet($set, new FakeBackend());
         self::assertTrue($registry->has('Inter'));
@@ -25,7 +25,7 @@ final class FontSetTest extends TestCase
     public function test_set_is_immutable(): void
     {
         $a = new FontSet();
-        $b = $a->with(new FontFace('X', self::INTER))->withFallbacks('X');
+        $b = $a->withFaces(new FontFace('X', self::INTER))->withFallbacks('X');
         self::assertSame([], $a->faces);
         self::assertSame([], $a->fallbacks);
         self::assertCount(1, $b->faces);
@@ -46,7 +46,7 @@ final class FontSetTest extends TestCase
     public function test_effective_faces_dedupe_case_insensitively_last_wins(): void
     {
         $custom = __DIR__ . '/../../resources/fonts/Inter/Inter-Italic.ttf';
-        $set = (new FontSet())->with(
+        $set = (new FontSet())->withFaces(
             new FontFace('Brand', self::INTER),
             new FontFace('inter', $custom, 700),
         );
@@ -90,7 +90,7 @@ final class FontSetTest extends TestCase
 
     public function test_word_name_override_is_case_insensitive(): void
     {
-        $set = (new FontSet())->withWordName('INTER', 'Arial')->withWordName('cousine', 'Consolas')->with(new FontFace('Brand', self::INTER));
+        $set = (new FontSet())->withWordName('INTER', 'Arial')->withWordName('cousine', 'Consolas')->withFaces(new FontFace('Brand', self::INTER));
         self::assertSame('Arial', $set->wordName('inter'));
         self::assertSame('Consolas', $set->wordName('Cousine'));
         self::assertSame('Brand', $set->wordName('Brand'));

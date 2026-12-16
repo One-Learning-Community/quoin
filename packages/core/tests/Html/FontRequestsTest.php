@@ -48,7 +48,7 @@ final class FontRequestsTest extends TestCase
         self::assertCount(1, $requests);
         self::assertSame('Inter', $requests[0]['request']->family);
         self::assertTrue($requests[0]['request']->registered);
-        self::assertSame(['400 normal', '700 normal', '400 italic', '700 italic'], self::names($requests[0]['request']->faces));
+        self::assertSame(['400 normal', '700 normal', '400 italic', '700 italic'], self::names($requests[0]['request']->variants));
     }
 
     public function test_unregistered_family_uses_document_usage(): void
@@ -61,7 +61,7 @@ final class FontRequestsTest extends TestCase
 
         self::assertCount(1, $roboto);
         self::assertFalse($roboto[0]['request']->registered);
-        self::assertSame(['400 normal', '700 italic'], self::names($roboto[0]['request']->faces));
+        self::assertSame(['400 normal', '700 italic'], self::names($roboto[0]['request']->variants));
     }
 
     public function test_family_names_dedupe_case_insensitively(): void
@@ -80,7 +80,7 @@ final class FontRequestsTest extends TestCase
         $noto = array_values(array_filter($requests, static fn (array $r): bool => $r['request']->family === 'Noto Sans'));
 
         self::assertCount(1, $noto);
-        self::assertSame(['400 normal', '700 normal'], self::names($noto[0]['request']->faces));
+        self::assertSame(['400 normal', '700 normal'], self::names($noto[0]['request']->variants));
         self::assertSame('document', $noto[0]['path']);
         self::assertFalse($noto[0]['request']->registered);
     }
@@ -90,8 +90,8 @@ final class FontRequestsTest extends TestCase
         $requests = FontRequests::collect([], 'Acme', (new FontSet())->withFallbacks('Noto Sans'));
 
         self::assertSame(['Acme', 'Noto Sans'], array_map(static fn (array $r): string => $r['request']->family, $requests));
-        self::assertSame(['400 normal'], self::names($requests[0]['request']->faces));
-        self::assertSame(['400 normal'], self::names($requests[1]['request']->faces));
+        self::assertSame(['400 normal'], self::names($requests[0]['request']->variants));
+        self::assertSame(['400 normal'], self::names($requests[1]['request']->variants));
     }
 
     public function test_registered_custom_family_in_fallbacks(): void
@@ -103,7 +103,7 @@ final class FontRequestsTest extends TestCase
 
         self::assertCount(1, $fall);
         self::assertTrue($fall[0]['request']->registered);
-        self::assertSame(['300 normal'], self::names($fall[0]['request']->faces));
+        self::assertSame(['300 normal'], self::names($fall[0]['request']->variants));
     }
 
     public function test_first_node_path_is_reported(): void

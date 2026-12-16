@@ -66,7 +66,7 @@ final readonly class FontSet
         return array_values($byKey);
     }
 
-    public function with(FontFace ...$faces): self
+    public function withFaces(FontFace ...$faces): self
     {
         return new self([...$this->faces, ...array_values($faces)], $this->fallbacks, $this->wordNames, $this->mathFont);
     }

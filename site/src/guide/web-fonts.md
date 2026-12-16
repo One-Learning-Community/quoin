@@ -168,7 +168,7 @@ $options = new HtmlOptions(
 
 ## Writing your own source
 
-Any other font service can be a source. A source receives a `FontRequest` with the family name and the weights and styles the document uses. It returns a stylesheet URL, a list of font files, or `null` to pass the family on to the next source.
+Any other font service can be a source. A source receives a `FontRequest` with the family name (`$request->family`) and the weights and styles the document uses (`$request->variants`). It returns a stylesheet URL, a list of font files, or `null` to pass the family on to the next source.
 
 ```php
 use Quoin\Export\{FontMode, HtmlOptions};

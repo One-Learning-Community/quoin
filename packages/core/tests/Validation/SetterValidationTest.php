@@ -59,7 +59,7 @@ final class SetterValidationTest extends TestCase
         yield 'borderWidth' => [static fn () => Column::make()->borderWidth(pt(-1)), 'View::borderWidth()', 'negative'];
         yield 'radius -5pt' => [static fn () => Column::make()->radius(pt(-5)), 'View::radius()', '"-5pt"'];
         yield 'negative em width' => [static fn () => Column::make()->width(Length::em(-2)), 'View::width()', '"-2em"'];
-        yield 'spacer size' => [static fn () => Spacer::fixed(pt(-4)), 'Spacer::size()', 'negative'];
+        yield 'spacer size' => [static fn () => Spacer::fixed(pt(-4)), 'Spacer::gap()', 'negative'];
         yield 'track pt' => [static fn () => Table::make()->columns(pt(-10), pt(20)), 'Table::columns()', '"-10pt"'];
         yield 'track percent' => [static fn () => Table::make()->columns(percent(-10)), 'Table::columns()', '"-10%"'];
         yield 'track string' => [static fn () => Table::make()->columns('10pt -20pt'), 'column list', 'negative'];

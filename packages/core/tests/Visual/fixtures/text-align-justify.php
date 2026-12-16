@@ -13,7 +13,7 @@ return Document::make(
     Page::a5()->margin(mm(14))->body(
         Column::make(
             Text::make('Justified')->size(pt(8))->color('slate-500'),
-            Text::make($para)->justify(),
+            Text::make($para)->justifyText(),
             Text::make('Left')->size(pt(8))->color('slate-500'),
             Text::make($para)->left(),
             Text::make('Center')->size(pt(8))->color('slate-500'),

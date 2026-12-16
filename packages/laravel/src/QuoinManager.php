@@ -282,7 +282,9 @@ class QuoinManager
             }
         }
 
-        return new CodeHighlighting($this->phikiAvailable() ? $highlighter : false, $theme ?? CodeTheme::DEFAULT, $variant);
+        $theme ??= CodeTheme::DEFAULT;
+
+        return $this->phikiAvailable() ? new CodeHighlighting($highlighter, $theme, $variant) : CodeHighlighting::none($theme, $variant);
     }
 
     /** Whether phiki/phiki is installed; without it custom code config is validated but not registered. */

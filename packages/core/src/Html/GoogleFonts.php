@@ -61,7 +61,7 @@ final readonly class GoogleFonts implements FontSource
 
         return FontAnswer::stylesheet(
             $this->host . '/css2?family=' . str_replace('%20', '+', rawurlencode($request->family))
-            . $this->axes($request->faces) . '&display=' . $this->display,
+            . $this->axes($request->variants) . '&display=' . $this->display,
         );
     }
 

@@ -66,7 +66,7 @@ final class EquationLayouterTest extends TestCase
         $eq = self::quadratic();
         $f = $h->layout($eq, 400)->fragment;
         $this->assertNotNull($f);
-        $box = Math::layout($eq->math(), Theme::default()->fontSize, true, $h->engine->context()->fonts->mathFont()['font'], false);
+        $box = Math::layout($eq->math(), Theme::default()->fontSize->points, true, $h->engine->context()->fonts->mathFont()['font'], false);
         $this->assertEqualsWithDelta($box->ascent + $box->descent, $f->height, 0.01);
         // The margin below belongs to the parent, which puts the style's 6pt under each equation.
         $column = $h->layout(View::make($eq, $eq), 400)->fragment;
@@ -94,7 +94,7 @@ final class EquationLayouterTest extends TestCase
         $this->assertNotNull($left);
         $this->assertNotNull($center);
         $this->assertNotNull($right);
-        $box = Math::layout($eq->math(), Theme::default()->fontSize, true, $h->engine->context()->fonts->mathFont()['font'], false);
+        $box = Math::layout($eq->math(), Theme::default()->fontSize->points, true, $h->engine->context()->fonts->mathFont()['font'], false);
         $first = static fn (Fragment $f): float => min([1e9, ...array_map(static fn (array $p): float => $p['x'], self::placed($f))]);
         $this->assertEqualsWithDelta((300 - $box->width) / 2, $first($center) - $first($left), 0.01);
         $this->assertEqualsWithDelta(300 - $box->width, $first($right) - $first($left), 0.01);
@@ -153,7 +153,7 @@ final class EquationLayouterTest extends TestCase
         // The fallback face's advance (FakeFont: half the size per character) spaces them, not the math font's .notdef.
         $positions = LayoutHarness::runs($r->fragment);
         $this->assertCount(2, $positions);
-        $size = Theme::default()->fontSize;
+        $size = Theme::default()->fontSize->points;
         $this->assertEqualsWithDelta($positions[0]['x'] + 0.5 * $size, $positions[1]['x'], 0.01);
     }
 
@@ -169,7 +169,7 @@ final class EquationLayouterTest extends TestCase
     {
         $h = new LayoutHarness();
         $eq = self::quadratic()->padding(pt(3));
-        $box = Math::layout($eq->math(), Theme::default()->fontSize, true, $h->engine->context()->fonts->mathFont()['font'], false);
+        $box = Math::layout($eq->math(), Theme::default()->fontSize->points, true, $h->engine->context()->fonts->mathFont()['font'], false);
         $this->assertEqualsWithDelta($box->width + 6.0, $h->engine->intrinsic($eq, \Quoin\Style\ComputedStyle::root(Theme::default()))['max'], 1.0);
     }
 

@@ -18,7 +18,7 @@ final class ThemeOverrideTest extends TestCase
     public function test_values_merge_and_absent_ones_stay(): void
     {
         $t = Theme::default()->withOverride(new ThemeOverride(fontSize: pt(11), color: Color::parse('red-500')));
-        self::assertSame(11.0, $t->fontSize);
+        self::assertSame(11.0, $t->fontSize->points);
         self::assertSame('Inter', $t->fontFamily);
         self::assertSame(1.4, $t->lineHeight);
     }
@@ -43,7 +43,7 @@ final class ThemeOverrideTest extends TestCase
             ->merge(new ThemeOverride(fontSize: pt(12), styles: ['card' => Style::make(background: Color::parse('slate-50'))]));
         $theme = Theme::default()->withOverride($o);
         $card = $theme->named('card');
-        self::assertSame(12.0, $theme->fontSize);
+        self::assertSame(12.0, $theme->fontSize->points);
         self::assertEquals(Color::parse('slate-50'), $card->background);
         self::assertSame(4.0, $card->padding?->top->points);
     }

@@ -139,7 +139,7 @@ final class SvgPdfTest extends TestCase
     {
         $svg = Svg::fromString('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text x="5" y="30" font-family="\'Brand Sans\', serif">Brand</text></svg>');
         $inter = __DIR__ . '/../../resources/fonts/Inter/Inter-Bold.ttf';
-        $pdf = self::pdf($svg, new PdfOptions(fonts: (new \Quoin\Text\FontSet())->with(new \Quoin\Text\FontFace('Brand Sans', $inter, 400))));
+        $pdf = self::pdf($svg, new PdfOptions(fonts: (new \Quoin\Text\FontSet())->withFaces(new \Quoin\Text\FontFace('Brand Sans', $inter, 400))));
 
         $names = array_column(self::fonts($pdf), 'name');
         self::assertCount(1, $names);

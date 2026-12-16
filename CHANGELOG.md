@@ -16,6 +16,16 @@ and the project follows [Semantic Versioning](https://semver.org/).
 - **Breaking:** `alt('')` now means decorative on `QrCode`, `Equation` and `Span::math()`, as it does on `Image` and `Svg`. Before, a blank string went back to the default text. A decorative code or formula is an artifact in a tagged PDF, `alt=""` or `aria-hidden` in HTML, and an empty description in Word. Write `alt(null)` to go back to the default. In Blade, `alt=""` on `<x-doc::equation>`, `<x-doc::math>` and `<x-doc::qr-code>` is decorative; leave `alt` out for the default.
 - **Breaking:** `altText()` on `Image`, `Svg`, `QrCode`, `Equation` and `Span` returns `?string`: `null` when `alt()` was never called, `''` when decorative. It no longer returns an image's empty default, an SVG's `<title>` or a formula's linear text. Check `isDecorative()` for the decorative case (it is now on `QrCode`, `Equation` and `Span` too). `QrCode::label()` is removed; read `altText()`. `Span::$mathAlt` is `@internal`.
 - **Breaking:** `new Span(…)` is internal; build spans with `Span::text()`, `::link()`, `::code()`, `::badge()`, `::math()`, `::break()`. `Span::link($text, $href, $style)` is new and replaces `new Span($text, href: $href)`. The `$styleName`, `$base`, `$math` and `$mathAlt` properties are `@internal`.
+- **Breaking:** `justify()` with no argument on text is now `justifyText()`, so it no longer collides with `View::justify(Justify|string)`, the flex setter, which keeps its name. `TableCell::align()` is removed; write `textAlign()`. Blade attributes are unchanged.
+- **Breaking:** `Theme::$fontSize` is a `Length`, and `Theme::with(fontSize:)` and the `Theme` constructor take one. Write `Theme::default()->with(fontSize: pt(11))` where you wrote `fontSize: 11.0`, and read `$theme->fontSize->points` for the number. The Laravel `font_size` config stays a number of points.
+- **Breaking:** `FontRequest::$faces` is `$variants` (and the constructor parameter too). `FontSet::with()` is `withFaces()`.
+- **Breaking:** `CodeHighlighting`'s first argument is `?Highlighter $highlighter`, with `null` for the default highlighter. `new CodeHighlighting(false)` is now `CodeHighlighting::none()`.
+- **Breaking:** `Totals::row()` and `total()` name their second parameter `$value`, not `$amount`; write `value:` where you wrote `amount:`.
+- **Breaking:** `Spacer::size()` is now `gap()`. `size()` on a spacer sets the font size, as on every styled node.
+- `shrink()` defaults to 1, like `grow()`.
+- The `Toc` setters return `self`, like the other decorators.
+- A Callout tone is checked by the same rule as a Badge tone.
+- `Theme` throws `InvalidValue` for a font size that is relative (`em`, `lh`) or not above 0, as `ThemeOverride` does.
 
 ## [0.22.0] - 2026-12-15
 

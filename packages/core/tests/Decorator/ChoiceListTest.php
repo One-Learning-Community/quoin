@@ -160,7 +160,7 @@ final class ChoiceListTest extends TestCase
     public function test_marker_follows_the_theme_size(): void
     {
         // 12pt at 1.5: a 9pt marker centered on an 18pt line sits 4.5pt down.
-        self::assertMarkerCentered(new LayoutHarness(Theme::default()->with(fontSize: 12.0, lineHeight: 1.5)), 9.0, 4.5);
+        self::assertMarkerCentered(new LayoutHarness(Theme::default()->with(fontSize: pt(12.0), lineHeight: 1.5)), 9.0, 4.5);
     }
 
     private static function assertMarkerCentered(LayoutHarness $h, float $size, float $offset): void

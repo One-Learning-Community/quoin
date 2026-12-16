@@ -179,7 +179,7 @@ final class CodeBlockTest extends TestCase
 
     private static function withoutHighlighter(): CodeBlock
     {
-        return CodeBlock::make('echo 1;')->language('php')->highlighting(new CodeHighlighting(false));
+        return CodeBlock::make('echo 1;')->language('php')->highlighting(CodeHighlighting::none());
     }
 
     public function test_without_a_highlighter_renders_plain_with_an_install_note(): void
@@ -278,11 +278,16 @@ final class CodeBlockTest extends TestCase
         self::assertNotNull($result->fragment);
     }
 
+    public function test_none_turns_highlighting_off(): void
+    {
+        self::assertNull(CodeHighlighting::none()->highlighter());
+    }
+
     public function test_default_highlighter_is_one_shared_instance(): void
     {
         self::assertSame(CodeHighlighting::default(), CodeHighlighting::default());
         self::assertSame(CodeHighlighting::default()->highlighter(), (new CodeHighlighting())->highlighter());
-        self::assertNull((new CodeHighlighting(false))->highlighter());
+        self::assertNull((CodeHighlighting::none())->highlighter());
     }
 
     public function test_lays_out_inside_its_box_and_splits_between_lines(): void

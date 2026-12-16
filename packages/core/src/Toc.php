@@ -29,7 +29,7 @@ final class Toc implements Styled, Annotated
     }
 
     /** Lists headings from level $from to level $to, both between 1 and 4. */
-    public function levels(int $from, int $to): static
+    public function levels(int $from, int $to): self
     {
         if ($from < 1 || $to > 4 || $from > $to) {
             throw InvalidValue::for('table of contents levels', $from . '-' . $to)->because('levels run from 1 to 4, and the first cannot pass the last');
@@ -40,7 +40,7 @@ final class Toc implements Styled, Annotated
         return $c;
     }
 
-    public function title(?string $title): static
+    public function title(?string $title): self
     {
         $c = clone $this;
         $c->notes = [];
@@ -53,7 +53,7 @@ final class Toc implements Styled, Annotated
         return $c;
     }
 
-    public function leaders(bool $on = true): static
+    public function leaders(bool $on = true): self
     {
         $c = clone $this;
         $c->leaders = $on;

@@ -39,15 +39,15 @@ final class Totals implements Decorator
         return $clone;
     }
 
-    public function row(string|Node|Component $label, string|Node|Component $amount): self
+    public function row(string|Node|Component $label, string|Node|Component $value): self
     {
-        return $this->add(KeyValuePair::of($label, $amount));
+        return $this->add(KeyValuePair::of($label, $value));
     }
 
     /** Adds an emphasized row, such as the amount due. Any row can be one, so several are fine. */
-    public function total(string|Node|Component $label, string|Node|Component $amount): self
+    public function total(string|Node|Component $label, string|Node|Component $value): self
     {
-        return $this->add(KeyValuePair::of($label, $amount, total: true));
+        return $this->add(KeyValuePair::of($label, $value, total: true));
     }
 
     /** @return list<KeyValuePair> */

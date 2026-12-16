@@ -159,7 +159,7 @@ trait HasStyle
         return $this->withStyle(new Style(grow: $v));
     }
 
-    public function shrink(float $v): static
+    public function shrink(float $v = 1): static
     {
         Check::nonNegative($v, self::setterName('shrink'));
         return $this->withStyle(new Style(shrink: $v));
@@ -242,7 +242,7 @@ trait HasStyle
         return $this->textAlign(TextAlign::Right);
     }
 
-    public function justify(): static
+    public function justifyText(): static
     {
         return $this->textAlign(TextAlign::Justify);
     }

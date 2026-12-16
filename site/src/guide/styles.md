@@ -5,7 +5,7 @@
 Every component has the same style methods in PHP and the same attributes in Blade, in three groups:
 
 - **Box:** `width`, `height`, `minWidth`, `maxWidth`, `minHeight`, `maxHeight`, `padding`, `margin`, `border`, `borderWidth`, `borderColor`, `radius`, `background`, `opacity`, `grow`, `shrink`, `basis`, `alignSelf`.
-- **Text:** `font`, `size`, `weight`, `bold`, `italic`, `color`, `lineHeight`, `letterSpacing`, `left`, `center`, `right`, `justify`, `underline`, `strike`.
+- **Text:** `font`, `size`, `weight`, `bold`, `italic`, `color`, `lineHeight`, `letterSpacing`, `left`, `center`, `right`, `justifyText`, `underline`, `strike`.
 - **Pagination:** `keepTogether`, `keepWithNext`, `breakBefore`, `breakAfter`, `minLines`.
 
 Everything inside a box inherits its text properties, as in CSS. Box properties apply only to the box you set them on.
@@ -17,7 +17,7 @@ $row->align(Align::Center);
 $row->align('center');
 ```
 
-This covers `direction`, `justify` and `align` on views, rows and columns, `alignSelf`, `textAlign` and the style argument of `border`, plus `align` on a table cell, `fit` on an image, `marker` on a list, `anchor` on a `Place` and the `level` argument of `QrCode::make()`, with `errorCorrection`, `shape`, `eyes` and the type of `gradient` on a QR code. Where the value is a letter, as for a QR level, the case name works too: `'H'` and `'high'` are the same. An unknown string throws an `InvalidValue` error that suggests the closest match, such as `Did you mean "center"?`. The enum still works, and gives your editor the list of values.
+This covers `direction`, `justify` and `align` on views, rows and columns, `alignSelf`, `textAlign` and the style argument of `border`, plus `textAlign` on a table cell, `fit` on an image, `marker` on a list, `anchor` on a `Place` and the `level` argument of `QrCode::make()`, with `errorCorrection`, `shape`, `eyes` and the type of `gradient` on a QR code. Where the value is a letter, as for a QR level, the case name works too: `'H'` and `'high'` are the same. An unknown string throws an `InvalidValue` error that suggests the closest match, such as `Did you mean "center"?`. The enum still works, and gives your editor the list of values.
 
 The [style attributes reference](/reference/style-attributes.md) lists every Blade attribute and the values it accepts.
 
@@ -31,7 +31,9 @@ use Quoin\Export\PdfOptions;
 use Quoin\Style\Theme;
 use Quoin\Value\Color;
 
-$theme = Theme::default()->with(fontSize: 11.0, lineHeight: 1.5, color: Color::parse('slate-800'));
+use function Quoin\pt;
+
+$theme = Theme::default()->with(fontSize: pt(11), lineHeight: 1.5, color: Color::parse('slate-800'));
 
 $document = Document::make(Page::letter()->body(Text::p('Set in 11pt.')));
 $options = new PdfOptions(theme: $theme);

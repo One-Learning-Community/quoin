@@ -6,7 +6,6 @@ namespace Quoin;
 
 use Quoin\Concerns\HasStyle;
 use Quoin\Exception\InvalidArgument;
-use Quoin\Support\EnumValue;
 use Quoin\Style\TextAlign;
 
 final class TableCell implements Styled
@@ -89,14 +88,6 @@ final class TableCell implements Styled
     public function header(): bool
     {
         return $this->header;
-    }
-
-    /** @throws \Quoin\Exception\InvalidValue for a string that is not a text alignment */
-    public function align(TextAlign|string $a): self
-    {
-        $a = EnumValue::from(TextAlign::class, $a, 'TableCell::align()');
-
-        return $this->textAlign($a);
     }
 
     public function asHeader(): self

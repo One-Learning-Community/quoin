@@ -67,7 +67,7 @@ final class TextLayouterTest extends TestCase
 
     public function test_pre_wrap_lines_are_not_justified(): void
     {
-        $runs = LayoutHarness::runs((new LayoutHarness())->layout(self::preWrap('aa  bb ccc dd')->justify(), 40)->fragment);
+        $runs = LayoutHarness::runs((new LayoutHarness())->layout(self::preWrap('aa  bb ccc dd')->justifyText(), 40)->fragment);
         self::assertSame(0.0, $runs[0]['x']);
         foreach ($runs as $run) {
             self::assertStringNotContainsString("\t", $run['text']);
@@ -99,7 +99,7 @@ final class TextLayouterTest extends TestCase
             Span::text('aa '),
             Span::text('b c', Style::make(whiteSpace: WhiteSpace::PreWrap)),
             Span::text(' dd ee f ggg'),
-        )->justify();
+        )->justifyText();
         $runs = LayoutHarness::runs((new LayoutHarness())->layout($t, 40)->fragment);
 
         // line 1 "aa b c" (30pt) holds the pre-wrap span: drawn as one run, spaces unstretched
@@ -111,7 +111,7 @@ final class TextLayouterTest extends TestCase
 
     public function test_justify_spreads_words_except_last_line(): void
     {
-        $runs = LayoutHarness::runs((new LayoutHarness())->layout(Text::make('aa bb ccc dd')->justify(), 40)->fragment);
+        $runs = LayoutHarness::runs((new LayoutHarness())->layout(Text::make('aa bb ccc dd')->justifyText(), 40)->fragment);
         // line 1 "aa bb" (25pt) justified to 40 -> "bb" ends at 40; line 2 "ccc dd" left-aligned merged
         self::assertSame('aa', $runs[0]['text']);
         self::assertSame(30.0, $runs[1]['x']);
@@ -120,7 +120,7 @@ final class TextLayouterTest extends TestCase
 
     public function test_justify_skips_lines_ending_in_a_break(): void
     {
-        $t = Text::spans(Span::text('aa bb'), Span::break(), Span::text('cc dd ee ff'))->justify();
+        $t = Text::spans(Span::text('aa bb'), Span::break(), Span::text('cc dd ee ff'))->justifyText();
         $runs = LayoutHarness::runs((new LayoutHarness())->layout($t, 40)->fragment);
         self::assertSame(['aa bb', 'cc', 'dd', 'ee', 'ff'], array_column($runs, 'text'));
         // "cc dd ee" = 40 exactly, so no extra space is distributed

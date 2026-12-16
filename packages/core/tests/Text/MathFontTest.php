@@ -68,7 +68,7 @@ final class MathFontTest extends TestCase
         $path = $this->copyOfStix();
         $set = (new FontSet())->withMathFont($path)->withFallbacks('Inter')->withWordName('Inter', 'Arial');
         $this->assertSame($path, $set->mathFontPath());
-        $this->assertSame($path, $set->with()->mathFontPath());
+        $this->assertSame($path, $set->withFaces()->mathFontPath());
     }
 
     public function test_non_math_font_rejected_early(): void

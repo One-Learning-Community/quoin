@@ -30,9 +30,9 @@ $logitIntro = Text::spans(
     Span::text('We compared survival with a logistic model that included site and year, and the weight lost with a linear model. For a colony at spacing '),
     Span::math('d'),
     Span::text(', the model gives the log odds of survival as'),
-)->justify();
+)->justifyText();
 // A sum with limits, then a sentence whose formula arrives as MathML, the way an equation editor saves it.
-$meanIntro = Text::p('The mean spacing, weighted by the share of colonies at each, was')->justify();
+$meanIntro = Text::p('The mean spacing, weighted by the share of colonies at each, was')->justifyText();
 $meanSpacing = Equation::of(Math::overline('d'), '=', Math::sum('i = 1', '4'), Math::sub('w', 'i'), Math::sub('d', 'i'))
     ->center()->margin(Edges::of(pt(2), pt(0), pt(6), pt(0)));
 $oddsNote = Column::make(Markup::html('<p style="text-align: justify">Each further 10 cm multiplied the odds of survival by <math xmlns="http://www.w3.org/1998/Math/MathML"><msup><mi>e</mi><mrow><mn>10</mn><msub><mi>β</mi><mn>1</mn></msub></mrow></msup></math>, so the effect compounds with distance. The odds at spacing <i>d</i> are therefore</p><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mfrac><mi>p</mi><mrow><mn>1</mn><mo>−</mo><mi>p</mi></mrow></mfrac><mo>=</mo><msup><mi>e</mi><mrow><msub><mi>β</mi><mn>0</mn></msub><mo>+</mo><msub><mi>β</mi><mn>1</mn></msub><mi>d</mi></mrow></msup></mrow></math><p style="text-align: justify">and solving for the probability of survival gives</p><img class="Wirisformula" alt="survival probability" data-mathml="«math xmlns=¨http://www.w3.org/1998/Math/MathML¨ display=¨block¨»«mrow»«mi»p«/mi»«mo»=«/mo»«mfrac»«mn»1«/mn»«mrow»«mn»1«/mn»«mo»+«/mo»«msup»«mi»e«/mi»«mrow»«mo»−«/mo»«mo»(«/mo»«msub»«mi»β«/mi»«mn»0«/mn»«/msub»«mo»+«/mo»«msub»«mi»β«/mi»«mn»1«/mn»«/msub»«mi»d«/mi»«mo»)«/mo»«/mrow»«/msup»«/mrow»«/mfrac»«/mrow»«/math»">'))->margin(Edges::of(pt(0), pt(0), pt(6), pt(0)));
@@ -40,7 +40,7 @@ $weightLoss = Text::spans(
     Span::text('The weight lost over winter fell with spacing too: the fitted slope was '),
     Span::math(Math::sub('β', '1'), '=', '−0.04'),
     Span::text(' kg per cm, or about 0.4 kg for each further 10 cm. Colonies at wide spacing also began spring with more frames of bees. Figure 1 plots survival against spacing for both years together.'),
-)->justify();
+)->justifyText();
 
 // Each section is a title and its paragraphs. The invented data in this paper is for illustration only.
 $sections = [
@@ -93,7 +93,7 @@ $body = [];
 foreach ($sections as $i => [$title, $paragraphs]) {
     $body[] = Text::h3($title)->asHeading(2)->margin(Edges::of($i === 0 ? pt(0) : pt(8), pt(0), pt(0), pt(0)));
     foreach ($paragraphs as $p) {
-        $body[] = is_string($p) ? Text::p($p)->justify() : $p;
+        $body[] = is_string($p) ? Text::p($p)->justifyText() : $p;
     }
     if ($title === '3. Results') {
         $body[] = Column::make(
@@ -124,7 +124,7 @@ $title = Column::make(
     ))->gap(pt(14)),
     Column::make(
         Text::make('Abstract')->bold(),
-        Text::p($abstract)->justify(),
+        Text::p($abstract)->justifyText(),
     )->gap(pt(3))->padding(pt(8))->background('slate-50'),
 )->gap(pt(12))->margin(Edges::of(pt(0), pt(0), pt(14), pt(0)));
 

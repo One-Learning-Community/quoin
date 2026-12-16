@@ -44,7 +44,7 @@ final class RelativeLengthTest extends TestCase
 
     public function test_computed_style_resolves_against_own_font_size_and_line_height(): void
     {
-        $root = ComputedStyle::root(Theme::default()->with(fontSize: 12.0, lineHeight: 1.5));
+        $root = ComputedStyle::root(Theme::default()->with(fontSize: pt(12.0), lineHeight: 1.5));
         $c = $root->child(new Style(
             padding: Edges::of(Length::em(0.5), Length::em(1)),
             minHeight: Length::lh(3),
@@ -64,7 +64,7 @@ final class RelativeLengthTest extends TestCase
 
     public function test_font_size_in_em_is_relative_to_the_parent_and_other_ems_follow_it(): void
     {
-        $root = ComputedStyle::root(Theme::default()->with(fontSize: 10.0, lineHeight: 1.4));
+        $root = ComputedStyle::root(Theme::default()->with(fontSize: pt(10.0), lineHeight: 1.4));
         $c = $root->child(new Style(fontSize: Length::em(2), padding: Edges::all(Length::em(1)), minHeight: Length::lh(1)));
 
         self::assertEqualsWithDelta(20.0, $c->fontSize, 1e-9);

@@ -49,7 +49,7 @@ for ($chapter = 1; $chapter <= 12; $chapter++) {
         $body[] = Text::h2("$chapter.$section " . ucfirst(rtrim($sentence($n, 3), '.')));
         $body[] = Text::p($paragraph($n, 6));
         $body[] = Text::markup('Some text is <b>bold</b>, some <i>italic</i>, some <u>underlined</u> and some <a href="https://example.com/' . $n . '">linked</a>. ' . $paragraph($n + 1, 3));
-        $body[] = Text::p($paragraph($n + 2, 5))->justify();
+        $body[] = Text::p($paragraph($n + 2, 5))->justifyText();
         if ($section === 2) {
             $body[] = ListNode::unordered(...array_map(static fn (int $i): string => $sentence($n + $i, 10), range(1, 5)));
         }
