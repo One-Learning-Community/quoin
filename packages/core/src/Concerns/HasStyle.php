@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace Quoin\Concerns;
 
-use Quoin\Exception\InvalidArgument;
 use Quoin\Exception\InvalidValue;
 use Quoin\Style\{Align, BorderStyle, Style, TextAlign};
-use Quoin\Support\{Check, EnumValue};
+use Quoin\Support\{Check, EnumValue, StyleArgs};
 use Quoin\Value\{Auto, Color, Edges, Length, Percent};
 
 /**
@@ -29,14 +28,6 @@ trait HasStyle
         return $this->quoinStyleName;
     }
 
-    /** The setter's name for a message, such as "View::opacity()". */
-    private static function setterName(string $method): string
-    {
-        $class = static::class;
-        $at = strrpos($class, '\\');
-        return ($at === false ? $class : substr($class, $at + 1)) . '::' . $method . '()';
-    }
-
     /**
      * Whether width and height must be above zero: true for content that is drawn at a size, such as an image.
      *
@@ -56,130 +47,108 @@ trait HasStyle
 
     public function width(Length|Percent|Auto $v): static
     {
-        Check::size($v, self::setterName('width'), $this->sizesNeedArea());
+        Check::size($v, StyleArgs::setterName(static::class, 'width'), $this->sizesNeedArea());
         return $this->withStyle(new Style(width: $v));
     }
 
     public function height(Length|Percent|Auto $v): static
     {
-        Check::size($v, self::setterName('height'), $this->sizesNeedArea());
+        Check::size($v, StyleArgs::setterName(static::class, 'height'), $this->sizesNeedArea());
         return $this->withStyle(new Style(height: $v));
     }
 
     public function minWidth(Length|Percent $v): static
     {
-        Check::size($v, self::setterName('minWidth'));
+        Check::size($v, StyleArgs::setterName(static::class, 'minWidth'));
         return $this->withStyle(new Style(minWidth: $v));
     }
 
     public function maxWidth(Length|Percent $v): static
     {
-        Check::size($v, self::setterName('maxWidth'));
+        Check::size($v, StyleArgs::setterName(static::class, 'maxWidth'));
         return $this->withStyle(new Style(maxWidth: $v));
     }
 
     public function minHeight(Length|Percent $v): static
     {
-        Check::size($v, self::setterName('minHeight'));
+        Check::size($v, StyleArgs::setterName(static::class, 'minHeight'));
         return $this->withStyle(new Style(minHeight: $v));
     }
 
     public function maxHeight(Length|Percent $v): static
     {
-        Check::size($v, self::setterName('maxHeight'));
+        Check::size($v, StyleArgs::setterName(static::class, 'maxHeight'));
         return $this->withStyle(new Style(maxHeight: $v));
     }
 
     public function padding(Length|Edges ...$v): static
     {
-        return $this->withStyle(new Style(padding: Check::edges(self::edgesFrom($v), self::setterName('padding'))));
+        return $this->withStyle(new Style(padding: Check::edges(StyleArgs::edges($v), StyleArgs::setterName(static::class, 'padding'))));
     }
 
     public function margin(Length|Edges ...$v): static
     {
-        return $this->withStyle(new Style(margin: self::edgesFrom($v)));
-    }
-
-    /**
-     * @param array<Length|Edges> $v
-     */
-    private static function edgesFrom(array $v): Edges
-    {
-        $v = array_values($v);
-        if (count($v) === 1 && $v[0] instanceof Edges) {
-            return $v[0];
-        }
-        $lengths = [];
-        foreach ($v as $item) {
-            if (!$item instanceof Length) {
-                throw new InvalidArgument('Pass one Edges or 1-4 Lengths.');
-            }
-            $lengths[] = $item;
-        }
-        if ($lengths === [] || count($lengths) > 4) {
-            throw new InvalidArgument('Pass one Edges or 1-4 Lengths.');
-        }
-        return Edges::of(...$lengths);
+        return $this->withStyle(new Style(margin: StyleArgs::edges($v)));
     }
 
     /** @throws \Quoin\Exception\InvalidValue for a $style string that is not a border style */
     public function border(Length $width, Color|string|null $color = null, BorderStyle|string|null $style = null): static
     {
-        $style = $style === null ? null : EnumValue::from(BorderStyle::class, $style, self::setterName('border'));
-        Check::size($width, self::setterName('border'));
-        return $this->withStyle(new Style(borderWidth: Edges::all($width), borderColor: $color === null ? null : self::toColor($color), borderStyle: $style));
+        $style = $style === null ? null : EnumValue::from(BorderStyle::class, $style, StyleArgs::setterName(static::class, 'border'));
+        Check::size($width, StyleArgs::setterName(static::class, 'border'));
+        return $this->withStyle(new Style(borderWidth: Edges::all($width), borderColor: $color === null ? null : StyleArgs::color($color), borderStyle: $style));
     }
 
     public function borderWidth(Edges|Length $v): static
     {
         $edges = $v instanceof Edges ? $v : Edges::all($v);
-        return $this->withStyle(new Style(borderWidth: Check::edges($edges, self::setterName('borderWidth'))));
+        return $this->withStyle(new Style(borderWidth: Check::edges($edges, StyleArgs::setterName(static::class, 'borderWidth'))));
     }
 
     public function borderColor(Color|string $c): static
     {
-        return $this->withStyle(new Style(borderColor: self::toColor($c)));
+        return $this->withStyle(new Style(borderColor: StyleArgs::color($c)));
     }
 
     public function radius(Length $v): static
     {
-        Check::size($v, self::setterName('radius'));
+        Check::size($v, StyleArgs::setterName(static::class, 'radius'));
         return $this->withStyle(new Style(radius: $v));
     }
 
     public function background(Color|string $c): static
     {
-        return $this->withStyle(new Style(background: self::toColor($c)));
+        return $this->withStyle(new Style(background: StyleArgs::color($c)));
     }
 
     public function opacity(float $v): static
     {
-        Check::range($v, 0.0, 1.0, self::setterName('opacity'));
+        Check::range($v, 0.0, 1.0, StyleArgs::setterName(static::class, 'opacity'));
         return $this->withStyle(new Style(opacity: $v));
     }
 
     public function grow(float $v = 1): static
     {
-        Check::nonNegative($v, self::setterName('grow'));
+        Check::nonNegative($v, StyleArgs::setterName(static::class, 'grow'));
         return $this->withStyle(new Style(grow: $v));
     }
 
     public function shrink(float $v = 1): static
     {
-        Check::nonNegative($v, self::setterName('shrink'));
+        Check::nonNegative($v, StyleArgs::setterName(static::class, 'shrink'));
         return $this->withStyle(new Style(shrink: $v));
     }
 
     public function basis(Length|Percent|Auto $v): static
     {
-        Check::size($v, self::setterName('basis'));
+        Check::size($v, StyleArgs::setterName(static::class, 'basis'));
         return $this->withStyle(new Style(basis: $v));
     }
 
     /** @throws \Quoin\Exception\InvalidValue for a string that is not an alignment */
     public function alignSelf(Align|string $v): static
     {
-        $v = EnumValue::from(Align::class, $v, self::setterName('alignSelf'));
+        $v = EnumValue::from(Align::class, $v, StyleArgs::setterName(static::class, 'alignSelf'));
         return $this->withStyle(new Style(alignSelf: $v));
     }
 
@@ -190,7 +159,7 @@ trait HasStyle
 
     public function size(Length $v): static
     {
-        Check::size($v, self::setterName('size'), true);
+        Check::size($v, StyleArgs::setterName(static::class, 'size'), true);
         return $this->withStyle(new Style(fontSize: $v));
     }
 
@@ -211,12 +180,12 @@ trait HasStyle
 
     public function color(Color|string $c): static
     {
-        return $this->withStyle(new Style(color: self::toColor($c)));
+        return $this->withStyle(new Style(color: StyleArgs::color($c)));
     }
 
     public function lineHeight(float $v): static
     {
-        Check::positive($v, self::setterName('lineHeight'));
+        Check::positive($v, StyleArgs::setterName(static::class, 'lineHeight'));
         return $this->withStyle(new Style(lineHeight: $v));
     }
 
@@ -228,7 +197,7 @@ trait HasStyle
     /** @throws \Quoin\Exception\InvalidValue for a string that is not a text alignment */
     public function textAlign(TextAlign|string $v): static
     {
-        $v = EnumValue::from(TextAlign::class, $v, self::setterName('textAlign'));
+        $v = EnumValue::from(TextAlign::class, $v, StyleArgs::setterName(static::class, 'textAlign'));
         return $this->withStyle(new Style(textAlign: $v));
     }
 
@@ -304,7 +273,7 @@ trait HasStyle
 
     public function minLines(int $n): static
     {
-        Check::intRange($n, 1, PHP_INT_MAX, self::setterName('minLines'));
+        Check::intRange($n, 1, PHP_INT_MAX, StyleArgs::setterName(static::class, 'minLines'));
         return $this->withStyle(new Style(minLines: $n));
     }
 
@@ -339,10 +308,5 @@ trait HasStyle
             }
         }
         return $this->withStyle($style);
-    }
-
-    private static function toColor(Color|string $c): Color
-    {
-        return $c instanceof Color ? $c : Color::parse($c);
     }
 }

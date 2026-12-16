@@ -520,7 +520,7 @@ final class Stamp implements Decorator
 
 The theme has no `stamp` style, so the export throws until you add one to your theme's styles. The built-in decorators are final, immutable builders. Follow the same pattern: return clones from your setters.
 
-The traits keep their own state in private properties that start with `quoin`, so your decorator can declare a `$style` or `$variants` property of its own without a clash.
+The traits keep their own state in private properties that start with `quoin`, and their helper code lives outside the traits, so your decorator can declare a `$style` or `$variants` property, or a `toColor()` method, of its own without a clash.
 
 #### Hooks
 

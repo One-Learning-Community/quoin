@@ -18,7 +18,7 @@
 
             <x-doc::text>The Parcelpost API lets your store buy shipping labels, book collections and follow parcels without leaving your own system. Every call is plain HTTPS with JSON bodies, and every call can be tried in the sandbox first.</x-doc::text>
 
-            <x-doc::callout type="warning" title="Start with a test key">Test keys create sandbox shipments that never reach a carrier. Switch to a live key only after the checklist on the last page.</x-doc::callout>
+            <x-doc::callout tone="warning" title="Start with a test key">Test keys create sandbox shipments that never reach a carrier. Switch to a live key only after the checklist on the last page.</x-doc::callout>
 
             <x-doc::column gap="4pt">
                 <x-doc::h3 heading="2" keep-with-next>Set up</x-doc::h3>
@@ -83,7 +83,7 @@
                 </x-doc::thead>
                 @foreach ($endpoints as [$method, $path, $description, $auth, $limit])
                     <x-doc::tr border-width="0 0 0.5pt 0" border-color="slate-200">
-                        <x-doc::td><x-doc::badge :type="$methodTones[$method] ?? 'warning'">{{ $method }}</x-doc::badge></x-doc::td>
+                        <x-doc::td><x-doc::badge :tone="$methodTones[$method] ?? 'warning'">{{ $method }}</x-doc::badge></x-doc::td>
                         <x-doc::td><x-doc::text><x-doc::code>{{ $path }}</x-doc::code></x-doc::text></x-doc::td>
                         <x-doc::td>{{ $description }}</x-doc::td>
                         <x-doc::td><x-doc::text color="slate-600">{{ $auth }}</x-doc::text></x-doc::td>

@@ -9,7 +9,7 @@ use Quoin\Barcode\Bacon\BaconQrSvg;
 use Quoin\Barcode\{ErrorCorrection, QrDesign, QrEncoder, QrEyes, QrGradientType, QrShape};
 use Quoin\Concerns\HasStyle;
 use Quoin\Exception\{InvalidStructure, InvalidValue, MissingPackage};
-use Quoin\Support\{AltText, Check, EnumValue};
+use Quoin\Support\{AltText, Check, EnumValue, StyleArgs};
 use Quoin\Value\Color;
 
 /**
@@ -179,7 +179,7 @@ final class QrCode implements Styled
      */
     public function eyeColor(Color|string $color): self
     {
-        $color = self::toColor($color);
+        $color = StyleArgs::color($color);
 
         return $this->designed(static fn (QrDesign $d): QrDesign => $d->with(eyeColor: $color));
     }
@@ -194,8 +194,8 @@ final class QrCode implements Styled
     public function gradient(Color|string $from, Color|string $to, QrGradientType|string $type = QrGradientType::Diagonal): self
     {
         $type = EnumValue::from(QrGradientType::class, $type, 'QrCode::gradient()');
-        $from = self::toColor($from);
-        $to = self::toColor($to);
+        $from = StyleArgs::color($from);
+        $to = StyleArgs::color($to);
 
         return $this->designed(static fn (QrDesign $d): QrDesign => $d->with(gradientFrom: $from, gradientTo: $to, gradientType: $type));
     }

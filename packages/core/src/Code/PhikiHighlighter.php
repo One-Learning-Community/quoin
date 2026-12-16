@@ -194,7 +194,7 @@ final class PhikiHighlighter implements Highlighter
                 $json['repository'] = (is_array($json['repository'] ?? null) ? $json['repository'] : []) + $prefixed;
                 $merged[$name] = [$json, $parser->parse($json)];
             }
-        } catch (\InvalidArgumentException $e) {
+        } catch (\Quoin\Exception\QuoinException $e) {
             throw $e;
         } catch (\Throwable $e) {
             throw new InvalidArgument(sprintf('The injection grammar %s cannot be merged: %s', $path, $e->getMessage()), 0, $e);

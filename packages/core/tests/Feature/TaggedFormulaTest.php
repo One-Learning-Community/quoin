@@ -145,7 +145,7 @@ final class TaggedFormulaTest extends TestCase
     public function test_a_link_names_the_formulas_it_covers(): void
     {
         $pdf = self::doc(
-            Text::spans(new Span('the ', Style::none(), 'https://f.example'), new Span('', Style::none(), 'https://f.example', math: \Phactorial\Math::tex('x^2'), mathAlt: 'x squared'), new Span(' link', Style::none(), 'https://f.example')),
+            Text::spans(Span::link('the ', 'https://f.example'), new Span('', Style::none(), 'https://f.example', math: \Phactorial\Math::tex('x^2'), mathAlt: 'x squared'), Span::link(' link', 'https://f.example')),
             \Quoin\Link::to('https://e.example', Equation::of(\Phactorial\Math::tex('E = mc^2'))),
         )->toPdf(new PdfOptions(tagged: true))->bytes();
 
@@ -155,7 +155,7 @@ final class TaggedFormulaTest extends TestCase
     public function test_a_link_leaves_out_the_decorative_formulas_it_covers(): void
     {
         $pdf = self::doc(
-            Text::spans(new Span('the ', Style::none(), 'https://f.example'), new Span('', Style::none(), 'https://f.example', math: \Phactorial\Math::tex('x^2'), mathAlt: ''), new Span(' link', Style::none(), 'https://f.example')),
+            Text::spans(Span::link('the ', 'https://f.example'), new Span('', Style::none(), 'https://f.example', math: \Phactorial\Math::tex('x^2'), mathAlt: ''), Span::link(' link', 'https://f.example')),
             \Quoin\Link::to('https://e.example', Text::p('see'), Equation::of('x')->alt(''), \Quoin\QrCode::make('https://q.example')->alt('')),
         )->toPdf(new PdfOptions(tagged: true))->bytes();
 

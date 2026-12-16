@@ -23,7 +23,7 @@ A breaking change to the public API waits for the next major version (2.0). Mino
 - Blade tags, their attributes and the style attributes.
 - Theme style names, including the decorators' named styles.
 - The Laravel config keys, the `Quoin` facade, the preview routes and the Artisan commands.
-- Your own decorators: the `Quoin\Decorator\Decorator` interface and the `HasStyle` and `HasVariants` traits, as shown in [Your own decorator](/guide/decorators.md#your-own-decorator). The traits may gain methods in a minor release, and keep their private state under `quoin`-prefixed names so your decorator's own properties don't collide. A custom decorator gets no structure role in a tagged PDF.
+- Your own decorators: the `Quoin\Decorator\Decorator` interface and the `HasStyle` and `HasVariants` traits, as shown in [Your own decorator](/guide/decorators.md#your-own-decorator). The traits may gain methods in a minor release, and keep their private state and helpers out of your way: state lives under `quoin`-prefixed names, helpers live outside the traits, and any new private trait member will carry the prefix, so your decorator's own properties and methods don't collide. A custom decorator gets no structure role in a tagged PDF.
 - Making a `PhpPdfBackend` with its constructor options (`cacheDir` and a `FontCacheFormat`) and passing it to `PdfOptions(backend:)`, as in [Fonts](/guide/fonts.md). `FontStateCache` is internal.
 
 ## What it doesn't cover

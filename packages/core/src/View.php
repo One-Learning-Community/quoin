@@ -7,7 +7,7 @@ namespace Quoin;
 use Quoin\Concerns\{HasNotes, HasStyle};
 use Quoin\Exception\InvalidValue;
 use Quoin\Style\{Align, Direction, Justify, Style};
-use Quoin\Support\{Check, EnumValue, Suggest};
+use Quoin\Support\{Check, EnumValue, StyleArgs, Suggest};
 use Quoin\Value\{Color, ColumnRule, ColumnSpec, Length};
 
 final class View implements Styled, Annotated
@@ -253,7 +253,7 @@ final class View implements Styled, Annotated
     public function columnRule(?Length $width = null, Color|string|null $color = null): self
     {
         $spec = $this->columns ?? ColumnSpec::equal(2);
-        $rule = new ColumnRule($width?->absolute('column rule width')->points ?? 0.5, $color === null ? Color::black() : self::toColor($color));
+        $rule = new ColumnRule($width?->absolute('column rule width')->points ?? 0.5, $color === null ? Color::black() : StyleArgs::color($color));
         return $this->withColumnSpec(new ColumnSpec($spec->count, $spec->shares, $spec->gaps, $rule, $spec->fromMarkup));
     }
 

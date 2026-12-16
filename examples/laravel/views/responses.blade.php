@@ -15,7 +15,7 @@
             @php($n = 0)
             @foreach ($items as $item)
                 @if ($item['type'] === 'instruction')
-                    <x-doc::callout type="note" :title="$item['prompt']">{{ $item['text'] }}</x-doc::callout>
+                    <x-doc::callout tone="note" :title="$item['prompt']">{{ $item['text'] }}</x-doc::callout>
                     @continue
                 @endif
                 @if ($item['type'] === 'quote')
@@ -38,7 +38,7 @@
                         @case('ratings')
                             <x-doc::key-value label-width="60%">
                                 @foreach ($item['rows'] as [$statement, $rating, $tone])
-                                    <x-doc::kv :label="$statement"><x-doc::badge :type="$tone">{{ $rating }}</x-doc::badge></x-doc::kv>
+                                    <x-doc::kv :label="$statement"><x-doc::badge :tone="$tone">{{ $rating }}</x-doc::badge></x-doc::kv>
                                 @endforeach
                             </x-doc::key-value>
                             @break

@@ -27,6 +27,15 @@ final class CustomDecoratorTest extends TestCase
         self::assertSame(\Quoin\Layout\Status::Complete, $result->status);
     }
 
+    public function test_decorator_may_declare_methods_named_like_the_trait_helpers(): void
+    {
+        $node = Helper::make('hi')->background('slate-50')->padding(pt(2), pt(4))->borderColor('red-500');
+        self::assertSame('abmine', $node->own());
+        self::assertNotNull($node->style()->background);
+        self::assertNotNull($node->style()->padding);
+        self::assertNotNull($node->style()->borderColor);
+    }
+
     public function test_own_tone_names_are_refused_as_variant_words(): void
     {
         $this->expectException(\Quoin\Exception\InvalidVariant::class);
@@ -79,5 +88,50 @@ final class Fancy implements Decorator
         return View::make(Text::make($this->label))
             ->apply(trim($this->part('fancy') . ' ' . ($this->styleName() ?? '')))
             ->apply($this->style());
+    }
+}
+
+final class Helper implements Decorator
+{
+    use HasStyle;
+    use HasVariants;
+
+    private function __construct(private string $label)
+    {
+    }
+
+    public static function make(string $label): self
+    {
+        return new self($label);
+    }
+
+    private static function toColor(string $c): string
+    {
+        return $c;
+    }
+
+    private static function edgesFrom(string $v): string
+    {
+        return $v;
+    }
+
+    private static function setterName(): string
+    {
+        return 'mine';
+    }
+
+    public function own(): string
+    {
+        return self::toColor('a') . self::edgesFrom('b') . self::setterName();
+    }
+
+    public function partNames(): array
+    {
+        return ['helper'];
+    }
+
+    public function render(): Node
+    {
+        return View::make(Text::make($this->label))->apply($this->style());
     }
 }

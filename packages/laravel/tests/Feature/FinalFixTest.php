@@ -164,6 +164,28 @@ final class FinalFixTest extends TestCase
         $this->nodeFrom('<x-doc::spacer size="5mm" grow="2" />');
     }
 
+    public function test_spacer_accepts_gap_and_size_as_an_alias(): void
+    {
+        $gap = $this->nodeFrom('<x-doc::spacer gap="5mm" />');
+        $size = $this->nodeFrom('<x-doc::spacer size="5mm" />');
+        self::assertEquals($size, $gap);
+        self::assertInstanceOf(\Quoin\Spacer::class, $gap);
+    }
+
+    public function test_spacer_gap_and_size_conflict(): void
+    {
+        $this->expectException(\Quoin\Exception\InvalidArgument::class);
+        $this->expectExceptionMessage('<x-doc::spacer> takes gap or size, not both');
+        $this->nodeFrom('<x-doc::spacer gap="5mm" size="4mm" />');
+    }
+
+    public function test_spacer_gap_and_grow_conflict(): void
+    {
+        $this->expectException(InvalidStructure::class);
+        $this->expectExceptionMessage('<x-doc::spacer> takes gap or grow, not both');
+        $this->nodeFrom('<x-doc::spacer gap="5mm" grow="2" />');
+    }
+
     public function test_save_failure_throws(): void
     {
         $pending = Quoin::make(\Quoin\Document::make(\Quoin\Page::named('a4')->body('hello')))->pdf();

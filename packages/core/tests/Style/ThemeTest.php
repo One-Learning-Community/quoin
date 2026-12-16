@@ -67,6 +67,18 @@ final class ThemeTest extends TestCase
         }
     }
 
+    public function test_constructor_rejects_a_bad_font_size(): void
+    {
+        foreach ([\Quoin\Value\Length::em(2), pt(0), pt(-3)] as $bad) {
+            try {
+                new Theme('X', $bad, 400, Color::black(), 1.4, \Quoin\Value\Edges::zero(), 2);
+                self::fail('expected InvalidValue');
+            } catch (\Quoin\Exception\InvalidValue $e) {
+                self::assertStringContainsString('theme font size', $e->getMessage());
+            }
+        }
+    }
+
     public function test_with_overrides(): void
     {
         $t = Theme::default()->with(fontSize: pt(11), fontFamily: 'Brand');

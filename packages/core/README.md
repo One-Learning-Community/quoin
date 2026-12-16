@@ -504,10 +504,13 @@ use Quoin\Export\PdfOptions;
 use Quoin\Text\{FontFace, FontSet};
 use function Quoin\{mm, pt};
 
-// Add your own family (paths to TTFs), here reusing the bundled files under another name:
-$inter = dirname((new ReflectionClass(FontSet::class))->getFileName(), 3) . '/resources/fonts/Inter';
+// Add your own family (paths to TTFs), here reusing the bundled Inter files under another name:
+$brand = array_map(
+    static fn (FontFace $face) => new FontFace('Brand', $face->path, $face->weight, $face->style),
+    array_filter(FontSet::bundled(), static fn (FontFace $face) => $face->family === 'Inter'),
+);
 $fonts = (new FontSet())
-    ->withFaces(new FontFace('Brand', $inter . '/Inter-Regular.ttf', 400), new FontFace('Brand', $inter . '/Inter-Bold.ttf', 700))
+    ->withFaces(...$brand)
     ->withFallbacks('Inter');
 
 $document = Document::make(

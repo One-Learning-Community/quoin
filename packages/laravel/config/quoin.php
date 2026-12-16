@@ -14,6 +14,7 @@ return [
     // Font for equations: path of an OpenType math font with a MATH table (TrueType or CFF/.otf; not a collection, CFF2 or CID-keyed font). null = bundled
     // STIX Two Math. Affects PDF and HTML only; Word equations always use Cambria Math.
     'math_font' => null,
+    // Font families tried, in order, for a character the text's own font lacks. Names must be registered in `fonts` or be bundled.
     'fallback_fonts' => [],
     // The name Word uses for a family: family => name. Meant for metric-compatible pairs (Cousine => Courier New, the default for Cousine).
     'font_word_names' => [],

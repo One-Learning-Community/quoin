@@ -124,7 +124,7 @@ abstract class QuoinComponent extends Component
     final protected function toneOwn(array $own): ?array
     {
         if (isset($own['tone']) && isset($own['type'])) {
-            throw new InvalidArgument('Use tone or type, not both.');
+            throw new InvalidArgument('Use tone or type, not both on ' . Tag::of($this->tag()) . '.');
         }
         $key = isset($own['tone']) ? 'tone' : (isset($own['type']) ? 'type' : null);
 

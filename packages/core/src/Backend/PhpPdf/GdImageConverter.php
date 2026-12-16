@@ -41,8 +41,10 @@ final readonly class GdImageConverter
         return isset(self::GD_BITS[$mime]);
     }
 
-    /** @throws \Quoin\Exception\MissingPackage when ext-gd is missing
-     * @throws \Quoin\Exception\ImageUnreadable when the build cannot read the format or the data is bad */
+    /**
+     * @throws \Quoin\Exception\MissingPackage when ext-gd is missing
+     * @throws \Quoin\Exception\ImageUnreadable when the build cannot read the format or the data is bad
+     */
     public function toPng(string $bytes, string $mime): string
     {
         $name = ImageFormat::NAMES[$mime] ?? $mime;
