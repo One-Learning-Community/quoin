@@ -217,7 +217,7 @@ final class TaggedPdfTest extends TestCase
     {
         $tree = self::tree($this->small(
             ListNode::unordered('One'),
-            Text::spans(Span::text('See '), new Span('the site', href: 'https://example.com'), Span::text(' now.')),
+            Text::spans(Span::text('See '), Span::link('the site', 'https://example.com'), Span::text(' now.')),
         ));
         self::assertSame(['L', 'P', 'Link'], array_column($tree, 'role'));
         self::assertTrue($tree[2]['objr']);
@@ -253,7 +253,7 @@ final class TaggedPdfTest extends TestCase
 
     public function test_an_inline_link_is_described_by_its_own_text(): void
     {
-        $doc = $this->small(Text::spans(Span::text('See '), new Span('the site', href: 'https://example.com'), Span::text(' now and later.')));
+        $doc = $this->small(Text::spans(Span::text('See '), Span::link('the site', 'https://example.com'), Span::text(' now and later.')));
         self::assertSame(['the site'], self::contents($doc->toPdf(new PdfOptions(tagged: true))->bytes()));
     }
 

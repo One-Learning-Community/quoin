@@ -229,7 +229,7 @@ final class TextLayouterTest extends TestCase
 
     public function test_decorations_and_links(): void
     {
-        $t = Text::spans(new Span('go', Style::make(underline: true), href: 'https://x.test'));
+        $t = Text::spans(Span::link('go', 'https://x.test', Style::make(underline: true)));
         $f = (new LayoutHarness())->layout($t, 100)->fragment;
         $ops = $f?->ops() ?? [];
         $lines = array_values(array_filter($ops, fn ($o) => $o instanceof LineOp));
@@ -273,9 +273,9 @@ final class TextLayouterTest extends TestCase
     public function test_links_split_per_line_and_per_href(): void
     {
         $t = Text::spans(
-            new Span('aa bb', href: 'https://a.test'),
+            Span::link('aa bb', 'https://a.test'),
             Span::text(' cc'),
-            new Span(' dd', href: 'https://d.test'),
+            Span::link(' dd', 'https://d.test'),
         );
         $ops = (new LayoutHarness())->layout($t, 25)->fragment?->ops() ?? [];
         $links = array_values(array_filter($ops, fn ($o) => $o instanceof LinkOp));
@@ -557,7 +557,7 @@ final class TextLayouterTest extends TestCase
         self::assertSame(['To Avoid', 'x'], array_column($runs, 'text'));
         self::assertSame([0.0, 39.0], array_column($runs, 'x'));
 
-        $ops = $h->layout(Text::spans(new Span('To Avoid', Style::make(underline: true), href: 'https://x.test')), 200)->fragment?->ops() ?? [];
+        $ops = $h->layout(Text::spans(Span::link('To Avoid', 'https://x.test', Style::make(underline: true))), 200)->fragment?->ops() ?? [];
         $lines = array_values(array_filter($ops, fn ($o) => $o instanceof LineOp));
         self::assertSame(39.0, $lines[0]->x2);
         $links = array_values(array_filter($ops, fn ($o) => $o instanceof LinkOp));

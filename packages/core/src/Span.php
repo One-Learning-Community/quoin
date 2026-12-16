@@ -18,16 +18,34 @@ final readonly class Span
     /** The link address, trimmed; null for none. */
     public ?string $href;
 
+    /**
+     * Build spans with {@see self::text()}, {@see self::link()}, {@see self::code()}, {@see self::badge()},
+     * {@see self::math()} and {@see self::break()}.
+     *
+     * @internal
+     */
     public function __construct(
         public string $text,
         public Style $style = new Style(),
         ?string $href = null,
         public bool $lineBreak = false,
-        /** A theme style the span takes first; $style is the span's own overrides on top of it. */
+        /**
+         * A theme style the span takes first; $style is the span's own overrides on top of it.
+         *
+         * @internal
+         */
         public ?string $styleName = null,
-        /** The style the span's named style sits on: what was set outside it (so the named style wins over it, and $style wins over both). */
+        /**
+         * The style the span's named style sits on: what was set outside it (so the named style wins over it, and $style wins over both).
+         *
+         * @internal
+         */
         public ?Style $base = null,
-        /** An inline equation, set in text style among the words; $text is empty then. Build it with {@see self::math()}. */
+        /**
+         * An inline equation, set in text style among the words; $text is empty then. Build it with {@see self::math()}.
+         *
+         * @internal
+         */
         public ?MathNode $math = null,
         /**
          * For an inline equation: the alt text set with alt(). Read it with altText().
@@ -43,6 +61,16 @@ final readonly class Span
     public static function text(string $text, ?Style $style = null): self
     {
         return new self($text, $style ?? Style::none());
+    }
+
+    /**
+     * Text that links to $href: http, https, mailto, tel or a #fragment address, trimmed.
+     *
+     * @throws InvalidArgument for any other address, or one with a NUL, CR or LF in it
+     */
+    public static function link(string $text, string $href, ?Style $style = null): self
+    {
+        return new self($text, $style ?? Style::none(), $href);
     }
 
     /** Literal text in the theme's `code` style: the same span as `<code>` in markup and `<x-doc::code>` in Blade. */

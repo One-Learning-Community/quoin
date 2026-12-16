@@ -263,12 +263,13 @@ $document = Document::make(Page::letter()->body(
         Span::text('Built from '),
         Span::text('spans', new Style(fontWeight: 700)),
         Span::break(),
-        Span::text('after a line break.'),
+        Span::text('after a line break, with '),
+        Span::link('a link', 'https://example.com'),
     ),
 ));
 ```
 
-A span can also carry a theme style name and a `base` style (what was set outside it). The span's own style wins over the named style, which wins over `base`. Markup sets these; you rarely need to.
+`Span::link($text, $href, $style)` takes the same addresses as `<a href>`: `http`, `https`, `mailto`, `tel` and `#fragment`. Any other address throws `InvalidArgument`. Build spans with the static methods, not `new Span()`; the constructor is internal and may change.
 
 This page is about text you write in your templates. For HTML from a rich text editor, or plain text from a form, see [Rich text](./rich-text.md).
 

@@ -447,7 +447,7 @@ final class HtmlTablesImagesTest extends TestCase
     public function test_nested_links_render_one_anchor_and_one_report(): void
     {
         $messages = [];
-        $doc = $this->body(Link::to('https://outer.example', Text::spans(\Quoin\Span::text('plain '), new \Quoin\Span('inner', href: 'https://inner.example'), new \Quoin\Span(' more', href: 'https://inner2.example'))));
+        $doc = $this->body(Link::to('https://outer.example', Text::spans(\Quoin\Span::text('plain '), \Quoin\Span::link('inner', 'https://inner.example'), \Quoin\Span::link(' more', 'https://inner2.example'))));
         $html = $this->html($doc, new HtmlOptions(onWarning: function (string $m) use (&$messages): void {
             $messages[] = $m;
         }));

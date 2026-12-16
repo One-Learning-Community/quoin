@@ -271,7 +271,7 @@ final class HtmlExporterTest extends TestCase
     {
         $this->expectException(InvalidValue::class);
         $this->expectExceptionMessage('for Span');
-        new Span('x', href: 'javascript:alert(1)');
+        Span::link('x', 'javascript:alert(1)');
     }
 
     public function test_disallowed_block_link_throws_at_construction(): void

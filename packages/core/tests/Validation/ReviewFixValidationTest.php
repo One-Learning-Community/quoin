@@ -37,8 +37,8 @@ final class ReviewFixValidationTest extends TestCase
         yield 'modules keyed names method' => [static fn () => QrCode::fromModules(['a' => [true]]), 'QrCode::fromModules()', 'list'];
         yield 'track names method' => [static fn () => Table::make()->columns(pt(-10), pt(20)), 'Table::columns()', '"-10pt"'];
         yield 'track string names method' => [static fn () => Table::make()->columns('10pt -20pt'), 'Table::columns()', 'negative'];
-        yield 'span newline' => [static fn () => new Span('x', href: "http://a\nb"), 'Span', 'NUL, CR or LF'];
-        yield 'span scheme' => [static fn () => new Span('x', href: 'javascript:x'), 'Span', 'only http, https, mailto, tel and #fragment'];
+        yield 'span newline' => [static fn () => Span::link('x', "http://a\nb"), 'Span', 'NUL, CR or LF'];
+        yield 'span scheme' => [static fn () => Span::link('x', 'javascript:x'), 'Span', 'only http, https, mailto, tel and #fragment'];
         yield 'link interior newline' => [static fn () => Link::to("https://a\nb"), 'Link::to()', 'NUL, CR or LF'];
     }
 
@@ -61,15 +61,15 @@ final class ReviewFixValidationTest extends TestCase
         $doc = Document::make(Page::a4()->body($t));
         self::assertStringStartsWith('%PDF', $doc->toPdf(new PdfOptions(cacheDir: false))->bytes());
         self::assertStringContainsString('line-height', $doc->toHtml(new HtmlOptions())->bytes());
-        new Span('x', href: '  https://a.test/x  ');
-        new Span('x', href: '#top');
+        Span::link('x', '  https://a.test/x  ');
+        Span::link('x', '#top');
     }
 
     public function test_leading_and_trailing_whitespace_in_a_link_is_trimmed_like_markup_does(): void
     {
         self::assertSame('https://a.test', Link::to("https://a.test\n", 'x')->uri());
         self::assertSame('https://a.test', Link::to("\n https://a.test", 'x')->uri());
-        $s = new Span('x', href: "https://a.test\n");
+        $s = Span::link('x', "https://a.test\n");
         self::assertSame('https://a.test', $s->href);
     }
 
