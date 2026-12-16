@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Quoin\Paint;
 
 use Quoin\Backend\ImageHandle;
+use Quoin\Exception\InvalidArgument;
 
 /** @internal Part of the display list between layout and the PDF writer. It may change in any release. */
 final readonly class DrawImage implements Op
@@ -17,7 +18,7 @@ final readonly class DrawImage implements Op
         public ImageHandle $image,
     ) {
         if (!is_finite($x) || !is_finite($y) || !is_finite($width) || !is_finite($height)) {
-            throw new \InvalidArgumentException('DrawImage received a non-finite number.');
+            throw new InvalidArgument('DrawImage received a non-finite number.');
         }
     }
 }

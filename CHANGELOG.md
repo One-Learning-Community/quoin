@@ -3,6 +3,15 @@
 All notable changes are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- **Breaking:** `Quoin\QuoinException` is now the marker interface `Quoin\Exception\QuoinException`. Change `use Quoin\QuoinException;` to `use Quoin\Exception\QuoinException;`. It is no longer a `RuntimeException`, so `catch (\RuntimeException)` no longer catches every Quoin error; catch the marker instead.
+- **Breaking:** Bad arguments throw `Quoin\Exception\InvalidArgument`, a subclass of `\InvalidArgumentException`, so existing `catch (\InvalidArgumentException)` code keeps working. `InvalidValue`, `UnknownAttribute` and `InvalidVariant` extend it, so a `catch (\RuntimeException)` that caught `InvalidValue` or `UnknownAttribute` must catch `InvalidArgument` (or the marker) instead. `Length::plus()` and `minus()` on an em or lh length throw it too, where they threw `LogicException`.
+- **Breaking:** `Output::save()` and `stream()` throw `Quoin\Exception\WriteFailed` (still a `RuntimeException`). A math font that cannot be used throws `InvalidArgument` with Phactorial's `UnsupportedFont` as its previous exception. In Laravel, `Quoin\Laravel\Exception\InvalidStructure` is gone: catch `Quoin\Exception\InvalidStructure`. Every Laravel config error and `PendingDocument::pdfA('bogus')` throw `InvalidArgument`. Bad image data, or a missing ext-gd for WebP, GIF, BMP or AVIF in a PDF, throws `ImageUnreadable`; the Imagick extension a styled QR picture needs throws `MissingPackage`; docx packaging failures throw `WriteFailed`. A `Place` outside a page overlay throws `InvalidStructure`, not `LogicException`.
+- `Code\UnknownLanguage` and `Code\UnknownTheme` implement the marker.
+
 ## [0.22.0] - 2026-12-15
 
 ### Changed

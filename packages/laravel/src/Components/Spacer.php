@@ -27,7 +27,7 @@ final class Spacer extends QuoinComponent
         }
 
         if (isset($own['size']) && array_key_exists('grow', $style)) {
-            throw new \Quoin\Laravel\Exception\InvalidStructure(Tag::of('spacer') . ' takes size or grow, not both');
+            throw new \Quoin\Exception\InvalidStructure(Tag::of('spacer') . ' takes size or grow, not both');
         }
 
         if (isset($own['size'])) {

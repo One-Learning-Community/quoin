@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Quoin\Exception;
 
-use Quoin\QuoinException;
-
-final class LayoutOverflow extends QuoinException
+final class LayoutOverflow extends \RuntimeException implements QuoinException
 {
     public function __construct(
         public readonly string $path,

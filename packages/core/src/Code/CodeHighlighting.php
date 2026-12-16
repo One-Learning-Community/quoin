@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Quoin\Code;
 
+use Quoin\Exception\InvalidArgument;
+
 /**
  * How code blocks are highlighted: the highlighter, the default theme and a default variant.
  * A null highlighter resolves lazily to one shared Phiki highlighter when phiki/phiki is installed;
@@ -17,7 +19,7 @@ final readonly class CodeHighlighting
         public ?string $variant = null,
     ) {
         if ($variant !== null && $variant !== 'strip' && $variant !== 'caption') {
-            throw new \InvalidArgumentException("The code highlighting variant must be null, 'strip' or 'caption', got '$variant'.");
+            throw new InvalidArgument("The code highlighting variant must be null, 'strip' or 'caption', got '$variant'.");
         }
     }
 

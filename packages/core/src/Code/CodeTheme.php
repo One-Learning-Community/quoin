@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quoin\Code;
 
+use Quoin\Exception\InvalidArgument;
 use Quoin\Value\Color;
 
 final class CodeTheme
@@ -17,25 +18,25 @@ final class CodeTheme
 
     /**
      * @return array{background: Color, foreground: Color}
-     * @throws \InvalidArgumentException when the file is unreadable or lacks the editor colors
+     * @throws \Quoin\Exception\InvalidArgument when the file is unreadable or lacks the editor colors
      */
     public static function editorColors(string $path): array
     {
         $raw = is_file($path) ? @file_get_contents($path) : false;
         if ($raw === false) {
-            throw new \InvalidArgumentException(sprintf('Cannot read the code theme file %s.', $path));
+            throw new InvalidArgument(sprintf('Cannot read the code theme file %s.', $path));
         }
         $json = json_decode($raw, true);
         $colors = is_array($json) && is_array($json['colors'] ?? null) ? $json['colors'] : [];
         $background = $colors['editor.background'] ?? null;
         $foreground = $colors['editor.foreground'] ?? null;
         if (!is_string($background) || !is_string($foreground)) {
-            throw new \InvalidArgumentException(sprintf('The code theme file %s has no colors "editor.background" and "editor.foreground".', $path));
+            throw new InvalidArgument(sprintf('The code theme file %s has no colors "editor.background" and "editor.foreground".', $path));
         }
         try {
             return ['background' => Color::parse($background), 'foreground' => Color::parse($foreground)];
         } catch (\Throwable $e) {
-            throw new \InvalidArgumentException(sprintf('The code theme file %s has an invalid editor color: %s', $path, $e->getMessage()), 0, $e);
+            throw new InvalidArgument(sprintf('The code theme file %s has an invalid editor color: %s', $path, $e->getMessage()), 0, $e);
         }
     }
 }

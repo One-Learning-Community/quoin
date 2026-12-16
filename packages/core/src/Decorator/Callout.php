@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Quoin\Decorator;
 
-use InvalidArgumentException;
+use Quoin\Exception\InvalidArgument;
 use Quoin\{Component, Node, Text, View};
 use Quoin\Concerns\{HasStyle, HasVariants};
 
@@ -37,13 +37,13 @@ final class Callout implements Decorator
     {
         $tone = trim($tone);
         if ($tone === '') {
-            throw new InvalidArgumentException('Callout tone must not be empty.');
+            throw new InvalidArgument('Callout tone must not be empty.');
         }
         if (preg_match('/\s/', $tone) === 1) {
-            throw new InvalidArgumentException("Callout tone must be a single word, got '$tone'.");
+            throw new InvalidArgument("Callout tone must be a single word, got '$tone'.");
         }
         if (str_contains($tone, '?')) {
-            throw new InvalidArgumentException("Callout tone must not contain '?', got '$tone'.");
+            throw new InvalidArgument("Callout tone must not contain '?', got '$tone'.");
         }
         $clone = clone $this;
         $clone->tone = $tone;

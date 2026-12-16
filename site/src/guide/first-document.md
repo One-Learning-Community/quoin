@@ -89,7 +89,7 @@ Quoin::view('pdf.invoice', ['invoice' => $invoice])
 $url = Storage::disk('s3')->temporaryUrl("invoices/{$invoice->number}.pdf", now()->addDay());
 ```
 
-A third argument is passed on to the disk, so `store($path, 's3', 'public')` makes the file publicly visible. If the disk reports that the write failed, `store()` throws a `RuntimeException`.
+A third argument is passed on to the disk, so `store($path, 's3', 'public')` makes the file publicly visible. If the disk reports that the write failed, `store()` throws `WriteFailed`.
 
 ## Components are immutable
 

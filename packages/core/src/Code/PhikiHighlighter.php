@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quoin\Code;
 
+use Quoin\Exception\InvalidArgument;
 use Quoin\Value\Color;
 use Phiki\Exceptions\UnrecognisedGrammarException;
 use Phiki\Exceptions\UnrecognisedThemeException;
@@ -88,7 +89,7 @@ final class PhikiHighlighter implements Highlighter
      * language, not when a host is embedded in another language's block.
      *
      * @param list<string> $into scope names of the host grammars
-     * @throws \InvalidArgumentException when the file is unreadable or invalid, or an `into` scope matches no grammar
+     * @throws \Quoin\Exception\InvalidArgument when the file is unreadable or invalid, or an `into` scope matches no grammar
      */
     public function injection(string $path, array $into): self
     {
@@ -96,16 +97,16 @@ final class PhikiHighlighter implements Highlighter
         $selector = $inj['injectionSelector'] ?? null;
         $patterns = $inj['patterns'] ?? null;
         if (!is_string($selector) || !is_array($patterns)) {
-            throw new \InvalidArgumentException(sprintf('The injection grammar file %s has no "injectionSelector" and "patterns".', $path));
+            throw new InvalidArgument(sprintf('The injection grammar file %s has no "injectionSelector" and "patterns".', $path));
         }
         if ($into === []) {
-            throw new \InvalidArgumentException(sprintf('The injection grammar %s needs at least one grammar scope to apply to.', $path));
+            throw new InvalidArgument(sprintf('The injection grammar %s needs at least one grammar scope to apply to.', $path));
         }
         $hosts = [];
         foreach ($into as $scope) {
             $host = $this->hostFor($scope);
             if ($host === null) {
-                throw new \InvalidArgumentException(sprintf('The injection grammar %s applies to the scope "%s", which matches no bundled or registered grammar (register the host first).', $path, $scope));
+                throw new InvalidArgument(sprintf('The injection grammar %s applies to the scope "%s", which matches no bundled or registered grammar (register the host first).', $path, $scope));
             }
             $hosts[$host[0]] = $host[1];
         }
@@ -135,7 +136,7 @@ final class PhikiHighlighter implements Highlighter
         } catch (\InvalidArgumentException $e) {
             throw $e;
         } catch (\Throwable $e) {
-            throw new \InvalidArgumentException(sprintf('The injection grammar %s cannot be merged: %s', $path, $e->getMessage()), 0, $e);
+            throw new InvalidArgument(sprintf('The injection grammar %s cannot be merged: %s', $path, $e->getMessage()), 0, $e);
         }
         foreach ($merged as $name => [$json, $parsed]) {
             $this->patchedHosts[$name] = $json;
@@ -291,11 +292,11 @@ final class PhikiHighlighter implements Highlighter
     {
         $raw = is_file($path) ? @file_get_contents($path) : false;
         if ($raw === false) {
-            throw new \InvalidArgumentException(sprintf('Cannot read the file %s.', $path));
+            throw new InvalidArgument(sprintf('Cannot read the file %s.', $path));
         }
         $json = json_decode($raw, true);
         if (!is_array($json)) {
-            throw new \InvalidArgumentException(sprintf('The file %s is not valid JSON.', $path));
+            throw new InvalidArgument(sprintf('The file %s is not valid JSON.', $path));
         }
 
         return $json;

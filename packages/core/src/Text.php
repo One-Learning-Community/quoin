@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Quoin;
 
 use Quoin\Concerns\{HasNotes, HasStyle};
+use Quoin\Exception\InvalidArgument;
 use Quoin\Style\Style;
 use Quoin\Support\Utf8;
 
@@ -154,7 +155,7 @@ final class Text implements Styled, Annotated
     public function withPreset(string $name): self
     {
         if (!in_array($name, self::PRESETS, true)) {
-            throw new \InvalidArgumentException(sprintf(
+            throw new InvalidArgument(sprintf(
                 'Unknown text preset "%s"; expected one of: %s.',
                 $name,
                 implode(', ', self::PRESETS),

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Quoin\Paint;
 
 use Quoin\Backend\FontHandle;
+use Quoin\Exception\InvalidArgument;
 use Quoin\Value\Color;
 
 /** @internal Part of the display list between layout and the PDF writer. It may change in any release. */
@@ -20,10 +21,10 @@ final readonly class TextRun implements Op
         public float $letterSpacing = 0.0,
     ) {
         if (!is_finite($x) || !is_finite($baseline) || !is_finite($size) || !is_finite($letterSpacing)) {
-            throw new \InvalidArgumentException('TextRun received a non-finite number.');
+            throw new InvalidArgument('TextRun received a non-finite number.');
         }
         if (!($size > 0)) {
-            throw new \InvalidArgumentException('Text size must be positive.');
+            throw new InvalidArgument('Text size must be positive.');
         }
     }
 }

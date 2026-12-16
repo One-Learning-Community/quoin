@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Quoin\Style;
 
 use Quoin\Decorator\DefaultStyles;
+use Quoin\Exception\InvalidArgument;
 use Quoin\Exception\UnknownAttribute;
 use Quoin\Support\Suggest;
 use Quoin\Value\{Color, Edges, Length};
@@ -36,7 +37,7 @@ final class Theme
         public readonly ?string $codeTheme = null,
     ) {
         if (trim($monoFamily) === '' || strtolower(trim($monoFamily)) === 'monospace') {
-            throw new \InvalidArgumentException("The mono family must name a real font family, not '$monoFamily': the keyword `monospace` stands for it.");
+            throw new InvalidArgument("The mono family must name a real font family, not '$monoFamily': the keyword `monospace` stands for it.");
         }
     }
 
@@ -56,7 +57,7 @@ final class Theme
     public function heading(int $level): Style
     {
         $size = self::HEADING_SIZES[$level]
-            ?? throw new \InvalidArgumentException(sprintf('Heading level must be 1-4, got %d.', $level));
+            ?? throw new InvalidArgument(sprintf('Heading level must be 1-4, got %d.', $level));
 
         return Style::make(
             fontSize: pt($size),
@@ -99,10 +100,10 @@ final class Theme
     public static function assertStyleName(string $name): void
     {
         if (preg_match('/\s/', $name) === 1) {
-            throw new \InvalidArgumentException("Style name '$name' must not contain whitespace; it could never be resolved.");
+            throw new InvalidArgument("Style name '$name' must not contain whitespace; it could never be resolved.");
         }
         if (str_contains($name, '?')) {
-            throw new \InvalidArgumentException("Style name '$name' must not contain '?'; it could never be resolved.");
+            throw new InvalidArgument("Style name '$name' must not contain '?'; it could never be resolved.");
         }
     }
 

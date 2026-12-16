@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Quoin\Tests\Exception;
 
 use Quoin\Exception\{FontNotFound, ImageUnreadable, InvalidValue};
-use Quoin\QuoinException;
+use Quoin\Exception\QuoinException;
 use PHPUnit\Framework\TestCase;
 
 final class InvalidValueTest extends TestCase

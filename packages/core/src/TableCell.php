@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Quoin;
 
 use Quoin\Concerns\HasStyle;
+use Quoin\Exception\InvalidArgument;
 use Quoin\Support\EnumValue;
 use Quoin\Style\TextAlign;
 
@@ -42,7 +43,7 @@ final class TableCell implements Styled
     public function colspan(int $n): self
     {
         if ($n < 1) {
-            throw new \InvalidArgumentException('colspan must be at least 1.');
+            throw new InvalidArgument('colspan must be at least 1.');
         }
         $clone = clone $this;
         $clone->span = $n;
@@ -64,7 +65,7 @@ final class TableCell implements Styled
     public function rowspan(int $n): self
     {
         if ($n < 1) {
-            throw new \InvalidArgumentException('rowspan must be at least 1.');
+            throw new InvalidArgument('rowspan must be at least 1.');
         }
         $clone = clone $this;
         $clone->rowspan = $n;

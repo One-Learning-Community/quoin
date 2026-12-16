@@ -6,7 +6,7 @@ namespace Quoin\Laravel\Tests\Feature;
 
 use Quoin\Barcode\{ErrorCorrection, QrEyes, QrGradient, QrShape};
 use Quoin\Exception\{InvalidValue, UnknownAttribute};
-use Quoin\Laravel\Exception\InvalidStructure;
+use Quoin\Exception\InvalidStructure;
 use Quoin\Laravel\Tests\TestCase;
 use Quoin\QrCode;
 use Quoin\Value\Color;

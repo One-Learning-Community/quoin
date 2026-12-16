@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Quoin\Paint;
 
+use Quoin\Exception\InvalidArgument;
+
 /**
  * An entry in the PDF's bookmarks panel, pointing at the top-left of the block that set it.
  * It draws nothing.
@@ -19,10 +21,10 @@ final readonly class Bookmark implements Op
         public float $y,
     ) {
         if ($level < 1) {
-            throw new \InvalidArgumentException('A bookmark level starts at 1.');
+            throw new InvalidArgument('A bookmark level starts at 1.');
         }
         if (!is_finite($x) || !is_finite($y)) {
-            throw new \InvalidArgumentException('Bookmark received a non-finite number.');
+            throw new InvalidArgument('Bookmark received a non-finite number.');
         }
     }
 }

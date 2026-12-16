@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Quoin;
 
 use Quoin\Backend\{DefaultBackend, PdfPageLoader};
+use Quoin\Exception\InvalidArgument;
 use Quoin\Exception\InvalidValue;
 use Quoin\Style\{Style, ThemeOverride};
 use Quoin\Value\{Edges, Length};
@@ -185,12 +186,12 @@ final class Page implements Node
             $lengths = [];
             foreach ($v as $item) {
                 if (!$item instanceof Length) {
-                    throw new \InvalidArgumentException('Pass one Edges or 1-4 Lengths.');
+                    throw new InvalidArgument('Pass one Edges or 1-4 Lengths.');
                 }
                 $lengths[] = $item;
             }
             if ($lengths === [] || count($lengths) > 4) {
-                throw new \InvalidArgumentException('Pass one Edges or 1-4 Lengths.');
+                throw new InvalidArgument('Pass one Edges or 1-4 Lengths.');
             }
             $edges = Edges::of(...$lengths);
         }

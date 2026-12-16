@@ -63,12 +63,12 @@ final class BaconQrSvg
      *
      * @param non-empty-list<non-empty-list<bool>> $modules
      * @param positive-int $pixels
-     * @throws \RuntimeException when the imagick extension is not loaded
+     * @throws \Quoin\Exception\MissingPackage when the imagick extension is not loaded
      */
     public static function png(array $modules, int $quietZone, ErrorCorrection $level, QrDesign $design, Color $color, int $pixels): string
     {
         if (!extension_loaded('imagick')) {
-            throw new \RuntimeException('Styled QR codes as pictures need the Imagick extension (ext-imagick).');
+            throw new MissingPackage('Styled QR codes as pictures need the Imagick extension (ext-imagick).');
         }
 
         return self::render($modules, $quietZone, $level, $design, $color, $pixels, new ImagickImageBackEnd('png'));

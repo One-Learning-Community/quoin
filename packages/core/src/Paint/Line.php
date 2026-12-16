@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quoin\Paint;
 
+use Quoin\Exception\InvalidArgument;
 use Quoin\Value\Color;
 
 /** @internal Part of the display list between layout and the PDF writer. It may change in any release. */
@@ -19,7 +20,7 @@ final readonly class Line implements Op
         public bool $dashed = false,
     ) {
         if (!is_finite($x1) || !is_finite($y1) || !is_finite($x2) || !is_finite($y2) || !is_finite($width)) {
-            throw new \InvalidArgumentException('Line received a non-finite number.');
+            throw new InvalidArgument('Line received a non-finite number.');
         }
     }
 }

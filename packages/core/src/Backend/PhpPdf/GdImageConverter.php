@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Quoin\Backend\PhpPdf;
 
 use Quoin\Backend\ImageFormat;
+use Quoin\Exception\ImageUnreadable;
+use Quoin\Exception\MissingPackage;
 
 /**
  * Converts formats php-pdf cannot embed (WebP, GIF, BMP, AVIF) to PNG with
@@ -39,20 +41,21 @@ final readonly class GdImageConverter
         return isset(self::GD_BITS[$mime]);
     }
 
-    /** @throws \RuntimeException with a sentence for the ImageUnreadable message */
+    /** @throws \Quoin\Exception\MissingPackage when ext-gd is missing
+     * @throws \Quoin\Exception\ImageUnreadable when the build cannot read the format or the data is bad */
     public function toPng(string $bytes, string $mime): string
     {
         $name = ImageFormat::NAMES[$mime] ?? $mime;
         if ($this->types === null) {
-            throw new \RuntimeException(sprintf('%s images need the GD extension (ext-gd).', $name));
+            throw new MissingPackage(sprintf('%s images need the GD extension (ext-gd).', $name));
         }
         if (($this->types & (self::GD_BITS[$mime] ?? 0)) === 0) {
-            throw new \RuntimeException(sprintf('This GD build cannot read %s images.', $name));
+            throw new ImageUnreadable(sprintf('This GD build cannot read %s images.', $name));
         }
 
         $image = ImageFormat::quietly(static fn () => imagecreatefromstring($bytes));
         if ($image === false) {
-            throw new \RuntimeException(sprintf('Invalid %s image data.', $name));
+            throw new ImageUnreadable(sprintf('Invalid %s image data.', $name));
         }
         // An alpha channel makes php-pdf split it out pixel by pixel, about ten times slower, so keep it only when the source may have one.
         imagealphablending($image, false);
@@ -63,7 +66,7 @@ final readonly class GdImageConverter
             return [$ok, (string) ob_get_clean()];
         });
         if (!$ok || $png === '') {
-            throw new \RuntimeException(sprintf('Could not convert the %s image to PNG.', $name));
+            throw new ImageUnreadable(sprintf('Could not convert the %s image to PNG.', $name));
         }
         return $png;
     }

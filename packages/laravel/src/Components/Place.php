@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Quoin\Laravel\Components;
 
 use Quoin\Exception\{InvalidValue, UnknownAttribute};
-use Quoin\Laravel\Exception\InvalidStructure;
+use Quoin\Exception\InvalidStructure;
 use Quoin\Laravel\Tag;
 use Quoin\Style\Anchor;
 

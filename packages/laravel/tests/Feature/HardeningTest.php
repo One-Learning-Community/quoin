@@ -6,7 +6,7 @@ namespace Quoin\Laravel\Tests\Feature;
 
 use Illuminate\Support\Facades\{Log, Route};
 use Quoin\Exception\{ImageUnreadable, InvalidValue};
-use Quoin\Laravel\Exception\InvalidStructure;
+use Quoin\Exception\InvalidStructure;
 use Quoin\Laravel\Facades\Quoin;
 use Quoin\Laravel\QuoinManager;
 use Quoin\Laravel\Preview\PreviewController;
@@ -142,7 +142,7 @@ final class HardeningTest extends TestCase
     {
         $this->setEnv('local');
         Quoin::preview('pdf.hello', fn () => 'nope');
-        $this->expectException(\UnexpectedValueException::class);
+        $this->expectException(\Quoin\Exception\InvalidArgument::class);
         $this->expectExceptionMessage('Preview data for pdf.hello must be an array');
         $this->laravel()->make(PreviewController::class)->show('pdf.hello');
     }

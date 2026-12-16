@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Quoin\Laravel;
 
-use Quoin\Exception\{InvalidValue, UnknownAttribute};
+use Quoin\Exception\{InvalidArgument, InvalidValue, UnknownAttribute};
 use Quoin\Style\{Style, ThemeOverride};
 use Quoin\Value\Color;
 
@@ -41,11 +41,11 @@ final class ThemeConfig
                     default => '',
                 };
                 if ($hint !== '' || !in_array($key, self::KEYS, true)) {
-                    throw new \InvalidArgumentException("Unknown key quoin.theme.$key" . ($hint ?: '; allowed keys: ' . implode(', ', self::CONFIG_KEYS)));
+                    throw new InvalidArgument("Unknown key quoin.theme.$key" . ($hint ?: '; allowed keys: ' . implode(', ', self::CONFIG_KEYS)));
                 }
             }
             if (!in_array($key, self::KEYS, true)) {
-                throw new \InvalidArgumentException('Unknown theme key ' . var_export($key, true) . " $where; allowed keys: " . implode(', ', self::KEYS));
+                throw new InvalidArgument('Unknown theme key ' . var_export($key, true) . " $where; allowed keys: " . implode(', ', self::KEYS));
             }
         }
 
@@ -61,26 +61,26 @@ final class ThemeConfig
         if (isset($values['font_family'])) {
             $family = self::string($values['font_family'], $label('font_family'), 'a font family name');
             if (!$config && !self::known($family, $families)) {
-                throw new \InvalidArgumentException('Invalid ' . $label('font_family') . ": '$family' is neither bundled nor registered in quoin.fonts");
+                throw new InvalidArgument('Invalid ' . $label('font_family') . ": '$family' is neither bundled nor registered in quoin.fonts");
             }
         }
 
         $mono = $values['mono_family'] ?? null;
         if ($mono !== null) {
             if (!is_string($mono)) {
-                throw new \InvalidArgumentException('Invalid ' . $label('mono_family') . ': ' . self::shown($mono) . '; expected a font family name');
+                throw new InvalidArgument('Invalid ' . $label('mono_family') . ': ' . self::shown($mono) . '; expected a font family name');
             }
             if (trim($mono) === '' || strtolower(trim($mono)) === 'monospace') {
-                throw new \InvalidArgumentException('Invalid ' . $label('mono_family') . ': ' . var_export($mono, true) . '; the keyword `monospace` stands for it, so name a real font family');
+                throw new InvalidArgument('Invalid ' . $label('mono_family') . ': ' . var_export($mono, true) . '; the keyword `monospace` stands for it, so name a real font family');
             }
             if (!self::known($mono, $families)) {
-                throw new \InvalidArgumentException('Invalid ' . $label('mono_family') . ": '$mono' is neither bundled nor registered in quoin.fonts");
+                throw new InvalidArgument('Invalid ' . $label('mono_family') . ": '$mono' is neither bundled nor registered in quoin.fonts");
             }
         }
 
         $code = $values['code_theme'] ?? null;
         if ($code !== null && (!is_string($code) || $code === '')) {
-            throw new \InvalidArgumentException('Invalid ' . $label('code_theme') . ': ' . self::shown($code) . '; expected a code theme name');
+            throw new InvalidArgument('Invalid ' . $label('code_theme') . ': ' . self::shown($code) . '; expected a code theme name');
         }
 
         $size = self::positive($values, 'font_size', $label);
@@ -103,12 +103,12 @@ final class ThemeConfig
     private static function styles(mixed $styles, string $where, string $label): array
     {
         if (!is_array($styles) || ($styles !== [] && array_is_list($styles))) {
-            throw new \InvalidArgumentException("Invalid $label: " . self::shown($styles) . '; expected a map of style name => attribute array');
+            throw new InvalidArgument("Invalid $label: " . self::shown($styles) . '; expected a map of style name => attribute array');
         }
         $out = [];
         foreach ($styles as $name => $attrs) {
             if (!is_array($attrs)) {
-                throw new \InvalidArgumentException("Invalid $label.$name: " . self::shown($attrs) . '; expected an attribute array');
+                throw new InvalidArgument("Invalid $label.$name: " . self::shown($attrs) . '; expected an attribute array');
             }
             try {
                 $out[(string) $name] = Style::fromAttributes($attrs);
@@ -129,7 +129,7 @@ final class ThemeConfig
     private static function string(mixed $v, string $label, string $expected): string
     {
         if (!is_scalar($v)) {
-            throw new \InvalidArgumentException("Invalid $label: " . self::shown($v) . "; expected $expected");
+            throw new InvalidArgument("Invalid $label: " . self::shown($v) . "; expected $expected");
         }
 
         return (string) $v;
@@ -146,7 +146,7 @@ final class ThemeConfig
         }
         $v = $values[$key];
         if (!is_numeric($v) || (float) $v <= 0) {
-            throw new \InvalidArgumentException('Invalid ' . $label($key) . ': ' . self::shown($v) . '; expected a number greater than 0');
+            throw new InvalidArgument('Invalid ' . $label($key) . ': ' . self::shown($v) . '; expected a number greater than 0');
         }
 
         return (float) $v;

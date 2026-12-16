@@ -8,7 +8,7 @@ use Quoin\Laravel\Rendering\NodeRegistry;
 use Quoin\Decorator\KeyValueList;
 use Quoin\Decorator\KeyValuePair;
 use Quoin\Exception\InvalidValue;
-use Quoin\Laravel\Exception\InvalidStructure;
+use Quoin\Exception\InvalidStructure;
 use Quoin\Laravel\Tag;
 use Quoin\Value\Length;
 use Quoin\Value\Percent;

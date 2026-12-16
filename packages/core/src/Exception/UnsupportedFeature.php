@@ -5,9 +5,8 @@ declare(strict_types=1);
 namespace Quoin\Exception;
 
 use Quoin\Export\FidelityReport;
-use Quoin\QuoinException;
 
-final class UnsupportedFeature extends QuoinException
+final class UnsupportedFeature extends \RuntimeException implements QuoinException
 {
     private function __construct(public readonly FidelityReport $report)
     {

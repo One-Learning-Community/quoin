@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace Quoin\Text;
 
 use Quoin\Backend\Backend;
-use Quoin\Exception\{FontNotFound, InvalidValue};
+use Quoin\Exception\{FontNotFound, InvalidArgument, InvalidValue};
+use Phactorial\Exception\UnsupportedFont;
 use Phactorial\Font\Font;
 use Phactorial\Math;
 
@@ -49,7 +50,11 @@ final class FontRegistry
             if (!is_file($registry->mathPath) || !is_readable($registry->mathPath)) {
                 throw new FontNotFound('Font file not found: ' . $registry->mathPath);
             }
-            $registry->checkedMath = Font::fromFile($registry->mathPath);
+            try {
+                $registry->checkedMath = Font::fromFile($registry->mathPath);
+            } catch (UnsupportedFont $e) {
+                throw new InvalidArgument($e->getMessage(), 0, $e);
+            }
         }
         return $registry;
     }

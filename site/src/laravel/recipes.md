@@ -15,7 +15,7 @@ $path = "invoices/{$invoice->number}.pdf";
 Quoin::view('pdf.invoice', ['invoice' => $invoice])->pdf()->store($path, 's3');
 ```
 
-If the disk says the write failed, `store()` throws a `RuntimeException`.
+If the disk says the write failed, `store()` throws `WriteFailed`.
 
 To hand the file out later without making it public, send a link that expires, or let Laravel stream it from the disk:
 

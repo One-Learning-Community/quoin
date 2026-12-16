@@ -119,4 +119,29 @@ final class ArchitectureTest extends TestCase
         }
         self::assertSame([], $offenders, 'Core must not depend on quoin/docx or php-docx');
     }
+
+    public function test_public_code_throws_no_bare_spl_exceptions(): void
+    {
+        $offenders = [];
+        foreach (['core', 'docx', 'laravel'] as $package) {
+            $src = __DIR__ . '/../../' . $package . '/src';
+            if (!is_dir($src)) {
+                continue; // the docx and laravel packages are only next to the core in the monorepo
+            }
+            $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($src, \FilesystemIterator::SKIP_DOTS));
+            foreach ($it as $file) {
+                if ($file->getExtension() !== 'php') {
+                    continue;
+                }
+                $code = (string) file_get_contents($file->getPathname());
+                if (preg_match_all('/\bnew \\\\?(InvalidArgumentException|RuntimeException|DomainException|UnexpectedValueException|OutOfRangeException|LengthException)\b/', $code, $m, PREG_OFFSET_CAPTURE) > 0) {
+                    foreach ($m[0] as [$hit, $offset]) {
+                        $offenders[] = $package . '/' . substr($file->getPathname(), strlen($src) + 1) . ':' . (substr_count($code, "\n", 0, $offset) + 1);
+                    }
+                }
+            }
+        }
+        sort($offenders);
+        self::assertSame([], $offenders, 'Throw a Quoin exception (InvalidArgument, WriteFailed, ...) instead');
+    }
 }

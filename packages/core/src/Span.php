@@ -8,6 +8,7 @@ use Quoin\Concerns\NameRules;
 use Quoin\Decorator\Badge;
 use Phactorial\Math;
 use Phactorial\Node\Node as MathNode;
+use Quoin\Exception\InvalidArgument;
 use Quoin\Paint\Link as PaintLink;
 use Quoin\Style\Style;
 use Quoin\Support\AltText;
@@ -54,7 +55,7 @@ final readonly class Span
     public static function badge(string $text, string $tone = 'neutral', ?string $variant = null): self
     {
         if (trim($text) === '') {
-            throw new \InvalidArgumentException('A badge needs a label.');
+            throw new InvalidArgument('A badge needs a label.');
         }
         $names = 'badge badge.' . NameRules::tone($tone);
         if ($variant !== null) {
@@ -79,12 +80,12 @@ final readonly class Span
      * The alt text of an equation made with {@see self::math()}: what a tagged PDF gives a screen reader for it.
      * Runs of whitespace are collapsed to one space; a blank string goes back to the formula's linear text.
      *
-     * @throws \InvalidArgumentException for a span that is not an equation
+     * @throws \Quoin\Exception\InvalidArgument for a span that is not an equation
      */
     public function alt(string $text): self
     {
         if ($this->math === null) {
-            throw new \InvalidArgumentException('Span::alt() is for an equation made with Span::math().');
+            throw new InvalidArgument('Span::alt() is for an equation made with Span::math().');
         }
         return new self($this->text, $this->style, $this->href, $this->lineBreak, $this->styleName, $this->base, $this->math, AltText::normalize($text));
     }

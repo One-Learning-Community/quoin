@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Quoin\Backend\PhpPdf;
 
 use Dskripchenko\PhpPdf\Font\Ttf\TtfFile;
+use Quoin\Exception\InvalidArgument;
 
 /**
  * Keeps each parsed font (cmap, metrics, names, kerning) in a file, so a new
@@ -49,7 +50,7 @@ final class FontStateCache
     public function __construct(private readonly ?string $dir, private readonly string $format = self::SERIALIZE)
     {
         if ($format !== self::SERIALIZE && $format !== self::PHP) {
-            throw new \InvalidArgumentException(sprintf('Unknown font cache format "%s"; expected FontStateCache::SERIALIZE or FontStateCache::PHP', $format));
+            throw new InvalidArgument(sprintf('Unknown font cache format "%s"; expected FontStateCache::SERIALIZE or FontStateCache::PHP', $format));
         }
     }
 

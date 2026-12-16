@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Quoin\Laravel\Rendering;
 
 use Quoin\Laravel\Tag;
-use Quoin\Laravel\Exception\InvalidStructure;
+use Quoin\Exception\InvalidStructure;
 use Quoin\Laravel\Components\HeaderRows;
 use Quoin\Decorator\Badge;
 use Quoin\Decorator\ChoiceOption;

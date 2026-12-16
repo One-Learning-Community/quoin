@@ -6,7 +6,7 @@ namespace Quoin\Laravel\Components;
 
 use Quoin\Decorator\CodeBlock;
 use Quoin\Exception\InvalidValue;
-use Quoin\Laravel\Exception\InvalidStructure;
+use Quoin\Exception\InvalidStructure;
 use Quoin\Laravel\Rendering\NodeRegistry;
 use Quoin\Laravel\QuoinManager;
 use Quoin\Laravel\Tag;

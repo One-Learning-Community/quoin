@@ -7,7 +7,7 @@ namespace Quoin\Laravel\Rendering;
 use Quoin\Laravel\Components\Pre;
 use Quoin\Laravel\Tag;
 use Illuminate\Support\HtmlString;
-use Quoin\Laravel\Exception\InvalidStructure;
+use Quoin\Exception\InvalidStructure;
 
 /** @internal Engine detail, not public API. It may change in any release. */
 final class NodeRegistry

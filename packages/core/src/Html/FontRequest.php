@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quoin\Html;
 
+use Quoin\Exception\InvalidArgument;
 use Quoin\Text\{FontSet, FontStyle};
 
 /** What a document needs from one family; the question a FontSource answers. */
@@ -15,7 +16,7 @@ final readonly class FontRequest
     /**
      * @param list<FontVariant> $faces any order; sorted and deduplicated here so every source can rely on the order
      * @param bool $registered whether the family is registered in $fonts
-     * @throws \InvalidArgumentException when $faces is empty
+     * @throws \Quoin\Exception\InvalidArgument when $faces is empty
      */
     public function __construct(public string $family, array $faces, public bool $registered, public FontSet $fonts)
     {
@@ -26,7 +27,7 @@ final readonly class FontRequest
         ksort($unique, SORT_STRING);
         $sorted = array_values($unique);
         if ($sorted === []) {
-            throw new \InvalidArgumentException("A font request needs at least one face: '$family'");
+            throw new InvalidArgument("A font request needs at least one face: '$family'");
         }
         $this->faces = $sorted;
     }

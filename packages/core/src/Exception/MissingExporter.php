@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Quoin\Exception;
 
-use Quoin\QuoinException;
-
-final class MissingExporter extends QuoinException
+final class MissingExporter extends \RuntimeException implements QuoinException
 {
     public static function for(string $format, string $package): self
     {

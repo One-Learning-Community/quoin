@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Quoin\Paint;
 
+use Quoin\Exception\InvalidArgument;
+
 /** @internal Part of the display list between layout and the PDF writer. It may change in any release. */
 final readonly class PageDisplayList
 {
@@ -17,10 +19,10 @@ final readonly class PageDisplayList
         public array $ops,
     ) {
         if (!is_finite($width) || !is_finite($height)) {
-            throw new \InvalidArgumentException('PageDisplayList received a non-finite number.');
+            throw new InvalidArgument('PageDisplayList received a non-finite number.');
         }
         if (!($width > 0) || !($height > 0)) {
-            throw new \InvalidArgumentException('Page width and height must be positive.');
+            throw new InvalidArgument('Page width and height must be positive.');
         }
     }
 }

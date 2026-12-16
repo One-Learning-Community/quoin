@@ -6,7 +6,7 @@ namespace Quoin\Tests\Exception;
 
 use Quoin\Exception\{MissingExporter, UnsupportedFeature};
 use Quoin\Export\{FidelityLevel, FidelityReport};
-use Quoin\QuoinException;
+use Quoin\Exception\QuoinException;
 use PHPUnit\Framework\TestCase;
 
 final class NewExceptionsTest extends TestCase

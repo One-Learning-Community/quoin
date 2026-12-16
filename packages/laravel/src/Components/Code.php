@@ -6,7 +6,7 @@ namespace Quoin\Laravel\Components;
 
 use Quoin\Exception\InvalidValue;
 use Quoin\Exception\UnknownAttribute;
-use Quoin\Laravel\Exception\InvalidStructure;
+use Quoin\Exception\InvalidStructure;
 use Quoin\Laravel\Rendering\NodeRegistry;
 use Quoin\Laravel\Tag;
 use Quoin\Span;

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Quoin\Value;
 
-use Quoin\Exception\InvalidValue;
+use Quoin\Exception\{InvalidArgument, InvalidValue};
 
 final readonly class Length implements \Stringable
 {
@@ -160,7 +160,7 @@ final readonly class Length implements \Stringable
     {
         foreach ($lengths as $l) {
             if ($l->relative !== null) {
-                throw new \LogicException(sprintf('Cannot do arithmetic on %s before it is resolved to points.', $l));
+                throw new InvalidArgument(sprintf('Cannot do arithmetic on %s before it is resolved to points.', $l));
             }
         }
     }

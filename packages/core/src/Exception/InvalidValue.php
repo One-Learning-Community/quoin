@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Quoin\Exception;
 
-use Quoin\QuoinException;
-
-final class InvalidValue extends QuoinException
+final class InvalidValue extends InvalidArgument
 {
     /** @param list<string> $locations */
     private function __construct(

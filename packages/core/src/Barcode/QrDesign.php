@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quoin\Barcode;
 
+use Quoin\Exception\InvalidArgument;
 use Quoin\Value\Color;
 
 /**
@@ -21,7 +22,7 @@ final readonly class QrDesign
         public QrGradient $gradientType = QrGradient::Diagonal,
     ) {
         if (($gradientFrom === null) !== ($gradientTo === null)) {
-            throw new \InvalidArgumentException('A QR gradient needs both of its colors.');
+            throw new InvalidArgument('A QR gradient needs both of its colors.');
         }
     }
 

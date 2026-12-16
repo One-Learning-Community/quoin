@@ -8,7 +8,7 @@ use Quoin\{Component, Node, Span, Text, View};
 use Quoin\Exception\LayoutOverflow;
 use Quoin\Layout\{BreakToken, Constraints, Fragment, LayoutResult, Status};
 use Quoin\Paint\{Line as LineOp, Link as LinkOp, Rect, TextRun};
-use Quoin\QuoinException;
+use Quoin\Exception\QuoinException;
 use Quoin\Style\{ComputedStyle, Style, Theme, WhiteSpace};
 use Quoin\Tests\Support\LayoutHarness;
 use Quoin\Value\Color;

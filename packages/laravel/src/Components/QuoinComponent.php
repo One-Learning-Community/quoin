@@ -9,9 +9,10 @@ use Closure;
 use Illuminate\View\Component;
 use Illuminate\View\ComponentSlot;
 use Quoin\Decorator\Decorator;
+use Quoin\Exception\InvalidArgument;
 use Quoin\Exception\InvalidValue;
 use Quoin\Exception\InvalidVariant;
-use Quoin\Laravel\Exception\InvalidStructure;
+use Quoin\Exception\InvalidStructure;
 use Quoin\Style\Style;
 use Quoin\Exception\UnknownAttribute;
 use Quoin\Laravel\QuoinManager;
@@ -108,7 +109,7 @@ abstract class QuoinComponent extends Component
         }
         $where = 'on ' . Tag::of($this->tag());
         if (!is_array($value)) {
-            throw new \InvalidArgumentException('Invalid theme ' . $where . ': ' . (is_scalar($value) ? var_export($value, true) : get_debug_type($value)) . '; expected an array such as [\'font_size\' => 11]');
+            throw new InvalidArgument('Invalid theme ' . $where . ': ' . (is_scalar($value) ? var_export($value, true) : get_debug_type($value)) . '; expected an array such as [\'font_size\' => 11]');
         }
 
         return ThemeConfig::override($value, $where, app(QuoinManager::class)->fontFamilies());

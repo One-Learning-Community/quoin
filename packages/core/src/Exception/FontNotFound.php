@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Quoin\Exception;
 
-use Quoin\QuoinException;
-
-final class FontNotFound extends QuoinException
+final class FontNotFound extends \RuntimeException implements QuoinException
 {
 }

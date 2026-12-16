@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Quoin\Laravel\Components;
 
-use Quoin\Laravel\Exception\InvalidStructure;
+use Quoin\Exception\InvalidStructure;
 use Quoin\Laravel\Tag;
 use Phactorial\Math;
 use Phactorial\Node\Node as MathNode;

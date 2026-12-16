@@ -7,7 +7,7 @@ namespace Quoin\Laravel\Tests\Feature;
 use Illuminate\Support\Facades\Blade;
 use Quoin\Document;
 use Quoin\Exception\{InvalidValue, UnknownAttribute};
-use Quoin\Laravel\Exception\InvalidStructure;
+use Quoin\Exception\InvalidStructure;
 use Quoin\Laravel\QuoinManager;
 use Quoin\Laravel\Rendering\ThemeScope;
 use Quoin\Laravel\Tests\TestCase;

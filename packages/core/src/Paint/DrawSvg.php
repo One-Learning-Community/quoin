@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quoin\Paint;
 
+use Quoin\Exception\InvalidArgument;
 use Quoin\Text\SvgFonts;
 use Quoin\Vector\SvgDocument;
 
@@ -24,7 +25,7 @@ final readonly class DrawSvg implements Op
         public SvgFonts $fonts,
     ) {
         if (!is_finite($x) || !is_finite($y) || !is_finite($width) || !is_finite($height)) {
-            throw new \InvalidArgumentException('DrawSvg received a non-finite number.');
+            throw new InvalidArgument('DrawSvg received a non-finite number.');
         }
     }
 }

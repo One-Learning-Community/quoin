@@ -516,7 +516,7 @@ Set `QUOIN_PREVIEW=true`. Only in the `local` environment, `GET /_quoin` lists t
 ## Errors
 
 - `Quoin\Exception\UnknownAttribute` and `Quoin\Exception\InvalidValue`: reported with the tag (`on <x-doc::td>`), the attribute and, where possible, a suggestion.
-- `Quoin\Laravel\Exception\InvalidStructure`: misplaced content, such as a `<x-doc::tr>` outside a table, a missing `<x-doc::document>` root, or an unknown page slot.
+- `Quoin\Exception\InvalidStructure`: misplaced content, such as a `<x-doc::tr>` outside a table, a missing `<x-doc::document>` root, or an unknown page slot.
 - `Quoin\Exception\ImageUnreadable`: the `src` file is missing or cannot be read as an image.
 - `Quoin\Exception\LayoutOverflow`: a block cannot fit on a page even after every permitted split. Controlled by `overflow`: throw (default in `local`/`testing`) or clip.
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quoin\Html;
 
+use Quoin\Exception\InvalidArgument;
 use Quoin\Text\FontStyle;
 
 /**
@@ -25,15 +26,15 @@ final readonly class GoogleFonts implements FontSource
 
     /**
      * @param list<string>|null $families case-insensitive allowlist; null accepts every family
-     * @throws \InvalidArgumentException for a bad host or display
+     * @throws \Quoin\Exception\InvalidArgument for a bad host or display
      */
     public function __construct(string $host = 'https://fonts.googleapis.com', private string $display = 'swap', ?array $families = null)
     {
         if (!self::validHost($host)) {
-            throw new \InvalidArgumentException("GoogleFonts host must be an http or https URL with no query or fragment: '$host'");
+            throw new InvalidArgument("GoogleFonts host must be an http or https URL with no query or fragment: '$host'");
         }
         if (!in_array($display, self::DISPLAYS, true)) {
-            throw new \InvalidArgumentException("GoogleFonts display must be one of auto, block, swap, fallback, optional: '$display'");
+            throw new InvalidArgument("GoogleFonts display must be one of auto, block, swap, fallback, optional: '$display'");
         }
         $this->host = rtrim($host, '/');
         $this->families = $families === null ? null : array_map('strtolower', $families);

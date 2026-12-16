@@ -6,7 +6,7 @@ namespace Quoin\Laravel\Tests\Feature;
 
 use Quoin\Image;
 use Quoin\Markup\Markup;
-use Quoin\Laravel\Exception\InvalidStructure;
+use Quoin\Exception\InvalidStructure;
 use Quoin\Laravel\Facades\Quoin;
 use Quoin\Laravel\QuoinManager;
 use Quoin\Laravel\Tests\Fixtures\FixtureImageResolver;

@@ -19,7 +19,7 @@ use Quoin\Backend\ImageHandle;
 use Quoin\Backend\ImageFormat;
 use Quoin\Backend\{PdfPageHandle, PdfPageLoader, TaggingCapability};
 use Quoin\Exception\FontNotFound;
-use Quoin\Exception\{ImageUnreadable, InvalidStructure};
+use Quoin\Exception\{ImageUnreadable, InvalidArgument, InvalidStructure};
 use Quoin\Exception\PdfUnreadable;
 use Quoin\Export\{Encryption, PdfA};
 use Quoin\Paint\{Anchor, Bookmark, Clip, DocumentMeta, DrawImage, DrawPdfPage, DrawSvg, Line, Link, Op, Opacity, PageDisplayList, Rect, Tag, Tagged, TextRun};
@@ -122,10 +122,10 @@ final class PhpPdfBackend implements Backend, PdfPageLoader, TaggingCapability
     {
         $mime = ImageFormat::sniff($bytes);
         if ($mime === null) {
-            throw new \RuntimeException(ImageFormat::unsupported());
+            throw new ImageUnreadable(ImageFormat::unsupported());
         }
         if (!ImageFormat::intact($bytes)) {
-            throw new \RuntimeException(sprintf('Invalid %s image data.', ImageFormat::NAMES[$mime] ?? $mime));
+            throw new ImageUnreadable(sprintf('Invalid %s image data.', ImageFormat::NAMES[$mime] ?? $mime));
         }
         return ImageFormat::quietly(function () use ($bytes, $mime): PhpPdfImage {
             $embed = $this->gd->handles($mime) ? $this->gd->toPng($bytes, $mime) : $bytes;
@@ -152,7 +152,7 @@ final class PhpPdfBackend implements Backend, PdfPageLoader, TaggingCapability
     public function render(DocumentMeta $meta, array $pages, bool $tagged = false, ?PdfA $pdfA = null): string
     {
         if ($pages === []) {
-            throw new \InvalidArgumentException('Cannot render a document with no pages.');
+            throw new InvalidArgument('Cannot render a document with no pages.');
         }
         foreach ($this->fonts as $font) {
             $font->pdfFont()->reset();
@@ -183,7 +183,7 @@ final class PhpPdfBackend implements Backend, PdfPageLoader, TaggingCapability
         $this->pageNumber = 0;
         if ($pdfA !== null) {
             if ($meta->encryption !== null) {
-                throw new \InvalidArgumentException('PDF/A cannot be combined with encryption.');
+                throw new InvalidArgument('PDF/A cannot be combined with encryption.');
             }
             $doc->enablePdfA(new PdfAConfig(
                 iccProfilePath: dirname(__DIR__, 3) . '/resources/icc/sRGB2014.icc',

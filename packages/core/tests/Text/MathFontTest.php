@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Quoin\Tests\Text;
 
 use Quoin\Backend\PhpPdf\PhpPdfBackend;
+use Quoin\Exception\InvalidArgument;
 use Phactorial\Exception\UnsupportedFont;
 use Phactorial\Math;
 use Quoin\Text\{FontRegistry, FontSet};
@@ -73,8 +74,12 @@ final class MathFontTest extends TestCase
     public function test_non_math_font_rejected_early(): void
     {
         $inter = __DIR__ . '/../../resources/fonts/Inter/Inter-Regular.ttf';
-        $this->expectException(UnsupportedFont::class);
-        FontRegistry::fromSet((new FontSet())->withMathFont($inter), new PhpPdfBackend());
+        try {
+            FontRegistry::fromSet((new FontSet())->withMathFont($inter), new PhpPdfBackend());
+            $this->fail('A font without a MATH table should be rejected.');
+        } catch (InvalidArgument $e) {
+            $this->assertInstanceOf(UnsupportedFont::class, $e->getPrevious());
+        }
     }
 
     public function test_documents_without_equations_do_not_register_the_math_face(): void

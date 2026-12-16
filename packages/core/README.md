@@ -448,7 +448,7 @@ $document = Document::make(Page::a4()->body(Svg::fromString($ring)->width(mm(30)
 
 `Page::template(PdfPage::file($path))` makes a page the size of a page of an existing PDF and draws that page behind everything else on it, so you can fill in a certificate or a letterhead. `PdfPage::file()` and `PdfPage::bytes()` take a `page` number, from 1, and a `password` for a protected PDF. The PDF is read when you call `Page::template()`, and a missing file, a file that isn't a PDF, a wrong password or a missing page throws `PdfUnreadable`. The template is drawn as it is, with its text and vector artwork kept sharp, and it's stored once however many pages use it. An encrypted document encrypts the template too.
 
-`Page::overlay(Place ...)` puts content at points on the page, over everything else. `Place::at($x, $y, ...$nodes)` takes lengths from the page's top-left corner or percentages of its width and height, and `anchor()` picks which point of the content sits there, from `Anchor::TopLeft` (the default) to `Anchor::BottomRight`. Without `width()`, a place is as wide as its content, up to the page width; with one, a length or a percentage of the page width, percentages inside the place are of its width. The overlay repeats on every page the page template makes. A `Place` anywhere else throws a `LogicException`.
+`Page::overlay(Place ...)` puts content at points on the page, over everything else. `Place::at($x, $y, ...$nodes)` takes lengths from the page's top-left corner or percentages of its width and height, and `anchor()` picks which point of the content sits there, from `Anchor::TopLeft` (the default) to `Anchor::BottomRight`. Without `width()`, a place is as wide as its content, up to the page width; with one, a length or a percentage of the page width, percentages inside the place are of its width. The overlay repeats on every page the page template makes. A `Place` anywhere else throws `InvalidStructure`.
 
 `PdfPage` also works anywhere in your content, like an image. HTML exports leave PDF pages and templates out and report them as dropped, and position places with CSS.
 
@@ -609,7 +609,7 @@ $options = new PdfOptions(backend: new PhpPdfBackend(fontCacheFormat: FontStateC
 
 ## Errors
 
-Every error extends `Quoin\QuoinException` and says what is wrong and where.
+Every error implements `Quoin\Exception\QuoinException` and says what is wrong and where.
 
 | Exception | Cause |
 |---|---|
@@ -623,7 +623,8 @@ By default overflow throws. `new PdfOptions(overflow: OverflowMode::Clip)` clips
 `onWarning`.
 
 ```php
-use Quoin\{Column, Document, Page, QuoinException, Text};
+use Quoin\Exception\QuoinException;
+use Quoin\{Column, Document, Page, Text};
 use function Quoin\{mm, pt};
 
 try {

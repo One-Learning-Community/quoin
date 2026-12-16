@@ -55,7 +55,7 @@ Levels "b" and "u" don't need a language unless `tagged` is on. If the document 
 
 ## Rules
 
-- **No encryption.** PDF/A forbids it. Combining `pdfA` with `encryption` throws `InvalidArgumentException` before anything is rendered.
+- **No encryption.** PDF/A forbids it. Combining `pdfA` with `encryption` throws `InvalidArgument` before anything is rendered.
 - **No transparency in PDF/A-1.** With `PdfA::A1b`, the export throws `InvalidStructure` for an element that is partly transparent, naming it where it can: an opacity below 1, a color with an alpha value, an image with an alpha channel, and SVG `opacity`, `fill-opacity` or `stroke-opacity`. Remove the transparency or use `PdfA::A2b` or later. A PNG saved with an alpha channel counts even when every pixel is opaque, because the channel is kept; save it again without alpha. Parts 2 and 3 have no such limit.
 - **No CMYK JPEGs, at any level.** The output intent is sRGB, and a file can't mix that with a CMYK image. The export throws `InvalidStructure` for a CMYK JPEG; convert it to RGB first.
 - **No 16-bit images in PDF/A-1.** With `PdfA::A1b`, a PNG with 16 bits per channel throws `InvalidStructure`. Save it with 8 bits per channel or use `PdfA::A2b`. Parts 2 and 3 allow it.

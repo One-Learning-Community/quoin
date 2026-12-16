@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Quoin\Paint;
 
+use Quoin\Exception\InvalidArgument;
+
 /** @internal Part of the display list between layout and the PDF writer. It may change in any release. */
 final readonly class Opacity implements Op
 {
@@ -16,10 +18,10 @@ final readonly class Opacity implements Op
         public array $ops,
     ) {
         if (!is_finite($alpha)) {
-            throw new \InvalidArgumentException('Opacity received a non-finite number.');
+            throw new InvalidArgument('Opacity received a non-finite number.');
         }
         if (!($alpha >= 0 && $alpha <= 1)) {
-            throw new \InvalidArgumentException('Opacity alpha must be between 0 and 1.');
+            throw new InvalidArgument('Opacity alpha must be between 0 and 1.');
         }
     }
 }

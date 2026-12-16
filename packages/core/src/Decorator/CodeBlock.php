@@ -241,7 +241,7 @@ final class CodeBlock implements Decorator, ThemedComponent
                 return [null, $theme];
             } catch (UnknownTheme) {
                 if ($theme === CodeTheme::DEFAULT) {
-                    throw new \RuntimeException('The default code theme is unknown to the highlighter.');
+                    throw new UnknownTheme('The default code theme is unknown to the highlighter.');
                 }
                 $notes[] = new Note(FidelityLevel::Dropped, "syntax highlighting (unknown theme '$theme'; the default theme was used)");
                 $theme = CodeTheme::DEFAULT;

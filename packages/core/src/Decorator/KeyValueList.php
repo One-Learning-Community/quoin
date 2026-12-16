@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Quoin\Decorator;
 
-use InvalidArgumentException;
 use Quoin\{Component, Node, Table, TableCell, View};
 use Quoin\Concerns\{HasStyle, HasVariants};
+use Quoin\Exception\InvalidArgument;
 use Quoin\Support\Check;
 use Quoin\Value\{Auto, Fr, Length, Percent};
 
@@ -55,7 +55,7 @@ final class KeyValueList implements Decorator
     {
         foreach ($pairs as $pair) {
             if ($pair->total) {
-                throw new InvalidArgumentException('A total row belongs in Totals, not KeyValueList.');
+                throw new InvalidArgument('A total row belongs in Totals, not KeyValueList.');
             }
         }
         return $pairs;

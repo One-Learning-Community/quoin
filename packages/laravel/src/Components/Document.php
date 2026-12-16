@@ -6,7 +6,7 @@ namespace Quoin\Laravel\Components;
 
 use Quoin\Laravel\Tag;
 use Quoin\Exception\{InvalidValue, UnknownAttribute};
-use Quoin\Laravel\Exception\InvalidStructure;
+use Quoin\Exception\InvalidStructure;
 
 /** @internal Engine detail, not public API. It may change in any release. */
 final class Document extends QuoinComponent

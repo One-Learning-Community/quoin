@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Quoin\Laravel\Components;
 
 use Quoin\Exception\InvalidValue;
-use Quoin\Laravel\Exception\InvalidStructure;
+use Quoin\Exception\InvalidStructure;
 use Quoin\Laravel\Tag;
 
 /** @internal Engine detail, not public API. It may change in any release. */

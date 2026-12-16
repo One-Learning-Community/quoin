@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Quoin\Export;
 
+use Quoin\Exception\WriteFailed;
+
 final readonly class Output
 {
     public function __construct(
@@ -32,13 +34,13 @@ final readonly class Output
     {
         $dir = dirname($path);
         if (!is_dir($dir)) {
-            throw new \RuntimeException("Directory does not exist: $dir");
+            throw new WriteFailed("Directory does not exist: $dir");
         }
         error_clear_last();
         $written = @file_put_contents($path, $this->bytes);
         if ($written === false || $written < strlen($this->bytes)) {
             $error = error_get_last()['message'] ?? sprintf('wrote %d of %d bytes', (int) $written, strlen($this->bytes));
-            throw new \RuntimeException(sprintf('Could not write output to "%s": %s', $path, $error));
+            throw new WriteFailed(sprintf('Could not write output to "%s": %s', $path, $error));
         }
     }
 
@@ -47,12 +49,12 @@ final readonly class Output
     {
         $out = fopen('php://output', 'wb');
         if ($out === false) {
-            throw new \RuntimeException('Could not open php://output');
+            throw new WriteFailed('Could not open php://output');
         }
         $written = fwrite($out, $this->bytes);
         fclose($out);
         if ($written === false || $written < strlen($this->bytes)) {
-            throw new \RuntimeException(sprintf('Could not write output to php://output: wrote %d of %d bytes', (int) $written, strlen($this->bytes)));
+            throw new WriteFailed(sprintf('Could not write output to php://output: wrote %d of %d bytes', (int) $written, strlen($this->bytes)));
         }
 
         return $written;

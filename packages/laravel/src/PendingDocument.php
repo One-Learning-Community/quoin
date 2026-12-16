@@ -6,6 +6,7 @@ namespace Quoin\Laravel;
 
 use Illuminate\Support\Traits\Macroable;
 use Quoin\Document;
+use Quoin\Exception\InvalidArgument;
 use Quoin\Export\Encryption;
 use Quoin\Export\PdfA;
 
@@ -67,7 +68,7 @@ final class PendingDocument
     public function pdfA(PdfA|string|null $level): self
     {
         if (is_string($level)) {
-            $level = PdfA::tryFrom($level) ?? throw new \InvalidArgumentException('Invalid PDF/A level ' . var_export($level, true) . '; expected ' . implode(', ', array_map(static fn (PdfA $l): string => $l->value, PdfA::cases())));
+            $level = PdfA::tryFrom($level) ?? throw new InvalidArgument('Invalid PDF/A level ' . var_export($level, true) . '; expected ' . implode(', ', array_map(static fn (PdfA $l): string => $l->value, PdfA::cases())));
         }
 
         return new self($this->document, $this->manager, $this->encryption, $this->tagged, $level);

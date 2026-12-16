@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Quoin\Decorator;
 
-use InvalidArgumentException;
 use Quoin\{Component, Node, Text, View};
 use Quoin\Concerns\{HasStyle, HasVariants};
+use Quoin\Exception\InvalidArgument;
 use Quoin\Value\Length;
 
 
@@ -59,7 +59,7 @@ final class Field implements Decorator
     public function lines(int $n): self
     {
         if ($n < 1) {
-            throw new InvalidArgumentException('Field lines must be at least 1.');
+            throw new InvalidArgument('Field lines must be at least 1.');
         }
         $clone = clone $this;
         $clone->lines = $n;

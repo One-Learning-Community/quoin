@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Quoin\Laravel\Tests\Feature;
 
 use Illuminate\Support\Facades\Route;
-use Quoin\Laravel\Exception\InvalidStructure;
+use Quoin\Exception\InvalidStructure;
 use Quoin\Laravel\Facades\Quoin;
 use Quoin\Laravel\Tests\TestCase;
 

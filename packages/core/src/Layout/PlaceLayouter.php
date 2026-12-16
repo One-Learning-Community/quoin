@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quoin\Layout;
 
+use Quoin\Exception\InvalidStructure;
 use Quoin\Node;
 use Quoin\Style\ComputedStyle;
 
@@ -24,8 +25,8 @@ final class PlaceLayouter implements Layouter
         throw self::misplaced($engine);
     }
 
-    private static function misplaced(LayoutEngine $engine): \LogicException
+    private static function misplaced(LayoutEngine $engine): InvalidStructure
     {
-        return new \LogicException(sprintf('A place only works in a page overlay; add it with Page::overlay(), not inside other content (at %s).', $engine->context()->path()));
+        return new InvalidStructure(sprintf('A place only works in a page overlay; add it with Page::overlay(), not inside other content (at %s).', $engine->context()->path()));
     }
 }

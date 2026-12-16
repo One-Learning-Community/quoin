@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Quoin\Paint;
 
+use Quoin\Exception\InvalidArgument;
+
 /** @internal Part of the display list between layout and the PDF writer. It may change in any release. */
 final readonly class Clip implements Op
 {
@@ -19,7 +21,7 @@ final readonly class Clip implements Op
         public array $ops,
     ) {
         if (!is_finite($x) || !is_finite($y) || !is_finite($width) || !is_finite($height)) {
-            throw new \InvalidArgumentException('Clip received a non-finite number.');
+            throw new InvalidArgument('Clip received a non-finite number.');
         }
     }
 }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Quoin\Concerns;
 
-use InvalidArgumentException;
+use Quoin\Exception\InvalidArgument;
 use Quoin\Exception\InvalidVariant;
 
 /**
@@ -19,13 +19,13 @@ final class NameRules
     {
         $tone = trim($tone);
         if ($tone === '') {
-            throw new InvalidArgumentException('Badge tone must not be empty.');
+            throw new InvalidArgument('Badge tone must not be empty.');
         }
         if (preg_match('/\s/', $tone) === 1) {
-            throw new InvalidArgumentException("Badge tone must be a single word, got '$tone'.");
+            throw new InvalidArgument("Badge tone must be a single word, got '$tone'.");
         }
         if (str_contains($tone, '?')) {
-            throw new InvalidArgumentException("Badge tone must not contain '?', got '$tone'.");
+            throw new InvalidArgument("Badge tone must not contain '?', got '$tone'.");
         }
         return $tone;
     }
@@ -42,11 +42,11 @@ final class NameRules
     {
         $words = preg_split('/\s+/', trim($names), -1, PREG_SPLIT_NO_EMPTY);
         if ($words === false || $words === []) {
-            throw new InvalidArgumentException('A variant must not be empty.');
+            throw new InvalidArgument('A variant must not be empty.');
         }
         foreach ($words as $word) {
             if (preg_match('/^[a-z0-9-]+$/', $word) !== 1) {
-                throw new InvalidArgumentException("A variant is a lowercase word of a-z, 0-9 and hyphens, got '$word'.");
+                throw new InvalidArgument("A variant is a lowercase word of a-z, 0-9 and hyphens, got '$word'.");
             }
         }
         $segments = [];

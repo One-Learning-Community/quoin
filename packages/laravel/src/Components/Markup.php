@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace Quoin\Laravel\Components;
 
 use Illuminate\Contracts\Support\Htmlable;
-use Quoin\Laravel\Exception\InvalidStructure;
+use Quoin\Exception\InvalidArgument;
+use Quoin\Exception\InvalidStructure;
 use Quoin\Laravel\QuoinManager;
 use Quoin\Laravel\Rendering\NodeRegistry;
 use Quoin\Laravel\Tag;
@@ -85,12 +86,12 @@ final class Markup extends QuoinComponent
         $styles = $base->styles;
         if (isset($own['styles'])) {
             $styles = is_string($own['styles']) ? StyleMode::tryFrom($own['styles']) : null;
-            $styles ?? throw new \InvalidArgumentException('Invalid ' . Tag::of('markup') . ' styles: ' . self::show($own['styles']) . "; expected 'theme' or 'original'");
+            $styles ?? throw new InvalidArgument('Invalid ' . Tag::of('markup') . ' styles: ' . self::show($own['styles']) . "; expected 'theme' or 'original'");
         }
         $blank = $base->blankParagraphs;
         if (isset($own['blank-paragraphs'])) {
             $blank = is_string($own['blank-paragraphs']) ? BlankParagraphs::tryFrom($own['blank-paragraphs']) : null;
-            $blank ?? throw new \InvalidArgumentException('Invalid ' . Tag::of('markup') . ' blank-paragraphs: ' . self::show($own['blank-paragraphs']) . "; expected 'drop' or 'keep'");
+            $blank ?? throw new InvalidArgument('Invalid ' . Tag::of('markup') . ' blank-paragraphs: ' . self::show($own['blank-paragraphs']) . "; expected 'drop' or 'keep'");
         }
 
         $images = $base->images;

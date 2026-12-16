@@ -7,6 +7,7 @@ namespace Quoin\Export;
 use Quoin\Backend\DefaultBackend;
 use Quoin\Document;
 use Quoin\Html\{Css, FontFaces, FontRequests, FontStack, HtmlWriter, Stylesheet};
+use Quoin\Exception\InvalidArgument;
 use Quoin\Style\PageThemes;
 use Quoin\Toc\TocIndex;
 use Quoin\Tree\TreeWalker;
@@ -18,10 +19,10 @@ final class HtmlExporter implements Exporter
     {
         $options = HtmlOptions::from($options);
         if ($options->fontMode() === FontMode::Link && $options->fontUrl() === null) {
-            throw new \InvalidArgumentException('FontMode::Link needs a fontUrl callback');
+            throw new InvalidArgument('FontMode::Link needs a fontUrl callback');
         }
         if ($options->fontMode() === FontMode::Sources && $options->fontSources() === []) {
-            throw new \InvalidArgumentException('FontMode::Sources needs at least one font source');
+            throw new InvalidArgument('FontMode::Sources needs at least one font source');
         }
         $themes = PageThemes::for($options->theme(), $doc);
         $styles = $themes->documentStyles();

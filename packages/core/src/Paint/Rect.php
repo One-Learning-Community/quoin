@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quoin\Paint;
 
+use Quoin\Exception\InvalidArgument;
 use Quoin\Value\Color;
 
 /** @internal Part of the display list between layout and the PDF writer. It may change in any release. */
@@ -20,10 +21,10 @@ final readonly class Rect implements Op
         public float $radius = 0.0,
     ) {
         if (!is_finite($x) || !is_finite($y) || !is_finite($width) || !is_finite($height) || !is_finite($strokeWidth) || !is_finite($radius)) {
-            throw new \InvalidArgumentException('Rect received a non-finite number.');
+            throw new InvalidArgument('Rect received a non-finite number.');
         }
         if (!($width >= 0) || !($height >= 0) || !($strokeWidth >= 0) || !($radius >= 0)) {
-            throw new \InvalidArgumentException('Rect dimensions, stroke width and radius must be non-negative.');
+            throw new InvalidArgument('Rect dimensions, stroke width and radius must be non-negative.');
         }
     }
 }

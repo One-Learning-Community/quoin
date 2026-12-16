@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quoin\Concerns;
 
+use Quoin\Exception\InvalidArgument;
 use Quoin\Exception\InvalidValue;
 use Quoin\Style\{Align, BorderStyle, Style, TextAlign};
 use Quoin\Support\{Check, EnumValue};
@@ -106,12 +107,12 @@ trait HasStyle
         $lengths = [];
         foreach ($v as $item) {
             if (!$item instanceof Length) {
-                throw new \InvalidArgumentException('Pass one Edges or 1-4 Lengths.');
+                throw new InvalidArgument('Pass one Edges or 1-4 Lengths.');
             }
             $lengths[] = $item;
         }
         if ($lengths === [] || count($lengths) > 4) {
-            throw new \InvalidArgumentException('Pass one Edges or 1-4 Lengths.');
+            throw new InvalidArgument('Pass one Edges or 1-4 Lengths.');
         }
         return Edges::of(...$lengths);
     }

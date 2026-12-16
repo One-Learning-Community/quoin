@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quoin\Paint;
 
+use Quoin\Exception\InvalidArgument;
 use Quoin\Exception\InvalidValue;
 
 /** @internal Part of the display list between layout and the PDF writer. It may change in any release. */
@@ -23,7 +24,7 @@ final readonly class Link implements Op
         ?string $description = null,
     ) {
         if (!is_finite($x) || !is_finite($y) || !is_finite($width) || !is_finite($height)) {
-            throw new \InvalidArgumentException('Link received a non-finite number.');
+            throw new InvalidArgument('Link received a non-finite number.');
         }
         if (!self::allowed($uri)) {
             throw InvalidValue::for('link', $uri)->because('only http, https, mailto, tel and #fragment links are allowed');

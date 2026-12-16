@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Quoin\Exception;
 
-use Quoin\QuoinException;
-
-final class UnknownAttribute extends QuoinException
+final class UnknownAttribute extends InvalidArgument
 {
     /** @param list<string> $locations */
     private function __construct(

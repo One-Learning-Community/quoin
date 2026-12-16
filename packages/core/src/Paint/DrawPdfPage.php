@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Quoin\Paint;
 
 use Quoin\Backend\PdfPageHandle;
+use Quoin\Exception\InvalidArgument;
 
 /**
  * A page of another PDF, drawn to fill this rectangle.
@@ -21,7 +22,7 @@ final readonly class DrawPdfPage implements Op
         public PdfPageHandle $page,
     ) {
         if (!is_finite($x) || !is_finite($y) || !is_finite($width) || !is_finite($height)) {
-            throw new \InvalidArgumentException('DrawPdfPage received a non-finite number.');
+            throw new InvalidArgument('DrawPdfPage received a non-finite number.');
         }
     }
 }

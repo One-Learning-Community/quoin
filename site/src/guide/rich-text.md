@@ -184,6 +184,6 @@ $options = new PdfOptions(onWarning: function (string $message, ?FidelityReport 
 
 ## Strict mode
 
-To fail rather than lose content silently, turn on strict mode with `strict: true` in the export options, or `'strict' => true` in the Laravel config. An export that would drop content then throws `UnsupportedFeature` instead. That includes a PDF with characters no font has, which would print as empty boxes (see [Fallback fonts](./fonts.md#fallback-fonts)). Approximations are still allowed.
+To fail rather than lose content silently, turn on strict mode with `strict: true` in the export options, or `'strict' => true` in the Laravel config. An export that would drop content then throws `UnsupportedFeature` instead. That includes a PDF with characters no font has, which would print as empty boxes (see [Fallback fonts](./fonts.md#fallback-fonts)). Approximations are still allowed. Tagged-PDF checks (a missing title or language) throw `InvalidStructure` whether or not strict mode is on.
 
 Strict mode works well in tests: a template that starts losing content fails the build instead of shipping.
