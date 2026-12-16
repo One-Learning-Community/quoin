@@ -18,7 +18,7 @@ final class Equation implements Styled
 {
     use HasStyle;
 
-    private string $alt = '';
+    private ?string $alt = null;
 
     private function __construct(private readonly MathNode $math)
     {
@@ -42,19 +42,27 @@ final class Equation implements Styled
 
     /**
      * What a tagged PDF gives a screen reader for the formula. Runs of whitespace are collapsed to one space.
-     * Without it, or with a blank string, the formula's linear text is used, for example "x = (−b ± √(b² − 4ac))/(2a)".
+     * Without alt text the formula's linear text is used, for example "x = (−b ± √(b² − 4ac))/(2a)". An empty
+     * string marks the formula decorative, which keeps it out of a tagged PDF's structure. null goes back to
+     * never having been set.
      */
-    public function alt(string $text): self
+    public function alt(?string $text): self
     {
         $clone = clone $this;
-        $clone->alt = AltText::normalize($text);
+        $clone->alt = $text === null ? null : AltText::normalize($text);
         return $clone;
     }
 
-    /** The alt text set with alt(), or an empty string for the default. */
-    public function altText(): string
+    /** The alt text set with alt(): null when never set, an empty string when decorative. */
+    public function altText(): ?string
     {
         return $this->alt;
+    }
+
+    /** True after a blank alt(): the formula is deliberately decorative. */
+    public function isDecorative(): bool
+    {
+        return $this->alt === '';
     }
 
     public function debugName(): string

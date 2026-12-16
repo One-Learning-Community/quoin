@@ -67,7 +67,7 @@ Image::file('chart.png')->alt('Revenue by region, 2024 to 2026');
 ```
 :::
 
-**Decorative images.** If an image is purely decorative (a rule, a flourish, a background), say so with a blank alt text: `->alt('')` in PHP, `alt=""` in Blade and in markup. It is then kept out of the structure tree and a screen reader skips it, without a warning. An image with no `alt` at all is different: nothing can tell a forgotten description from a deliberate one, so a tagged PDF warns through `onWarning`, naming the fix, and throws `InvalidStructure` in strict mode. The image is still drawn, as an artifact, so a screen reader skips it until you add alt text. An untagged PDF never warns. The same goes for an SVG with neither `alt` nor `<title>`; an SVG that has a `<title>` but is only decoration takes `alt('')`. A Word export writes the same description, and an empty one for an image without alt text, with no warning: Word output makes no accessibility claim.
+**Decorative images.** If an image is purely decorative (a rule, a flourish, a background), say so with a blank alt text: `->alt('')` in PHP, `alt=""` in Blade and in markup. It is then kept out of the structure tree and a screen reader skips it, without a warning. An image with no `alt` at all is different: nothing can tell a forgotten description from a deliberate one, so a tagged PDF warns through `onWarning`, naming the fix, and throws `InvalidStructure` in strict mode. The image is still drawn, as an artifact, so a screen reader skips it until you add alt text. An untagged PDF never warns. The same goes for an SVG with neither `alt` nor `<title>`; an SVG that has a `<title>` but is only decoration takes `alt('')`. The same rule holds for a QR code, an equation and an inline equation: without alt text they are described by their default (`QR code: <value>`, the formula's linear text), and `alt('')` makes them decorative, so they become artifacts and a screen reader skips them. A Word export writes the same description, and an empty one for an image without alt text, with no warning: Word output makes no accessibility claim.
 
 Validators such as veraPDF check that alt text exists, not that it is any good. "image" or "chart" passes, and says nothing. Write what a reader who cannot see the image needs to know.
 
@@ -85,7 +85,7 @@ Span::math(Math::tex('x^2'))->alt('x squared');
 ```
 :::
 
-In markup, MathML's `alttext` attribute is the alt text, and so is the `alt` of a Wiris formula image. A blank `alt` goes back to the linear text.
+In markup, MathML's `alttext` attribute is the alt text, and so is the `alt` of a Wiris formula image. In markup there is no way to say decorative: a missing or blank `alttext` leaves the linear text. In PHP, `alt('')` marks the equation decorative, and `alt(null)` goes back to the linear text.
 
 **Links.** Link text should make sense on its own. A screen reader can list every link in a document, and "click here" tells the reader nothing. Each link is described by the text it covers, a link around an image with the image's alt text, and falls back to the address for a link with no text.
 

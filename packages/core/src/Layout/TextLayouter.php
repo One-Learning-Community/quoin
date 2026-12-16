@@ -481,7 +481,7 @@ final class TextLayouter implements Layouter
             }
             $item = $formulas[$piece['formula']]['item'];
             \assert($item->formula !== null);
-            $out[] = new Tagged(new Tag('Formula', $path, alt: FormulaAlt::of($item->formula, $item->formulaAlt)), $piece['ops']);
+            $out[] = new Tagged($item->formulaAlt === '' ? Tag::artifact($path) : new Tag('Formula', $path, alt: FormulaAlt::of($item->formula, $item->formulaAlt)), $piece['ops']);
         }
         if ($span !== []) {
             $out[] = new Tagged(new Tag('Span', $path), $span);

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Quoin\Layout;
 
 use Quoin\{Component, Equation, Image, Link, Node, QrCode, Svg, Text};
-use Quoin\Text\FormulaAlt;
+use Quoin\Support\AltText;
 use Quoin\Toc\HeadingText;
 use Quoin\Paint\Link as LinkOp;
 use Quoin\Style\ComputedStyle;
@@ -39,17 +39,8 @@ final class LinkLayouter implements Layouter
         if ($node instanceof Text) {
             return HeadingText::plain($node);
         }
-        if ($node instanceof Image) {
-            return $node->altText();
-        }
-        if ($node instanceof Svg) {
-            return $node->altText();
-        }
-        if ($node instanceof QrCode) {
-            return $node->label();
-        }
-        if ($node instanceof Equation) {
-            return FormulaAlt::of($node->math(), $node->altText());
+        if ($node instanceof Image || $node instanceof Svg || $node instanceof QrCode || $node instanceof Equation) {
+            return AltText::spoken($node);
         }
         if ($node instanceof Component || !method_exists($node, 'children')) {
             return '';

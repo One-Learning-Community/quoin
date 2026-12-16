@@ -9,6 +9,7 @@ use Quoin\Exception\{InvalidValue, UnknownAttribute};
 use Quoin\Exception\InvalidStructure;
 use Quoin\Laravel\Tests\TestCase;
 use Quoin\QrCode;
+use Quoin\Support\AltText;
 use Quoin\Value\Color;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -40,13 +41,16 @@ final class QrCodeComponentTest extends TestCase
 
         self::assertInstanceOf(QrCode::class, $n);
         self::assertSame('Scan to pay', $n->altText());
-        self::assertSame('Scan to pay', $n->label());
+        self::assertSame('Scan to pay', AltText::spoken($n));
         self::assertSame(ErrorCorrection::High, $n->level());
         self::assertSame(QrShape::Dots, $n->design()?->shape);
         $plain = $this->nodeFrom('<x-doc::qr-code value="x" />');
         self::assertInstanceOf(QrCode::class, $plain);
-        self::assertSame('', $plain->altText());
-        self::assertSame('QR code: x', $plain->label());
+        self::assertNull($plain->altText());
+        self::assertSame('QR code: x', AltText::spoken($plain));
+        $decorative = $this->nodeFrom('<x-doc::qr-code value="x" alt="" />');
+        self::assertInstanceOf(QrCode::class, $decorative);
+        self::assertTrue($decorative->isDecorative());
     }
 
     public function test_level_accepts_names(): void

@@ -22,12 +22,27 @@ final class TaggedFormulaTest extends TestCase
         self::assertSame('x = (−b ± √(b² − 4ac))/(2a)', self::find($tree, 'Formula')[0]['alt']);
     }
 
-    public function test_alt_replaces_the_linear_text_and_a_blank_one_goes_back_to_it(): void
+    public function test_alt_replaces_the_linear_text_and_null_goes_back_to_it(): void
     {
         $e = Equation::of(\Phactorial\Math::tex('E = mc^2'));
 
         self::assertSame('Energy equals m c squared', self::find(self::tree($e->alt(' Energy  equals m c squared ')), 'Formula')[0]['alt']);
-        self::assertSame('E = mc²', self::find(self::tree($e->alt('Energy')->alt('  ')), 'Formula')[0]['alt']);
+        self::assertSame('E = mc²', self::find(self::tree($e->alt('Energy')->alt(null)), 'Formula')[0]['alt']);
+    }
+
+    public function test_decorative_equation_is_an_artifact(): void
+    {
+        $tree = self::tree(Text::h1('Roots'), Equation::of('x')->alt(''));
+
+        self::assertSame(['H1'], self::roles($tree));
+    }
+
+    public function test_a_decorative_inline_equation_is_an_artifact_between_its_words(): void
+    {
+        $tree = self::tree(Text::spans(Span::text('Since '), Span::math('x')->alt(''), Span::text(' holds.')));
+
+        self::assertSame(['P', 'Span', 'Span'], self::roles($tree));
+        self::assertSame([], self::find($tree, 'Formula'));
     }
 
     public function test_an_inline_equation_is_a_formula_inside_its_paragraph_in_reading_order(): void
@@ -95,6 +110,17 @@ final class TaggedFormulaTest extends TestCase
         self::assertSame(2, substr_count($html, 'alttext='));
     }
 
+    public function test_html_hides_a_decorative_formula_without_alttext(): void
+    {
+        $html = self::doc(
+            Equation::of('x')->alt(''),
+            Text::spans(Span::text('So '), Span::math('y')->alt('')),
+        )->toHtml()->bytes();
+
+        self::assertSame(2, substr_count($html, '<math aria-hidden="true" xmlns='));
+        self::assertStringNotContainsString('alttext=', $html);
+    }
+
     public function test_a_list_marker_keeps_its_baseline_beside_an_inline_equation(): void
     {
         $list = \Quoin\ListNode::unordered(Text::spans(Span::text('Since '), Span::math(\Phactorial\Math::tex('\frac{a^2}{b^2}')), Span::text(' holds.')));
@@ -124,6 +150,16 @@ final class TaggedFormulaTest extends TestCase
         )->toPdf(new PdfOptions(tagged: true))->bytes();
 
         self::assertSame(['the x squared link', 'E = mc²'], StructTree::linkContents($pdf));
+    }
+
+    public function test_a_link_leaves_out_the_decorative_formulas_it_covers(): void
+    {
+        $pdf = self::doc(
+            Text::spans(new Span('the ', Style::none(), 'https://f.example'), new Span('', Style::none(), 'https://f.example', math: \Phactorial\Math::tex('x^2'), mathAlt: ''), new Span(' link', Style::none(), 'https://f.example')),
+            \Quoin\Link::to('https://e.example', Text::p('see'), Equation::of('x')->alt(''), \Quoin\QrCode::make('https://q.example')->alt('')),
+        )->toPdf(new PdfOptions(tagged: true))->bytes();
+
+        self::assertSame(['the link', 'see'], StructTree::linkContents($pdf));
     }
 
     public function test_mathtype_and_wiris_mathml_alttext_is_the_formula_alt(): void

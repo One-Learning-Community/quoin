@@ -221,7 +221,7 @@ final class HtmlBlocksTest extends TestCase
         self::assertInstanceOf(Image::class, $images[0]);
         self::assertSame('Chart', $images[0]->altText());
         self::assertInstanceOf(Image::class, $images[1]);
-        self::assertSame('', $images[1]->altText());
+        self::assertNull($images[1]->altText());
     }
 
     public function test_missing_images(): void

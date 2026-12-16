@@ -14,6 +14,7 @@ use Quoin\Export\{Fidelity, HtmlOptions};
 use Quoin\Layout\{GridCell, LayoutEngine, TableGrid, WidthResolver};
 use Quoin\Style\{ComputedStyle, Justify, ListMarker, StyleName, TextAlign};
 use Phactorial\Render\MathmlWriter;
+use Quoin\Support\AltText;
 use Quoin\Text\{FontStyle, SvgFonts};
 use Quoin\Value\{Auto, ColumnSpec, Fr, Length, Percent};
 use Quoin\Toc\TocIndex;
@@ -98,10 +99,17 @@ final class HtmlWriter implements TreeVisitor
         $this->resolver = $this->themes->documentStyles();
     }
 
-    /** A formula's alt() as MathML's alttext attribute; none when it has no alt of its own (the MathML reads as it is). */
-    private static function altText(string $mathml, string $alt): string
+    /**
+     * A formula's alt() as MathML's alttext attribute: none when it has no alt of its own (the MathML reads as it is),
+     * and aria-hidden when it is decorative.
+     */
+    private static function altText(string $mathml, ?string $alt): string
     {
-        return $alt === '' ? $mathml : '<math alttext="' . self::esc($alt) . '" ' . substr($mathml, strlen('<math '));
+        return match (true) {
+            $alt === null => $mathml,
+            $alt === '' => '<math aria-hidden="true" ' . substr($mathml, strlen('<math ')),
+            default => '<math alttext="' . self::esc($alt) . '" ' . substr($mathml, strlen('<math ')),
+        };
     }
 
     public static function esc(string $s): string
@@ -595,7 +603,7 @@ final class HtmlWriter implements TreeVisitor
         if ($span->math !== null) {
             // An inline equation: MathML inherits the paragraph's size and color; a span's own are on a wrapper.
             $this->hasEquation = true;
-            $body = self::altText(MathmlWriter::write($span->math, false), $span->mathAlt);
+            $body = self::altText(MathmlWriter::write($span->math, false), $span->altText());
             $diff = array_intersect_key($diff, array_flip(['color', 'font-size', 'background-color']));
         }
         $code = StyleName::leads($span->styleName, 'code');
@@ -724,7 +732,7 @@ final class HtmlWriter implements TreeVisitor
         }
         $decls['display'] = 'block';
         $decls['aspect-ratio'] = '1';
-        $label = $n->label();
+        $label = AltText::spoken($n);
         $design = $n->design();
         if ($design !== null) {
             // An image, like other SVG: its gradient ids cannot clash with another code's on the page.
@@ -739,9 +747,9 @@ final class HtmlWriter implements TreeVisitor
             $d .= sprintf('M%d %dh%dv%dh-%dz', $r['x'] + $q, $r['y'] + $q, $r['w'], $r['h'], $r['w']);
         }
         $this->out .= sprintf(
-            '<svg viewBox="0 0 %1$d %1$d" role="img" aria-label="%2$s" shape-rendering="crispEdges"%3$s><path d="%4$s" fill="%5$s"/></svg>',
+            '<svg viewBox="0 0 %1$d %1$d" %2$s shape-rendering="crispEdges"%3$s><path d="%4$s" fill="%5$s"/></svg>',
             $n->span(),
-            self::esc($label),
+            $n->isDecorative() ? 'aria-hidden="true"' : 'role="img" aria-label="' . self::esc($label) . '"',
             self::styleAttr($decls),
             $d,
             self::esc(Css::color($s->color)),
@@ -757,7 +765,7 @@ final class HtmlWriter implements TreeVisitor
             $decls += Css::flexItem($s);
         }
         $decls['object-fit'] = $n->fitMode()->value;
-        $this->out .= '<img src="' . self::esc(ImageSource::uri($n, $this->options->imageUrl(), $this->backend, fn () => $this->fidelity->warn(sprintf('[%s] imageUrl returned an unsafe URL; the image was embedded instead', $at->path())), $this->loadImage(...))) . '" alt="' . self::esc($n->altText()) . '"' . self::styleAttr($decls) . '>';
+        $this->out .= '<img src="' . self::esc(ImageSource::uri($n, $this->options->imageUrl(), $this->backend, fn () => $this->fidelity->warn(sprintf('[%s] imageUrl returned an unsafe URL; the image was embedded instead', $at->path())), $this->loadImage(...))) . '" alt="' . self::esc(AltText::spoken($n)) . '"' . self::styleAttr($decls) . '>';
 
         return '';
     }
@@ -778,7 +786,7 @@ final class HtmlWriter implements TreeVisitor
         if ($this->options->inlineSvgs()) {
             $keepAsImage = InlineSvg::inlinable($svg->xml);
             if ($keepAsImage === null) {
-                $written = (new InlineSvg($this->svgFamily($s, $at)))->write($svg->xml, 'pc-' . substr(sha1($svg->xml), 0, 6) . '-' . ++$this->inlineSvgCount . '-', $n->altText(), $decls);
+                $written = (new InlineSvg($this->svgFamily($s, $at)))->write($svg->xml, 'pc-' . substr(sha1($svg->xml), 0, 6) . '-' . ++$this->inlineSvgCount . '-', AltText::spoken($n), $decls);
                 foreach ($written['approximated'] as $note) {
                     $this->fidelity->approximated($note, $at->path());
                 }
@@ -791,7 +799,7 @@ final class HtmlWriter implements TreeVisitor
         if ($svg->hasText) {
             $this->fidelity->approximated($keepAsImage === null ? 'SVG text in the browser\'s own fonts (set inlineSvgs to use the page\'s fonts)' : 'SVG text in the browser\'s own fonts', $at->path());
         }
-        $this->out .= '<img src="data:image/svg+xml;base64,' . base64_encode($svg->xml) . '" alt="' . self::esc($n->altText()) . '"' . self::styleAttr($decls) . '>';
+        $this->out .= '<img src="data:image/svg+xml;base64,' . base64_encode($svg->xml) . '" alt="' . self::esc(AltText::spoken($n)) . '"' . self::styleAttr($decls) . '>';
 
         return '';
     }

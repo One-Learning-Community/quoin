@@ -26,7 +26,7 @@ use Quoin\Style\ListMarker;
 use Quoin\Style\Style;
 use Quoin\Style\StyleName;
 use Quoin\Styled;
-use Quoin\Support\Utf8;
+use Quoin\Support\{AltText, Utf8};
 use Quoin\Table;
 use Quoin\TableCell;
 use Quoin\TableRow;
@@ -217,6 +217,8 @@ final class HtmlConverter
         if (self::emptyMath($result)) {
             return;
         }
+        // Markup has no way to say decorative: a missing or blank alttext is the formula's linear text.
+        $alt = AltText::normalize($alt) === '' ? null : $alt;
         if ($result->display) {
             $this->flush($preset);
             $equation = Equation::of($result->node)->alt($alt);

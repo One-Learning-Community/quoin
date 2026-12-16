@@ -29,8 +29,12 @@ final readonly class Span
         public ?Style $base = null,
         /** An inline equation, set in text style among the words; $text is empty then. Build it with {@see self::math()}. */
         public ?MathNode $math = null,
-        /** For an inline equation: what a tagged PDF gives a screen reader for it; empty for the formula's linear text. */
-        public string $mathAlt = '',
+        /**
+         * For an inline equation: the alt text set with alt(). Read it with altText().
+         *
+         * @internal
+         */
+        public ?string $mathAlt = null,
     ) {
         // The same checks as Link::to(); the address is kept as markup trims it.
         $this->href = $href === null ? null : PaintLink::checked($href, 'Span');
@@ -78,16 +82,30 @@ final readonly class Span
 
     /**
      * The alt text of an equation made with {@see self::math()}: what a tagged PDF gives a screen reader for it.
-     * Runs of whitespace are collapsed to one space; a blank string goes back to the formula's linear text.
+     * Runs of whitespace are collapsed to one space. Without alt text the formula's linear text is used. An
+     * empty string marks the formula decorative, which keeps it out of a tagged PDF's structure. null goes
+     * back to never having been set.
      *
      * @throws \Quoin\Exception\InvalidArgument for a span that is not an equation
      */
-    public function alt(string $text): self
+    public function alt(?string $text): self
     {
         if ($this->math === null) {
             throw new InvalidArgument('Span::alt() is for an equation made with Span::math().');
         }
-        return new self($this->text, $this->style, $this->href, $this->lineBreak, $this->styleName, $this->base, $this->math, AltText::normalize($text));
+        return new self($this->text, $this->style, $this->href, $this->lineBreak, $this->styleName, $this->base, $this->math, $text === null ? null : AltText::normalize($text));
+    }
+
+    /** The alt text set with alt(): null when never set, an empty string when decorative. */
+    public function altText(): ?string
+    {
+        return $this->mathAlt;
+    }
+
+    /** True after a blank alt(): the formula is deliberately decorative. */
+    public function isDecorative(): bool
+    {
+        return $this->mathAlt === '';
     }
 
     public static function break(): self

@@ -30,9 +30,9 @@ final readonly class InlineItem
         public ?Box $math = null,
         /** for an item of a link: what the whole link says, for its description in a tagged PDF (set only when tagging) */
         public ?string $linkText = null,
-        /** for an inline equation: the formula $math was laid out from, and its alt text (empty for the default), read only when tagging */
+        /** for an inline equation: the formula $math was laid out from, and its alt text (null for the default, empty for decorative), read only when tagging */
         public ?MathNode $formula = null,
-        public string $formulaAlt = '',
+        public ?string $formulaAlt = null,
     ) {
     }
 

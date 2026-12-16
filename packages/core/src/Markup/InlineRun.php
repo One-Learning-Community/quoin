@@ -40,9 +40,9 @@ final class InlineRun
     }
 
     /** A formula takes only the color, size, background and link of the text around it, not its weight, slant, spacing or decorations. */
-    public function math(MathNode $math, Style $style, ?string $href, string $alt = ''): void
+    public function math(MathNode $math, Style $style, ?string $href, ?string $alt = null): void
     {
-        $this->spans[] = new Span('', new Style(fontSize: $style->fontSize, color: $style->color, background: $style->background), $href, math: $math, mathAlt: AltText::normalize($alt));
+        $this->spans[] = new Span('', new Style(fontSize: $style->fontSize, color: $style->color, background: $style->background), $href, math: $math, mathAlt: $alt === null ? null : AltText::normalize($alt));
     }
 
     public function break(bool $preserve = false): void

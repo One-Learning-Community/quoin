@@ -52,6 +52,15 @@ final class HtmlSvgTest extends TestCase
         self::assertStringContainsString('aria-label="QR code: https://example.com"', self::html(\Quoin\QrCode::make('https://example.com')));
     }
 
+    public function test_a_decorative_qr_code_is_hidden_from_readers(): void
+    {
+        $qr = \Quoin\QrCode::make('https://example.com')->alt('');
+        $html = self::html($qr);
+        self::assertStringContainsString('aria-hidden="true"', $html);
+        self::assertStringNotContainsString('aria-label', $html);
+        self::assertSame('', self::imgs(self::html($qr->gradient('#000000', '#333333')))[0]->getAttribute('alt'));
+    }
+
     public function test_svg_is_an_img_with_a_data_uri_never_inline_markup(): void
     {
         $html = self::html(Svg::fromString(self::LOGO));

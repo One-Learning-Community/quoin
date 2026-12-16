@@ -32,7 +32,7 @@ $document = Document::make(Page::letter()->body(
 
 A file that isn't a supported image throws `ImageUnreadable`.
 
-Give an image alternative text with `alt` (`->alt('A chart')` in PHP, `alt="A chart"` in Blade). It becomes the `alt` attribute in HTML exports, the description in Word, and the `/Alt` of the figure in a tagged PDF. `Svg` and `QrCode` take `alt` too; an SVG without one uses its `<title>` (a blank `alt('')` makes it decorative), and a QR code is described as `QR code: <value>`. Give every image alt text. For one that is purely decorative, set a blank alt on purpose (`->alt('')`, `alt=""`): it is kept out of a tagged PDF's structure and Word gets an empty description. An image with no alt at all is treated as decoration too, but a tagged PDF warns about it (and throws in strict mode), and so does a Word export (warning only), so a forgotten description doesn't go unnoticed. In markup, an `<img>`'s `alt` is used the same way: no `alt` attribute is missing, `alt=""` is decorative. See [Accessible PDFs](./accessibility.md).
+Give an image alternative text with `alt` (`->alt('A chart')` in PHP, `alt="A chart"` in Blade). It becomes the `alt` attribute in HTML exports, the description in Word, and the `/Alt` of the figure in a tagged PDF. `Svg`, `QrCode` and `Equation` take `alt` too, and one rule covers them all. Without alt text, an image has no description (a tagged PDF warns about that), an SVG uses its `<title>`, a QR code is described as `QR code: <value>`, and an equation as its linear text. An empty string marks the node decorative: `->alt('')` in PHP, `alt=""` in Blade. A decorative node is kept out of a tagged PDF's structure, HTML writes an empty `alt` (or `aria-hidden`), and Word gets an empty description. `->alt(null)` goes back to never having set it. Give every image alt text, and mark the purely decorative ones on purpose. In markup, an `<img>`'s `alt` is used the same way: no `alt` attribute is missing, `alt=""` is decorative. See [Accessible PDFs](./accessibility.md).
 
 In Blade, a relative `src` is looked up inside `quoin.image_path`, which defaults to `public_path()`, and `..` can't be used to escape that directory. Absolute paths are used as written. Remote URLs are never fetched.
 
@@ -63,7 +63,7 @@ $chart->altText();   // 'Sales by quarter, rising from 4 to 9 million'
 ```
 :::
 
-`altText()` returns the text, or an empty string when there is none. An empty string means the picture is decorative. Whitespace in alt text is collapsed and trimmed. There is no warning for pictures without alt text.
+`altText()` returns what was set: `null` when `alt()` was never called, an empty string for a decorative picture. `isDecorative()` is true for the empty string. Whitespace in alt text is collapsed and trimmed. A Word export never warns about missing alt text.
 
 `<img alt="…">` in HTML you convert with `Markup::html()` sets the alt text of the image it becomes.
 
@@ -73,7 +73,7 @@ Where alt text ends up:
 |---|---|
 | HTML | The `alt` attribute of the `<img>`. Empty when decorative. |
 | Word | The picture's description, which Word reads out and shows as alt text. Empty when decorative. |
-| PDF | Not written yet. |
+| PDF | In a tagged PDF, the figure's `/Alt`. A decorative picture is an artifact, with no figure. |
 
 ## SVG
 
@@ -153,7 +153,7 @@ In HTML exports, an SVG becomes an `<img>` with the SVG in a `data:` URI by defa
 
 ```php
 $svg = Svg::file('chart.svg')->alt('Sales by quarter');
-$svg->altText();   // 'Sales by quarter'
+$svg->altText();   // 'Sales by quarter'; null without alt(), the title is not read
 ```
 
 In HTML, the alt text is the `<img>`'s `alt`. An inline SVG gets `role="img"` and `aria-label`, or `aria-hidden="true"` when it's decorative. In Word it's the picture's description. HTML you convert never produces an SVG, so there `alt` only reaches images.

@@ -14,8 +14,8 @@ use Phactorial\Node\Node as MathNode;
  */
 final class FormulaAlt
 {
-    public static function of(MathNode $math, string $alt): string
+    public static function of(MathNode $math, ?string $alt): string
     {
-        return $alt !== '' ? $alt : MathRender::of($math)->text();
+        return $alt !== null && $alt !== '' ? $alt : MathRender::of($math)->text();
     }
 }

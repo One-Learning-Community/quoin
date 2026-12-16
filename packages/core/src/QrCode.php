@@ -31,7 +31,7 @@ final class QrCode implements Styled
     public const int MAX_QUIET_ZONE = 100;
 
     private ?QrDesign $design = null;
-    private string $alt = '';
+    private ?string $alt = null;
 
     /**
      * @param non-empty-list<non-empty-list<bool>> $modules
@@ -202,26 +202,27 @@ final class QrCode implements Styled
 
     /**
      * Describes the code for people who cannot see it: the alt text in HTML, the description in Word and
-     * in a tagged PDF. Runs of whitespace are collapsed to one space. A blank string goes back to the
-     * default, "QR code: <value>".
+     * in a tagged PDF. Runs of whitespace are collapsed to one space. Without alt text the description is
+     * "QR code: <value>". An empty string marks the code decorative, which keeps it out of a tagged PDF's
+     * structure. null goes back to never having been set.
      */
-    public function alt(string $text): self
+    public function alt(?string $text): self
     {
         $clone = clone $this;
-        $clone->alt = AltText::normalize($text);
+        $clone->alt = $text === null ? null : AltText::normalize($text);
         return $clone;
     }
 
-    /** The alt text set with alt(), or an empty string for the default. */
-    public function altText(): string
+    /** The alt text set with alt(): null when never set, an empty string when decorative. */
+    public function altText(): ?string
     {
         return $this->alt;
     }
 
-    /** What a screen reader says for the code: its alternative text, else "QR code: <value>" ("QR code" for a code made from modules). */
-    public function label(): string
+    /** True after a blank alt(): the code is deliberately decorative. */
+    public function isDecorative(): bool
     {
-        return $this->alt !== '' ? $this->alt : ($this->value === null ? 'QR code' : 'QR code: ' . $this->value);
+        return $this->alt === '';
     }
 
     /** The code's styling, or null for a plain code drawn as squares. */

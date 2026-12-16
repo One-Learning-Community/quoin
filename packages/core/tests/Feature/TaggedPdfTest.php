@@ -11,6 +11,7 @@ use Quoin\Backend\PhpPdf\{PhpPdfBackend, TaggingSupport};
 use Quoin\Exception\{InvalidStructure, UnsupportedFeature};
 use Quoin\Export\{Encryption, PdfOptions};
 use Quoin\Paint\DocumentMeta;
+use Quoin\Support\AltText;
 use Quoin\Markup\{Markup, MarkupOptions};
 use Quoin\Tests\Support\{PdfInspector, StructTree, TestImages};
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
@@ -336,8 +337,8 @@ final class TaggedPdfTest extends TestCase
         $qr = QrCode::make('https://example.com');
         self::assertSame(['Link to the example site'], array_column(self::figures($qr->alt('Link to the example site')), 'alt'));
         self::assertSame(['QR code: https://example.com'], array_column(self::figures($qr), 'alt'));
-        self::assertSame(['QR code: https://example.com'], array_column(self::figures($qr->alt(' ')), 'alt'));
-        self::assertSame('QR code', QrCode::fromModules([[true, false], [false, true]])->label());
+        self::assertSame([], self::figures($qr->alt(' ')), 'a blank alt is decorative: an artifact, no Figure');
+        self::assertSame('QR code', AltText::spoken(QrCode::fromModules([[true, false], [false, true]])));
         self::assertSame('Kept', $qr->alt('Kept')->errorCorrection('H')->altText(), 'alt survives re-encoding');
     }
 
@@ -641,7 +642,7 @@ final class TaggedPdfTest extends TestCase
     {
         $image = Image::bytes(TestImages::png(4, 4));
         self::assertFalse($image->isDecorative());
-        self::assertSame('', $image->altText());
+        self::assertNull($image->altText());
         self::assertTrue($image->alt('')->isDecorative());
         self::assertTrue($image->alt('  ')->isDecorative());
         self::assertSame('', $image->alt('')->altText());

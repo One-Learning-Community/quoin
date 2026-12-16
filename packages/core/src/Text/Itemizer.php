@@ -206,7 +206,7 @@ final class Itemizer
                     $item = $items[$k];
                     $text .= match (true) {
                         $item->kind === 'break' => ' ',
-                        $item->formula !== null => ' ' . FormulaAlt::of($item->formula, $item->formulaAlt) . ' ',
+                        $item->formula !== null => $item->formulaAlt === '' ? ' ' : ' ' . FormulaAlt::of($item->formula, $item->formulaAlt) . ' ',
                         default => $item->text,
                     };
                 }

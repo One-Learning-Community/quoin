@@ -7,12 +7,16 @@ namespace Quoin\Laravel\Tests\Feature;
 use Quoin\Exception\InvalidStructure;
 use Quoin\Laravel\Facades\Quoin;
 use Quoin\Laravel\QuoinManager;
+use Quoin\Laravel\Tests\Support\ReadsStructure;
 use Quoin\Laravel\Tests\TestCase;
 use Phactorial\Math;
-use Quoin\{Equation, Span, Text};
+use Quoin\Backend\PhpPdf\TaggingSupport;
+use Quoin\{Document, Equation, Page, Span, Text};
 
 final class EquationComponentTest extends TestCase
 {
+    use ReadsStructure;
+
     private const string INTER = __DIR__ . '/../../../core/resources/fonts/Inter/Inter-Regular.ttf';
 
     public function test_block_component_renders_equation(): void
@@ -43,12 +47,32 @@ final class EquationComponentTest extends TestCase
         self::assertSame('x squared', $block->altText());
         $none = $this->nodeFrom('<x-doc::equation tex="x^2" />');
         self::assertInstanceOf(Equation::class, $none);
-        self::assertSame('', $none->altText());
+        self::assertNull($none->altText());
 
         $t = $this->nodeFrom('<x-doc::p>Area is <x-doc::math tex="r^2" alt="r squared" /> here.</x-doc::p>');
         self::assertInstanceOf(Text::class, $t);
         $math = array_values(array_filter($t->spanList(), static fn (Span $s): bool => $s->math !== null));
         self::assertSame('r squared', $math[0]->mathAlt);
+    }
+
+    public function test_empty_alt_on_equation_is_decorative(): void
+    {
+        $block = $this->nodeFrom('<x-doc::equation tex="x" alt="" />');
+        self::assertInstanceOf(Equation::class, $block);
+        self::assertTrue($block->isDecorative());
+
+        $t = $this->nodeFrom('<x-doc::p>Area is <x-doc::math tex="r" alt="" /> here.</x-doc::p>');
+        self::assertInstanceOf(Text::class, $t);
+        $math = array_values(array_filter($t->spanList(), static fn (Span $s): bool => $s->math !== null));
+        self::assertTrue($math[0]->isDecorative());
+
+        if (TaggingSupport::missing() !== []) {
+            self::markTestSkipped('The installed php-pdf cannot write tagged PDFs.');
+        }
+        $pdf = Quoin::make(Document::make(Page::a4()->body(Text::p('Body'), $block, $t))->title('Doc')->lang('en-US'))->tagged()->pdf()->toString();
+        $qdf = self::qdf($pdf);
+        self::assertStringContainsString('/StructTreeRoot', $qdf);
+        self::assertStringNotContainsString('/Formula', $qdf);
     }
 
     public function test_math_outside_text_is_a_block_equation(): void
