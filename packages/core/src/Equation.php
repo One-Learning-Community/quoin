@@ -31,7 +31,7 @@ final class Equation implements Styled
     public static function of(string|MathNode ...$parts): self
     {
         $e = new self(Math::row(...$parts));
-        $e->styleName = 'equation';
+        $e->quoinStyleName = 'equation';
         return $e;
     }
 

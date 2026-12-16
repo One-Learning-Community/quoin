@@ -182,12 +182,21 @@ final class CodeBlock implements Decorator, ThemedComponent
         if ($caption) {
             // The rule is the code Text's left border (code-block.code.caption), so its color goes there.
             $code = $code->apply(Style::make(borderColor: $colors->rule));
-            $box = View::make($code)->apply($block->part('code-block'))->apply($boxStyle)->apply($this->style());
+            // The block's own paint (background, color, border, radius, padding, opacity) belongs to the box; its
+            // geometry and flow (margins, sizes, breaks, bookmark) belong to the whole block, so they go on the outer
+            // column. keepTogether is on both: Word keeps a box from splitting only through the box's own row.
+            $own = $this->style();
+            $paint = ['background', 'color', 'borderWidth', 'borderColor', 'borderStyle', 'radius', 'padding', 'opacity', 'keepTogether'];
+            $all = get_object_vars($own);
+            $boxOwn = new Style(...array_intersect_key($all, array_flip($paint)));
+            $outerOwn = new Style(...[...$all, ...array_fill_keys(array_diff($paint, ['keepTogether']), null)]);
+            $box = View::make($code)->apply($block->part('code-block'))->apply($boxStyle)->apply($boxOwn);
             $parts = $labelNode === null ? [$box] : [$labelNode->keepWithNext(true), $box];
             $view = View::make(...$parts);
             if ($this->styleName() !== null) {
                 $view = $view->apply($this->styleName());
             }
+            $view = $view->apply($outerOwn);
         } else {
             $parts = [];
             if ($labelNode !== null && $strip) {

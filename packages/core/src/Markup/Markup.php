@@ -19,11 +19,8 @@ use Quoin\View;
 /** Converts plain text and markup into nodes. */
 final class Markup
 {
-    /**
-     * Nothing becomes an empty View, one paragraph a preset-less Text, several a View of `p` Texts.
-     * $options is accepted for symmetry with html() and ignored: plain text has no styles, images or blank-paragraph markup.
-     */
-    public static function text(?string $text, MarkupOptions $options = new MarkupOptions()): View|Text
+    /** Nothing becomes an empty View, one paragraph a preset-less Text, several a View of `p` Texts. */
+    public static function text(?string $text): View|Text
     {
         return PlainText::convert($text);
     }

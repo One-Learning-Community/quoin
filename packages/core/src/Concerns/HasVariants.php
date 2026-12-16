@@ -10,15 +10,16 @@ namespace Quoin\Concerns;
  */
 trait HasVariants
 {
+    // Private state in this trait is prefixed `quoin` so it can't clash with a decorator's own properties.
     /** @var list<string> */
-    private array $variants = [];
+    private array $quoinVariants = [];
 
     /** Adds one or more space-separated variant words, each made of a-z, 0-9 and hyphens. */
     public function variant(string $names): static
     {
         $words = NameRules::variants($names, $this->partNames(), $this->toneNames());
         $clone = clone $this;
-        array_push($clone->variants, ...$words);
+        array_push($clone->quoinVariants, ...$words);
         return $clone;
     }
 
@@ -36,7 +37,7 @@ trait HasVariants
     /** @return list<string> */
     public function variants(): array
     {
-        return $this->variants;
+        return $this->quoinVariants;
     }
 
     /**
@@ -46,7 +47,7 @@ trait HasVariants
     protected function part(string $name, ?string $tone = null): string
     {
         $names = $tone === null ? $name : "$name $name.$tone";
-        foreach ($this->variants as $variant) {
+        foreach ($this->quoinVariants as $variant) {
             $names .= " $name.$variant?";
         }
         return $names;

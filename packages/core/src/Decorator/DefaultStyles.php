@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Quoin\Decorator;
 
-use Quoin\Style\{Align, Direction, Justify, Style, TextAlign, WhiteSpace};
+use Quoin\Style\{Align, Justify, Style, TextAlign, WhiteSpace};
 use Quoin\Value\{Color, Edges, Length, Percent};
 
 use function Quoin\pt;
@@ -97,8 +97,8 @@ final class DefaultStyles
         $s['markup.hr'] = Style::make(borderWidth: Edges::of($zero, $zero, pt(0.75), $zero), borderColor: self::c('slate-300'), margin: self::sides(6, 0, 6, 0));
 
         $s['section'] = Style::make(gap: pt(6));
-        // The heading's row direction is fixed in Section; the entry is kept per the spec, but direction here has no effect.
-        $s['section.heading'] = Style::make(direction: Direction::Row, gap: pt(4));
+        // Section lays its heading out as a row itself, so the entry sets only the gap.
+        $s['section.heading'] = Style::make(gap: pt(4));
         $s['section.body'] = Style::make(gap: pt(6));
         $s['section.title'] = Style::make(fontWeight: 700);
         $s['section.number'] = Style::make(fontWeight: 700, color: self::c('slate-500'), minWidth: pt(18));

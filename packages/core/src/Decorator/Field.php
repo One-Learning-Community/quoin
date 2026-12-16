@@ -47,11 +47,11 @@ final class Field implements Decorator
         return $clone;
     }
 
-    /** Shown in the box, in place of the value, while the field is empty. */
+    /** Shown in the box, in place of the value, while the field is empty. A blank string clears it. */
     public function placeholder(string $text): self
     {
         $clone = clone $this;
-        $clone->placeholder = $text;
+        $clone->placeholder = trim($text) === '' ? null : $text;
         return $clone;
     }
 

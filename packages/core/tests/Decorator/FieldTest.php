@@ -113,6 +113,11 @@ final class FieldTest extends TestCase
         self::assertSame('No response', $p->spanList()[0]->text);
     }
 
+    public function test_empty_placeholder_clears_it(): void
+    {
+        self::assertCount(0, Field::make()->placeholder('No response')->placeholder('')->render()->children());
+    }
+
     public function test_no_placeholder_when_empty_leaves_box_bare(): void
     {
         self::assertCount(0, Field::make()->render()->children());

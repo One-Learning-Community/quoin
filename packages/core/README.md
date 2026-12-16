@@ -211,7 +211,7 @@ $document = Document::make(
 ```
 
 - `Markup::html(?string, MarkupOptions)` converts an HTML fragment (parsed with `ext-dom`; no network, no external entities).
-- `Markup::text(?string, MarkupOptions)` decodes entities, turns newlines into line breaks and a blank line into a paragraph break. `<` is an ordinary character. It ignores its `MarkupOptions` (plain text has no styles, images or blank-paragraph markup); the parameter is there for symmetry with `html()`.
+- `Markup::text(?string)` decodes entities, turns newlines into line breaks and a blank line into a paragraph break. `<` is an ordinary character.
 - `Markup::flatten($converted)` joins the result into one `Text` so it can sit inside a line. Block content is flattened with a report; images and other non-text nodes are removed with a `dropped` report. Like `Text::append(Text)`, it keeps each part's spans (with their styles) and notes, but not a part's own Text-level style, such as a paragraph's `style="…"` in `Original` mode.
 - Both entry points return a `Text` (a single paragraph of inline content) or a `View`, and accept `null` and `''`, which produce nothing.
 

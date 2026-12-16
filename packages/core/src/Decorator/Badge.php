@@ -78,7 +78,7 @@ final class Badge implements Decorator
             }
             $text .= $span->text;
         }
-        return Span::badge($text, $this->tone, $this->variants === [] ? null : implode(' ', $this->variants));
+        return Span::badge($text, $this->tone, $this->variants() === [] ? null : implode(' ', $this->variants()));
     }
 
     public function render(): View

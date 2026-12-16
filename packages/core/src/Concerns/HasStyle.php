@@ -15,17 +15,18 @@ use Quoin\Value\{Auto, Color, Edges, Length, Percent};
  */
 trait HasStyle
 {
-    private ?Style $style = null;
-    private ?string $styleName = null;
+    // Private state in this trait is prefixed `quoin` so it can't clash with a decorator's own properties.
+    private ?Style $quoinStyle = null;
+    private ?string $quoinStyleName = null;
 
     public function style(): Style
     {
-        return $this->style ?? Style::none(); // Style is immutable, so nodes without one share an empty one
+        return $this->quoinStyle ?? Style::none(); // Style is immutable, so nodes without one share an empty one
     }
 
     public function styleName(): ?string
     {
-        return $this->styleName;
+        return $this->quoinStyleName;
     }
 
     /** The setter's name for a message, such as "View::opacity()". */
@@ -36,7 +37,11 @@ trait HasStyle
         return ($at === false ? $class : substr($class, $at + 1)) . '::' . $method . '()';
     }
 
-    /** Whether width and height must be above zero: true for content that is drawn at a size, such as an image. */
+    /**
+     * Whether width and height must be above zero: true for content that is drawn at a size, such as an image.
+     *
+     * @internal
+     */
     protected function sizesNeedArea(): bool
     {
         return false;
@@ -45,7 +50,7 @@ trait HasStyle
     protected function withStyle(Style $patch): static
     {
         $clone = clone $this;
-        $clone->style = $this->style()->merge($patch);
+        $clone->quoinStyle = $this->style()->merge($patch);
         return $clone;
     }
 
@@ -310,7 +315,7 @@ trait HasStyle
     {
         if (is_string($style)) {
             $clone = clone $this;
-            $clone->styleName = $style;
+            $clone->quoinStyleName = $style;
             return $clone;
         }
         return $this->withStyle($style);

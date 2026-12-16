@@ -103,8 +103,8 @@ final class QrCode implements Styled
             $level = ErrorCorrection::Quartile;
         }
         $clone = new self($this->encoder->encode($this->value, $level), $this->value, $level, $this->encoder, $this->quietZone);
-        $clone->style = $this->style;
-        $clone->styleName = $this->styleName;
+        $clone->quoinStyle = $this->quoinStyle;
+        $clone->quoinStyleName = $this->quoinStyleName;
         $clone->design = $this->design;
         $clone->alt = $this->alt;
 

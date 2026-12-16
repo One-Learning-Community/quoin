@@ -520,6 +520,20 @@ final class Stamp implements Decorator
 
 The theme has no `stamp` style, so the export throws until you add one to your theme's styles. The built-in decorators are final, immutable builders. Follow the same pattern: return clones from your setters.
 
+The traits keep their own state in private properties that start with `quoin`, so your decorator can declare a `$style` or `$variants` property of its own without a clash.
+
+#### Hooks
+
+- `part($name, $tone = null)` builds a part's style names: the built-in name, then `name.tone` when you pass a `$tone`, then `name.variant?` for each variant the user added. A name that ends in `?` is optional: the theme skips it when it does not define it, and `Theme::named()` accepts the suffix for the same reason.
+- `toneNames()` is a protected method that returns the tone names your decorator has built in. Override it so `variant()` rejects a variant word that equals a tone, as the tone's colors would then apply through the variant. The default is an empty list.
+- `withStyle(Style $patch)` is a protected method that returns a clone with the patch merged into the node's own style. Use it for a setter of your own that sets one style property.
+
+A custom decorator gets no structure role of its own in a tagged PDF. Its parts are tagged by their content: text as paragraphs, images as figures, and so on.
+
+#### Clearing text
+
+On the built-in decorators, an empty string clears text you set earlier: `title('')`, `label('')`, `cite('')`, `name('')` and `placeholder('')` all leave the part out. `heading(null)` clears a heading level. Follow the same rule in your own setters.
+
 ## A full example
 
 The `responses` example uses eight of the decorators to lay out a completed feedback form, in [Blade](https://github.com/One-Learning-Community/quoin/blob/main/examples/laravel/views/responses.blade.php) and [PHP](https://github.com/One-Learning-Community/quoin/blob/main/examples/core/documents/responses.php).

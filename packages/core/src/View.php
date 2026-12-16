@@ -37,7 +37,7 @@ final class View implements Styled, Annotated
     {
         $view = new self();
         static $column = null; // Style is immutable, so every view starts from one shared column style
-        $view->style = $column ??= new Style(direction: Direction::Column);
+        $view->quoinStyle = $column ??= new Style(direction: Direction::Column);
         $view->children = self::normalize($children);
         return $view;
     }

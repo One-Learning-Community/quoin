@@ -53,7 +53,7 @@ final class Markup extends QuoinComponent
             throw new InvalidStructure(Tag::of('markup') . ' ' . ($isHtml ? 'html' : 'text') . ' must be a string or null');
         }
 
-        return $isHtml ? Converter::html($source, $options) : Converter::text($source, $options);
+        return $isHtml ? Converter::html($source, $options) : Converter::text($source);
     }
 
     /**

@@ -23,6 +23,9 @@ and the project follows [Semantic Versioning](https://semver.org/).
 - **Breaking:** `Totals::row()` and `total()` name their second parameter `$value`, not `$amount`; write `value:` where you wrote `amount:`.
 - **Breaking:** `Spacer::size()` is now `gap()`. `size()` on a spacer sets the font size, as on every styled node.
 - `shrink()` defaults to 1, like `grow()`.
+- **Breaking:** `Markup::text()` takes only the text. Drop the `MarkupOptions` argument; it was ignored.
+- **Breaking:** A captioned `CodeBlock` splits its own style: the paint (`background()`, `color()`, `border()`, `borderColor()`, `radius()`, `padding()`, `opacity()`) draws the box under the caption, and the geometry and flow (margins, sizes, breaks, bookmark) apply to the whole block, so `breakBefore()` keeps the label with its code. `keepTogether()` reaches both, so Word will not split the box.
+- `HasStyle` and `HasVariants` keep their state in `quoin`-prefixed private properties, so a custom decorator can declare `$style` or `$variants` of its own. `Field::placeholder('')` clears the placeholder. `sizesNeedArea()` is `@internal`.
 - The `Toc` setters return `self`, like the other decorators.
 - A Callout tone is checked by the same rule as a Badge tone.
 - `Theme` throws `InvalidValue` for a font size that is relative (`em`, `lh`) or not above 0, as `ThemeOverride` does.
