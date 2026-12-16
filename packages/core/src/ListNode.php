@@ -48,17 +48,23 @@ final class ListNode implements Styled
         return $clone;
     }
 
+    /** @internal */
     public function isOrdered(): bool
     {
         return $this->ordered;
     }
 
+    /** @internal */
     public function startNumber(): int
     {
         return $this->start;
     }
 
-    /** Null means the marker follows the nesting depth. */
+    /**
+     * Null means the marker follows the nesting depth.
+     *
+     * @internal
+     */
     public function markerStyle(): ?ListMarker
     {
         return $this->marker;
@@ -66,6 +72,8 @@ final class ListNode implements Styled
 
     /**
      * @return list<ListItem>
+     *
+     * @internal
      */
     public function items(): array
     {
@@ -77,6 +85,8 @@ final class ListNode implements Styled
      * override; counting stops at PHP_INT_MAX rather than overflowing.
      *
      * @return list<int>
+     *
+     * @internal
      */
     public function numbers(): array
     {

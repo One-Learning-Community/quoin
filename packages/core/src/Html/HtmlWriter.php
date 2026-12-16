@@ -971,7 +971,7 @@ final class HtmlWriter implements TreeVisitor
         $this->checkDecoration($s, $parent, $at->path());
         $tag = $n->header() ? 'th' : 'td';
         $p = $this->rowPlacements[$at->parent()][$at->index()] ?? null;
-        $colspan = $p->colspan ?? $n->span();
+        $colspan = $p->colspan ?? $n->colsSpanned();
         $rowspan = $p->rowspan ?? $n->rowsSpanned();
         $span = ($colspan > 1 ? ' colspan="' . $colspan . '"' : '') . ($rowspan > 1 ? ' rowspan="' . $rowspan . '"' : '');
         $td = [...Css::tableBox($s), ...$this->textCss($s, $parent, $at->path())];

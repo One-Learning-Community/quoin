@@ -35,6 +35,7 @@ final class Equation implements Styled
         return $e;
     }
 
+    /** @internal */
     public function math(): MathNode
     {
         return $this->math;

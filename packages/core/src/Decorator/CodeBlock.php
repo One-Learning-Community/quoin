@@ -107,7 +107,11 @@ final class CodeBlock implements Decorator, ThemedComponent
         return $this->viewFor(null);
     }
 
-    /** The block's own theme wins, then the page's code theme, then the highlighting config's. */
+    /**
+     * The block's own theme wins, then the page's code theme, then the highlighting config's.
+     *
+     * @internal
+     */
     public function renderFor(Theme $theme): View
     {
         return $this->viewFor($theme->codeTheme);

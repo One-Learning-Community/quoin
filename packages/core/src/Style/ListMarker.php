@@ -22,6 +22,8 @@ enum ListMarker: string
     /**
      * The marker text for item number $n. Alphabetic markers fall back to
      * decimal below 1, roman ones outside 1–3999 (the CSS counter-style range).
+     *
+     * @internal
      */
     public function label(int $n): string
     {
@@ -38,7 +40,11 @@ enum ListMarker: string
         };
     }
 
-    /** Depth is 1-based and cycles every three levels. */
+    /**
+     * Depth is 1-based and cycles every three levels.
+     *
+     * @internal
+     */
     public static function forDepth(bool $ordered, int $depth): self
     {
         $level = (max(1, $depth) - 1) % 3;
@@ -47,7 +53,11 @@ enum ListMarker: string
             : [self::Disc, self::Circle, self::Square][$level];
     }
 
-    /** Maps the HTML ol type attribute; anything else is null. */
+    /**
+     * Maps the HTML ol type attribute; anything else is null.
+     *
+     * @internal
+     */
     public static function fromHtmlType(string $type): ?self
     {
         return match ($type) {
@@ -60,6 +70,7 @@ enum ListMarker: string
         };
     }
 
+    /** @internal */
     public function isOrdered(): bool
     {
         return match ($this) {

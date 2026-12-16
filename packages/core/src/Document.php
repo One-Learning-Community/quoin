@@ -84,6 +84,7 @@ final class Document
         return $clone;
     }
 
+    /** @internal */
     public function themeOverride(): ?ThemeOverride
     {
         return $this->themeOverride;
@@ -91,6 +92,8 @@ final class Document
 
     /**
      * @return list<Page>
+     *
+     * @internal
      */
     public function pages(): array
     {

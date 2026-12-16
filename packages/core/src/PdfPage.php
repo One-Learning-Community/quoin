@@ -39,7 +39,11 @@ final class PdfPage implements Styled
         return new self('bytes', $bytes, $page, $password);
     }
 
-    /** @return array{kind: 'file'|'bytes', value: string} */
+    /**
+     * @return array{kind: 'file'|'bytes', value: string}
+     *
+     * @internal
+     */
     public function source(): array
     {
         /** @var 'file'|'bytes' $kind */
@@ -48,7 +52,11 @@ final class PdfPage implements Styled
         return ['kind' => $kind, 'value' => $this->value];
     }
 
-    /** The page to draw, counting from 1. */
+    /**
+     * The page to draw, counting from 1.
+     *
+     * @internal
+     */
     public function pageNumber(): int
     {
         return $this->page;

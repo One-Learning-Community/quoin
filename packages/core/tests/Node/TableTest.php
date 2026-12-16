@@ -17,7 +17,6 @@ final class TableTest extends TestCase
         $cell = TableCell::make('a');
         self::assertSame(1, $cell->colsSpanned());
         self::assertSame(3, $cell->colspan(3)->colsSpanned());
-        self::assertSame($cell->colspan(2)->span(), $cell->colspan(2)->colsSpanned());
     }
 
     public function test_rowspan_is_at_least_one(): void
@@ -57,7 +56,7 @@ final class TableTest extends TestCase
 
     public function test_colspan_validation(): void
     {
-        self::assertSame(2, TableCell::make('x')->colspan(2)->span());
+        self::assertSame(2, TableCell::make('x')->colspan(2)->colsSpanned());
         $this->expectException(\InvalidArgumentException::class);
         TableCell::make('x')->colspan(0);
     }

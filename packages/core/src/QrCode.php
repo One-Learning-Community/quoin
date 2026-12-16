@@ -225,7 +225,11 @@ final class QrCode implements Styled
         return $this->alt === '';
     }
 
-    /** The code's styling, or null for a plain code drawn as squares. */
+    /**
+     * The code's styling, or null for a plain code drawn as squares.
+     *
+     * @internal
+     */
     public function design(): ?QrDesign
     {
         return $this->design;
@@ -242,28 +246,39 @@ final class QrCode implements Styled
         return $clone;
     }
 
-    /** @return non-empty-list<non-empty-list<bool>> */
+    /**
+     * @return non-empty-list<non-empty-list<bool>>
+     *
+     * @internal
+     */
     public function modules(): array
     {
         return $this->modules;
     }
 
+    /** @internal */
     public function value(): ?string
     {
         return $this->value;
     }
 
+    /** @internal */
     public function level(): ErrorCorrection
     {
         return $this->level;
     }
 
+    /** @internal */
     public function quietZoneModules(): int
     {
         return $this->quietZone;
     }
 
-    /** Modules across, quiet zone included. */
+    /**
+     * Modules across, quiet zone included.
+     *
+     * @internal
+     */
     public function span(): int
     {
         return count($this->modules) + 2 * $this->quietZone;

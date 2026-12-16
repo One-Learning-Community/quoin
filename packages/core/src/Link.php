@@ -28,6 +28,7 @@ final class Link implements Styled
         return new self(PaintLink::checked($uri, 'Link::to()'), View::normalize($children));
     }
 
+    /** @internal */
     public function uri(): string
     {
         return $this->uri;
@@ -35,6 +36,8 @@ final class Link implements Styled
 
     /**
      * @return list<Node|Component>
+     *
+     * @internal
      */
     public function children(): array
     {

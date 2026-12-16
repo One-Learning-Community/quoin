@@ -95,7 +95,11 @@ final readonly class Color implements \Stringable
     public function isOpaque(): bool { return $this->alpha >= 1.0; }
     public function isTransparent(): bool { return $this->alpha <= 0.0; }
 
-    /** @return array{float,float,float} */
+    /**
+     * @return array{float,float,float}
+     *
+     * @internal
+     */
     public function toUnitRgb(): array
     {
         return [$this->r / 255, $this->g / 255, $this->b / 255];

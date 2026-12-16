@@ -50,7 +50,11 @@ final class Totals implements Decorator
         return $this->add(KeyValuePair::of($label, $value, total: true));
     }
 
-    /** @return list<KeyValuePair> */
+    /**
+     * @return list<KeyValuePair>
+     *
+     * @internal
+     */
     public function pairs(): array
     {
         return $this->pairs;

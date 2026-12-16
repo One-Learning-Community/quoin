@@ -122,9 +122,9 @@ final class CdnImageUrl implements ImageUrlResolver
 {
     public function __invoke(Image $image): ?string
     {
-        ['kind' => $kind, 'value' => $value] = $image->source();
+        $path = $image->path();
 
-        return $kind === 'file' ? asset('img/' . basename($value)) : null; // null = embed
+        return $path !== null ? asset('img/' . basename($path)) : null; // null = embed
     }
 }
 

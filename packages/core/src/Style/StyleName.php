@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace Quoin\Style;
 
-/** Helpers for style names, which may be layers separated by spaces (`pre mine`). */
+/**
+ * Helpers for style names, which may be layers separated by spaces (`pre mine`).
+ *
+ * @internal Engine detail, not public API. It may change in any release.
+ */
 final class StyleName
 {
     /** Whether the first layer of the (possibly layered) style name is exactly $word. */

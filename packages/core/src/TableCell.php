@@ -50,12 +50,6 @@ final class TableCell implements Styled
     }
 
     /** How many columns the cell spans (set with colspan()). */
-    public function span(): int
-    {
-        return $this->span;
-    }
-
-    /** How many columns the cell spans: the same as span(), named to pair with rowsSpanned(). */
     public function colsSpanned(): int
     {
         return $this->span;
@@ -79,12 +73,15 @@ final class TableCell implements Styled
 
     /**
      * @return list<Node|Component>
+     *
+     * @internal
      */
     public function children(): array
     {
         return $this->children;
     }
 
+    /** @internal */
     public function header(): bool
     {
         return $this->header;

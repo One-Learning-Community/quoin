@@ -11,11 +11,24 @@ final readonly class Length implements \Stringable
     private const string NUMBER = '-?(?:\d+(?:\.\d+)?|\.\d+)';
 
     /**
-     * @param float $points absolute size; NAN for an em/lh length until ComputedStyle resolves it
+     * @param float $points the size in points; NAN for a relative (em or lh) length, so test isRelative() first
      * @param 'em'|'lh'|null $relative
      */
-    private function __construct(public float $points, public ?string $relative = null, public float $factor = 0.0)
-    {
+    private function __construct(
+        public float $points,
+        /**
+         * The unit of a relative length, null for an absolute one. Read isRelative() instead.
+         *
+         * @internal
+         */
+        public ?string $relative = null,
+        /**
+         * The multiple of a relative length. Read (string) $length instead.
+         *
+         * @internal
+         */
+        public float $factor = 0.0,
+    ) {
     }
 
     /** A length in multiples of the element's font size, resolved when styles are computed. */
@@ -44,7 +57,11 @@ final readonly class Length implements \Stringable
         return $this->relative !== null;
     }
 
-    /** This length, if it is absolute; em and lh are rejected outside style properties. */
+    /**
+     * This length, if it is absolute; em and lh are rejected outside style properties.
+     *
+     * @internal
+     */
     public function absolute(string $kind = 'length'): self
     {
         if ($this->relative !== null) {
@@ -53,7 +70,11 @@ final readonly class Length implements \Stringable
         return $this;
     }
 
-    /** This length in points, given the element's font size and line height (both in points). */
+    /**
+     * This length in points, given the element's font size and line height (both in points).
+     *
+     * @internal
+     */
     public function resolve(float $em, float $lh): self
     {
         return match ($this->relative) {

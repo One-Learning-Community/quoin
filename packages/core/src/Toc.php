@@ -60,21 +60,25 @@ final class Toc implements Styled, Annotated
         return $c;
     }
 
+    /** @internal */
     public function fromLevel(): int
     {
         return $this->from;
     }
 
+    /** @internal */
     public function toLevel(): int
     {
         return $this->to;
     }
 
+    /** @internal */
     public function titleText(): ?string
     {
         return $this->title;
     }
 
+    /** @internal */
     public function hasLeaders(): bool
     {
         return $this->leaders;

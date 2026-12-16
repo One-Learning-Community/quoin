@@ -35,6 +35,7 @@ final readonly class Percent implements \Stringable
         throw InvalidValue::for('percentage', $input);
     }
 
+    /** @internal */
     public function resolve(float $basisPoints): float
     {
         return $basisPoints * $this->value / 100;

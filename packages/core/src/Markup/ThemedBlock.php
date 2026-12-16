@@ -12,6 +12,8 @@ use Quoin\View;
 /**
  * A code block from markup, rendered when it is laid out so the page's code theme reaches it.
  * Styles the converter applies to it (as it would to the rendered View) are kept and applied then.
+ *
+ * @internal Engine detail, not public API. It may change in any release.
  */
 final class ThemedBlock implements ThemedComponent
 {
@@ -38,6 +40,7 @@ final class ThemedBlock implements ThemedComponent
         return $this->views[''] ??= $this->dressed($this->block->render());
     }
 
+    /** @internal */
     public function renderFor(Theme $theme): View
     {
         return $this->views[$theme->codeTheme ?? ''] ??= $this->dressed($this->block->renderFor($theme));

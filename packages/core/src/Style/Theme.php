@@ -82,7 +82,11 @@ final class Theme
         return Style::make(margin: Edges::of(Length::zero(), Length::zero(), $this->paragraph()->margin->bottom ?? Length::zero(), Length::zero()));
     }
 
-    /** The style a span takes: its base (if any), its named style (if any), then its own overrides. */
+    /**
+     * The style a span takes: its base (if any), its named style (if any), then its own overrides.
+     *
+     * @internal
+     */
     public function spanStyle(\Quoin\Span $span): Style
     {
         if ($span->styleName === null) {
@@ -100,7 +104,11 @@ final class Theme
         return $this->withStyles($styles);
     }
 
-    /** Rejects style names that could never be resolved. */
+    /**
+     * Rejects style names that could never be resolved.
+     *
+     * @internal
+     */
     public static function assertStyleName(string $name): void
     {
         if (preg_match('/\s/', $name) === 1) {

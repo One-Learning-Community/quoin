@@ -20,6 +20,7 @@ final class PageNumber implements Styled
         return new self(Utf8::require($format, 'page number format'));
     }
 
+    /** @internal */
     public function format(): string
     {
         return $this->format;

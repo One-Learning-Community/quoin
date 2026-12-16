@@ -28,6 +28,8 @@ final class TableRow implements Styled
 
     /**
      * @return list<TableCell>
+     *
+     * @internal
      */
     public function cells(): array
     {

@@ -60,6 +60,8 @@ final class View implements Styled, Annotated
 
     /**
      * @return list<Node|Component>
+     *
+     * @internal
      */
     public function children(): array
     {
@@ -130,6 +132,7 @@ final class View implements Styled, Annotated
         return $this->structRole;
     }
 
+    /** @internal */
     public function htmlElement(): string
     {
         return $this->htmlTag;

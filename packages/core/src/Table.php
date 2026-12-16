@@ -55,6 +55,7 @@ final class Table implements Styled
         return $clone;
     }
 
+    /** @internal */
     public function trackList(): ?TrackList
     {
         return $this->trackList;
@@ -139,6 +140,7 @@ final class Table implements Styled
         return $clone;
     }
 
+    /** @internal */
     public function repeatsHeader(): bool
     {
         return $this->repeatHeader;
@@ -152,6 +154,7 @@ final class Table implements Styled
         return $clone;
     }
 
+    /** @internal */
     public function fillsWidth(): bool
     {
         return $this->fillWidth;
@@ -178,6 +181,8 @@ final class Table implements Styled
 
     /**
      * @return list<TableRow>
+     *
+     * @internal
      */
     public function headerRows(): array
     {
@@ -186,6 +191,8 @@ final class Table implements Styled
 
     /**
      * @return list<TableRow>
+     *
+     * @internal
      */
     public function bodyRows(): array
     {

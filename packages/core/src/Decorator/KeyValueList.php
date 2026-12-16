@@ -70,7 +70,11 @@ final class KeyValueList implements Decorator
         return $clone;
     }
 
-    /** @return list<KeyValuePair> */
+    /**
+     * @return list<KeyValuePair>
+     *
+     * @internal
+     */
     public function pairs(): array
     {
         return $this->pairs;

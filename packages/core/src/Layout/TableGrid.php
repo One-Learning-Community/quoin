@@ -77,10 +77,10 @@ final readonly class TableGrid
                     while (isset($covered[$r][$col])) {
                         $col++;
                     }
-                    $colspan = $cell->span();
+                    $colspan = $cell->colsSpanned();
                     if ($col + $colspan > $limit) {
                         $colspan = max(1, $limit - $col);
-                        if ($colspan < $cell->span()) {
+                        if ($colspan < $cell->colsSpanned()) {
                             $clampedWide[$at] = $at;
                         }
                     }

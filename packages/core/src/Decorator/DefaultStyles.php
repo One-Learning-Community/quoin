@@ -12,6 +12,8 @@ use function Quoin\pt;
 /**
  * Built-in styles for the decorator components. A Theme consults its own
  * styles first, then this map.
+ *
+ * @internal Engine detail, not public API. It may change in any release.
  */
 final class DefaultStyles
 {

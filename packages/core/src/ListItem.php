@@ -18,6 +18,10 @@ final class ListItem implements Styled, ListEntry
     private array $children = [];
     private ?int $value = null;
 
+    private function __construct()
+    {
+    }
+
     public static function make(Node|Component|string ...$children): self
     {
         $item = new self();
@@ -27,6 +31,8 @@ final class ListItem implements Styled, ListEntry
 
     /**
      * @return list<Node|Component>
+     *
+     * @internal
      */
     public function children(): array
     {
@@ -40,6 +46,7 @@ final class ListItem implements Styled, ListEntry
         return $clone;
     }
 
+    /** @internal */
     public function valueOverride(): ?int
     {
         return $this->value;

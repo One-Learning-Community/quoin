@@ -44,6 +44,7 @@ final class ChoiceList implements Decorator
         return new self(false);
     }
 
+    /** @internal */
     public function isRadio(): bool
     {
         return $this->radio;
@@ -86,7 +87,11 @@ final class ChoiceList implements Decorator
         return $clone;
     }
 
-    /** @return list<ChoiceOption> */
+    /**
+     * @return list<ChoiceOption>
+     *
+     * @internal
+     */
     public function options(): array
     {
         return $this->options;

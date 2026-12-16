@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace Quoin;
 
-/** Which header or footer a page uses: the default, the first page of a run, or even-numbered pages. */
+/**
+ * Which header or footer a page uses: the default, the first page of a run, or even-numbered pages.
+ *
+ * @internal Engine detail, not public API. It may change in any release.
+ */
 enum PageVariant: string
 {
     case Default = 'default';

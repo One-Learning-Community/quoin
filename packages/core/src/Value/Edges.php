@@ -60,7 +60,11 @@ final readonly class Edges
         return self::of(...$lengths);
     }
 
-    /** These edges, if every side is absolute; em and lh are rejected outside style properties. */
+    /**
+     * These edges, if every side is absolute; em and lh are rejected outside style properties.
+     *
+     * @internal
+     */
     public function absolute(string $kind = 'edges'): self
     {
         foreach ([$this->top, $this->right, $this->bottom, $this->left] as $side) {
@@ -74,7 +78,11 @@ final readonly class Edges
         return $this->top->isRelative() || $this->right->isRelative() || $this->bottom->isRelative() || $this->left->isRelative();
     }
 
-    /** These edges in points, given the element's font size and line height. */
+    /**
+     * These edges in points, given the element's font size and line height.
+     *
+     * @internal
+     */
     public function resolve(float $em, float $lh): self
     {
         if (!$this->isRelative()) {
@@ -83,11 +91,13 @@ final readonly class Edges
         return new self($this->top->resolve($em, $lh), $this->right->resolve($em, $lh), $this->bottom->resolve($em, $lh), $this->left->resolve($em, $lh));
     }
 
+    /** @internal */
     public function horizontal(): float
     {
         return $this->left->points + $this->right->points;
     }
 
+    /** @internal */
     public function vertical(): float
     {
         return $this->top->points + $this->bottom->points;

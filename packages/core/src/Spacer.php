@@ -38,6 +38,7 @@ final class Spacer implements Styled
         return (new self())->grow($grow);
     }
 
+    /** @internal */
     public function fixedSize(): ?Length
     {
         return $this->fixed;

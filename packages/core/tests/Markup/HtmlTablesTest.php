@@ -107,7 +107,7 @@ final class HtmlTablesTest extends TestCase
     {
         $table = self::table('<table><tr><td colspan="2">a</td><td colspan="0">b</td><td colspan="-1">c</td><td rowspan="0">d</td></tr><tr><td>e</td></tr><tr><td>f</td></tr></table>');
         $cells = $table->bodyRows()[0]->cells();
-        self::assertSame([2, 1, 1, 1], array_map(fn (TableCell $c) => $c->span(), $cells));
+        self::assertSame([2, 1, 1, 1], array_map(fn (TableCell $c) => $c->colsSpanned(), $cells));
         self::assertSame(3, $cells[3]->rowsSpanned());
 
         $notes = Markup::html('<table><tr><td>a</td></tr><tr><td rowspan="5">b</td></tr></table>')->notes();
@@ -131,7 +131,7 @@ final class HtmlTablesTest extends TestCase
         $table = $v->children()[0];
         self::assertInstanceOf(Table::class, $table);
         $cell = $table->bodyRows()[0]->cells()[0];
-        self::assertSame(1000, $cell->span());
+        self::assertSame(1000, $cell->colsSpanned());
         self::assertSame(2, $cell->rowsSpanned());
         self::assertNotSame([], $v->notes());
 

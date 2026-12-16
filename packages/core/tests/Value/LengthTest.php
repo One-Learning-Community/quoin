@@ -144,4 +144,10 @@ final class LengthTest extends TestCase
         self::assertSame('-3.5pt', (string) pt(-3.5));
         self::assertTrue(Length::parse((string) mm(20))->equals(mm(20), 1e-3));
     }
+
+    public function test_is_relative(): void
+    {
+        self::assertTrue(Length::em(2)->isRelative());
+        self::assertFalse(pt(3)->isRelative());
+    }
 }

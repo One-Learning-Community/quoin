@@ -42,6 +42,7 @@ final class Badge implements Decorator
         return $clone;
     }
 
+    /** @internal */
     public function toneName(): string
     {
         return $this->tone;

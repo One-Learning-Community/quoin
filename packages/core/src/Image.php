@@ -65,13 +65,28 @@ final class Image implements Styled
         return $this->alt === '';
     }
 
+    /** @internal */
     public function fitMode(): ImageFit
     {
         return $this->fit;
     }
 
+    /** The file path given to file(), or null for a picture built from bytes. */
+    public function path(): ?string
+    {
+        return $this->kind === 'file' ? $this->value : null;
+    }
+
+    /** The bytes given to bytes(), or null for a picture read from a file. */
+    public function data(): ?string
+    {
+        return $this->kind === 'bytes' ? $this->value : null;
+    }
+
     /**
      * @return array{kind: 'file'|'bytes', value: string}
+     *
+     * @internal
      */
     public function source(): array
     {

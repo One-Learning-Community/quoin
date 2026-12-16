@@ -50,27 +50,35 @@ final class Place implements Node
         return $clone;
     }
 
+    /** @internal */
     public function x(): Length|Percent
     {
         return $this->x;
     }
 
+    /** @internal */
     public function y(): Length|Percent
     {
         return $this->y;
     }
 
+    /** @internal */
     public function anchorPoint(): Anchor
     {
         return $this->anchor;
     }
 
+    /** @internal */
     public function boxWidth(): Length|Percent|null
     {
         return $this->width;
     }
 
-    /** @return list<Node|Component> */
+    /**
+     * @return list<Node|Component>
+     *
+     * @internal
+     */
     public function children(): array
     {
         return $this->children;

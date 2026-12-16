@@ -66,7 +66,11 @@ final class Field implements Decorator
         return $clone;
     }
 
-    /** True when there is nothing to show: no children, or only whitespace-only text. */
+    /**
+     * True when there is nothing to show: no children, or only whitespace-only text.
+     *
+     * @internal
+     */
     public function isEmpty(): bool
     {
         return self::allEmpty($this->children);

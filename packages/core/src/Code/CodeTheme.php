@@ -11,6 +11,7 @@ final class CodeTheme
 {
     public const string DEFAULT = 'quoin-light';
 
+    /** @internal */
     public static function defaultPath(): string
     {
         return dirname(__DIR__, 2) . '/resources/code/quoin-light.json';
@@ -19,6 +20,8 @@ final class CodeTheme
     /**
      * @return array{background: Color, foreground: Color}
      * @throws \Quoin\Exception\InvalidArgument when the file is unreadable or lacks the editor colors
+     *
+     * @internal
      */
     public static function editorColors(string $path): array
     {

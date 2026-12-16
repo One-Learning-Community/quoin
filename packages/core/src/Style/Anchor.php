@@ -38,7 +38,11 @@ enum Anchor: string
         ];
     }
 
-    /** How far across the box the anchor is: 0 at the left, 0.5 in the middle, 1 at the right. */
+    /**
+     * How far across the box the anchor is: 0 at the left, 0.5 in the middle, 1 at the right.
+     *
+     * @internal
+     */
     public function across(): float
     {
         return match ($this) {
@@ -48,7 +52,11 @@ enum Anchor: string
         };
     }
 
-    /** How far down the box the anchor is: 0 at the top, 0.5 in the middle, 1 at the bottom. */
+    /**
+     * How far down the box the anchor is: 0 at the top, 0.5 in the middle, 1 at the bottom.
+     *
+     * @internal
+     */
     public function down(): float
     {
         return match ($this) {

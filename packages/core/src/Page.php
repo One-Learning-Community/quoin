@@ -7,12 +7,12 @@ namespace Quoin;
 use Quoin\Backend\{DefaultBackend, PdfPageLoader};
 use Quoin\Exception\InvalidArgument;
 use Quoin\Exception\InvalidValue;
-use Quoin\Style\{Style, ThemeOverride};
+use Quoin\Style\ThemeOverride;
 use Quoin\Value\{Edges, Length};
 
 use function Quoin\{mm, pt};
 
-final class Page implements Node
+final class Page
 {
     /** Portrait width and height in points. */
     private const SIZES = [
@@ -164,6 +164,7 @@ final class Page implements Node
         return $clone;
     }
 
+    /** @internal */
     public function themeOverride(): ?ThemeOverride
     {
         return $this->themeOverride;
@@ -299,28 +300,39 @@ final class Page implements Node
         return $clone;
     }
 
+    /** @internal */
     public function width(): float
     {
         return $this->landscape ? $this->h : $this->w;
     }
 
+    /** @internal */
     public function height(): float
     {
         return $this->landscape ? $this->w : $this->h;
     }
 
+    /** @internal */
     public function margins(): Edges
     {
         return $this->margins;
     }
 
-    /** Whether the left and right margins swap on even pages. */
+    /**
+     * Whether the left and right margins swap on even pages.
+     *
+     * @internal
+     */
     public function mirrorsMargins(): bool
     {
         return $this->mirrorMargins;
     }
 
-    /** The margins of the given page number: margins(), with left and right swapped on even pages when mirrored. */
+    /**
+     * The margins of the given page number: margins(), with left and right swapped on even pages when mirrored.
+     *
+     * @internal
+     */
     public function marginsOn(int $pageNumber): Edges
     {
         if (!$this->mirrorMargins || $pageNumber % 2 !== 0) {
@@ -334,6 +346,8 @@ final class Page implements Node
      * export, not in margin(), because the size and orientation can change afterwards.
      *
      * @param string $name the page's path in messages: "page", or "page[1]" among several
+     *
+     * @internal
      */
     public function checkMargins(string $name): void
     {
@@ -349,59 +363,93 @@ final class Page implements Node
         }
     }
 
+    /** @internal */
     public function headerGapLength(): Length
     {
         return $this->headerGap;
     }
 
+    /** @internal */
     public function footerGapLength(): Length
     {
         return $this->footerGap;
     }
 
-    /** @return list<Node|Component> */
+    /**
+     * @return list<Node|Component>
+     *
+     * @internal
+     */
     public function headerNodes(): array
     {
         return $this->header;
     }
 
-    /** @return list<Node|Component> */
+    /**
+     * @return list<Node|Component>
+     *
+     * @internal
+     */
     public function footerNodes(): array
     {
         return $this->footer;
     }
 
-    /** @return list<Node|Component>|null null when no first-page header is set */
+    /**
+     * @return list<Node|Component>|null null when no first-page header is set
+     *
+     * @internal
+     */
     public function firstHeaderNodes(): ?array
     {
         return $this->firstHeader;
     }
 
-    /** @return list<Node|Component>|null null when no first-page footer is set */
+    /**
+     * @return list<Node|Component>|null null when no first-page footer is set
+     *
+     * @internal
+     */
     public function firstFooterNodes(): ?array
     {
         return $this->firstFooter;
     }
 
-    /** @return list<Node|Component>|null null when no even-page header is set */
+    /**
+     * @return list<Node|Component>|null null when no even-page header is set
+     *
+     * @internal
+     */
     public function evenHeaderNodes(): ?array
     {
         return $this->evenHeader;
     }
 
-    /** @return list<Node|Component>|null null when no even-page footer is set */
+    /**
+     * @return list<Node|Component>|null null when no even-page footer is set
+     *
+     * @internal
+     */
     public function evenFooterNodes(): ?array
     {
         return $this->evenFooter;
     }
 
-    /** Which header a page uses: the first-page one on the first page of a run, else the even one on even pages, else the default. */
+    /**
+     * Which header a page uses: the first-page one on the first page of a run, else the even one on even pages, else the default.
+     *
+     * @internal
+     */
     public function headerVariantOn(bool $firstOfRun, int $pageNumber): PageVariant
     {
         return self::variantOn($this->firstHeader, $this->evenHeader, $firstOfRun, $pageNumber);
     }
 
-    /** Which footer a page uses: the first-page one on the first page of a run, else the even one on even pages, else the default. */
+    /**
+     * Which footer a page uses: the first-page one on the first page of a run, else the even one on even pages, else the default.
+     *
+     * @internal
+     */
     public function footerVariantOn(bool $firstOfRun, int $pageNumber): PageVariant
     {
         return self::variantOn($this->firstFooter, $this->evenFooter, $firstOfRun, $pageNumber);
@@ -422,7 +470,11 @@ final class Page implements Node
         return PageVariant::Default;
     }
 
-    /** @return list<Node|Component> the header of a variant; empty when that variant is set empty */
+    /**
+     * @return list<Node|Component> the header of a variant; empty when that variant is set empty
+     *
+     * @internal
+     */
     public function headerNodesOf(PageVariant $variant): array
     {
         return match ($variant) {
@@ -432,7 +484,11 @@ final class Page implements Node
         };
     }
 
-    /** @return list<Node|Component> the footer of a variant; empty when that variant is set empty */
+    /**
+     * @return list<Node|Component> the footer of a variant; empty when that variant is set empty
+     *
+     * @internal
+     */
     public function footerNodesOf(PageVariant $variant): array
     {
         return match ($variant) {
@@ -442,37 +498,43 @@ final class Page implements Node
         };
     }
 
-    /** @return list<Node|Component> */
+    /**
+     * @return list<Node|Component>
+     *
+     * @internal
+     */
     public function backgroundNodes(): array
     {
         return $this->background;
     }
 
-    /** The page of another PDF drawn behind this one, from template(). */
+    /**
+     * The page of another PDF drawn behind this one, from template().
+     *
+     * @internal
+     */
     public function templatePage(): ?PdfPage
     {
         return $this->template;
     }
 
-    /** @return list<Place> */
+    /**
+     * @return list<Place>
+     *
+     * @internal
+     */
     public function overlayPlaces(): array
     {
         return $this->overlay;
     }
 
-    /** @return list<Node|Component> */
+    /**
+     * @return list<Node|Component>
+     *
+     * @internal
+     */
     public function bodyNodes(): array
     {
         return $this->body;
-    }
-
-    public function debugName(): string
-    {
-        return 'page';
-    }
-
-    public function style(): Style
-    {
-        return new Style();
     }
 }
