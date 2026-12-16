@@ -104,7 +104,7 @@ $document->export(new DocxExporter(), new DocxOptions(tocPageNumbers: false))->s
 ```
 :::
 
-`DocxOptions` takes the same `theme`, `fonts`, `onWarning` and `strict` as `ExportOptions`. Its `rsvgConvert` draws SVG with `rsvg-convert` ([below](#svg-in-word)).
+`DocxOptions` takes the same `theme`, `fonts`, `onWarning` and `strict` as `ExportOptions`. Its `rsvgConvert` draws SVG with `rsvg-convert` ([below](#svg-in-word)). Read the two Word-only settings back with `tocPageNumbers()` and `rsvgConvert()`.
 
 ### Fonts in Word
 

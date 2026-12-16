@@ -22,6 +22,9 @@ and the project follows [Semantic Versioning](https://semver.org/).
 - **Breaking:** `CodeHighlighting`'s first argument is `?Highlighter $highlighter`, with `null` for the default highlighter. `new CodeHighlighting(false)` is now `CodeHighlighting::none()`.
 - **Breaking:** `Totals::row()` and `total()` name their second parameter `$value`, not `$amount`; write `value:` where you wrote `amount:`.
 - **Breaking:** `Spacer::size()` is now `gap()`. `size()` on a spacer sets the font size, as on every styled node.
+- **Breaking:** `DocxOptions::$tocPageNumbers` and `$rsvgConvert` are private; call `tocPageNumbers()` and `rsvgConvert()`. The constructor is unchanged.
+- **Breaking:** `new PdfOptions(...)`, `withPdfA()` and `withEncryption()` throw `InvalidArgument` for PDF/A combined with encryption, where the export used to throw. Clear one with `null` first, for example `$options->withEncryption(null)->withPdfA(PdfA::A2u)`.
+- `DocxExporter::$layoutPasses` and `$pagesLaidOut` are gone; they were test counters, now on the internal `Quoin\Docx\Map\TocLayoutProbe`. `PdfOptions::from()`, `HtmlOptions::from()`, `DocxOptions::from()` and the `Output` constructor are marked `@internal`, and `ExportOptions` is documented as not meant to be extended outside this library.
 - `shrink()` defaults to 1, like `grow()`.
 - **Breaking:** `Markup::text()` takes only the text. Drop the `MarkupOptions` argument; it was ignored.
 - **Breaking:** A captioned `CodeBlock` splits its own style: the paint (`background()`, `color()`, `border()`, `borderColor()`, `radius()`, `padding()`, `opacity()`) draws the box under the caption, and the geometry and flow (margins, sizes, breaks, bookmark) apply to the whole block, so `breakBefore()` keeps the label with its code. `keepTogether()` reaches both, so Word will not split the box.

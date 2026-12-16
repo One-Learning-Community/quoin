@@ -129,11 +129,10 @@ final class PdfATest extends TestCase
         self::assertStringStartsWith('%PDF-', $pdf);
     }
 
-    public function test_encryption_conflict_throws_early_naming_both(): void
+    public function test_encryption_conflict_message_names_both_options(): void
     {
-        $options = (new PdfOptions(pdfA: PdfA::A2u))->withEncryption(Encryption::password('x'));
         try {
-            $this->doc()->toPdf($options);
+            (new PdfOptions(pdfA: PdfA::A2u))->withEncryption(Encryption::password('x'));
             self::fail('expected an exception');
         } catch (\InvalidArgumentException $e) {
             self::assertStringContainsString('pdfA', $e->getMessage());

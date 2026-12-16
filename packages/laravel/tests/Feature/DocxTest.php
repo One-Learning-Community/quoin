@@ -67,7 +67,7 @@ final class DocxTest extends TestCase
 
     private static function layoutPasses(): int
     {
-        return \Quoin\Docx\DocxExporter::$layoutPasses;
+        return \Quoin\Docx\Map\TocLayoutProbe::$layoutPasses;
     }
 
     public function testBadTocPageNumbersConfig(): void
@@ -85,13 +85,13 @@ final class DocxTest extends TestCase
         app()->forgetInstance(QuoinManager::class);
         $options = app(QuoinManager::class)->docxOptions();
         $this->assertInstanceOf(\Quoin\Docx\DocxOptions::class, $options);
-        $this->assertSame('/usr/local/bin/rsvg-convert', $options->rsvgConvert);
+        $this->assertSame('/usr/local/bin/rsvg-convert', $options->rsvgConvert());
 
         config(['quoin.docx.rsvg_convert' => '']);
         app()->forgetInstance(QuoinManager::class);
         $options = app(QuoinManager::class)->docxOptions();
         $this->assertInstanceOf(\Quoin\Docx\DocxOptions::class, $options);
-        $this->assertNull($options->rsvgConvert);
+        $this->assertNull($options->rsvgConvert());
     }
 
     public function testBadRsvgConvertConfig(): void

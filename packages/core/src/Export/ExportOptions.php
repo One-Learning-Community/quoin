@@ -7,6 +7,9 @@ namespace Quoin\Export;
 use Quoin\Style\Theme;
 use Quoin\Text\FontSet;
 
+/**
+ * Not meant to be extended outside this library.
+ */
 readonly class ExportOptions
 {
     private ?Theme $theme;

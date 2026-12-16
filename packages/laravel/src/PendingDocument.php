@@ -83,13 +83,15 @@ final class PendingDocument
     {
         return $this->pdf ??= new PendingOutput(
             function (): \Quoin\Export\Output {
-                $options = $this->manager->pdfOptions()->withEncryption($this->encryption);
+                $options = $this->manager->pdfOptions();
 
-                if ($this->tagged !== null) {
-                    $options = $options->withTagged($this->tagged);
-                }
+                // PDF/A first: ->pdfA(null) must clear the config's level before encryption is applied.
                 if ($this->pdfA !== false) {
                     $options = $options->withPdfA($this->pdfA);
+                }
+                $options = $options->withEncryption($this->encryption);
+                if ($this->tagged !== null) {
+                    $options = $options->withTagged($this->tagged);
                 }
 
                 return $this->document->toPdf($options);

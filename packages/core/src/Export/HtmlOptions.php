@@ -89,6 +89,7 @@ final readonly class HtmlOptions extends ExportOptions
         return new self($this->theme(), $this->fonts(), $this->onWarning(), $this->strict(), $this->fullPage, $this->fontMode, $this->imageUrl, $this->fontUrl, $this->fontSources, $on);
     }
 
+    /** @internal */
     public static function from(ExportOptions $o): self
     {
         return $o instanceof self ? $o : new self($o->theme(), $o->fonts(), $o->onWarning(), $o->strict());

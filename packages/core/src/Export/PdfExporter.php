@@ -6,7 +6,7 @@ namespace Quoin\Export;
 
 use Quoin\Backend\{Backend, TaggingCapability};
 use Quoin\Document;
-use Quoin\Exception\{InvalidArgument, InvalidStructure, UnsupportedFeature};
+use Quoin\Exception\{InvalidStructure, UnsupportedFeature};
 use Quoin\Layout\{LayoutContext, LayoutEngine, Paginator};
 use Quoin\Paint\{Clip, Op, Opacity, PageDisplayList, Painter, Tagged, TextRun};
 use Quoin\Style\PageThemes;
@@ -30,9 +30,6 @@ final class PdfExporter implements Exporter
         $options = PdfOptions::from($options);
         $backend = $this->backend ?? $options->backend();
         $pdfA = $options->pdfA();
-        if ($pdfA !== null && $options->encryption() !== null) {
-            throw new InvalidArgument('PDF/A cannot be combined with encryption: set either PdfOptions pdfA or encryption, not both.');
-        }
         $wantsTags = $options->tagged() || ($pdfA?->requiresTagging() ?? false);
         $tagged = $wantsTags && self::requireTaggable($doc, $options, $backend, $pdfA?->requiresTagging() === true ? $pdfA : null);
         $fonts = $options->fonts();

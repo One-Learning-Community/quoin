@@ -8,6 +8,7 @@ use Quoin\Exception\WriteFailed;
 
 final readonly class Output
 {
+    /** @internal */
     public function __construct(
         private string $bytes,
         private string $mime,
