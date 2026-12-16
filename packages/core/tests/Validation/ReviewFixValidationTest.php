@@ -29,7 +29,7 @@ final class ReviewFixValidationTest extends TestCase
         yield 'lineHeight negative' => [static fn () => Text::make('x')->lineHeight(-2), 'Text::lineHeight()', 'more than 0'];
         yield 'size 0' => [static fn () => Text::make('x')->size(pt(0)), 'Text::size()', 'more than 0'];
         yield 'size negative' => [static fn () => Text::make('x')->size(pt(-5)), 'Text::size()', '"-5pt"'];
-        yield 'minLines negative' => [static fn () => Text::make('x')->minLines(-5), 'Text::minLines()', 'between 0'];
+        yield 'minLines negative' => [static fn () => Text::make('x')->minLines(-5), 'Text::minLines()', 'between 1'];
         yield 'quiet zone via intRange' => [static fn () => QrCode::make('a')->quietZone(101), 'QrCode::quietZone()', 'between 0 and 100'];
         yield 'opacity NAN states range' => [static fn () => Column::make()->opacity(NAN), 'View::opacity()', 'finite number between 0 and 1'];
         yield 'modules empty names method' => [static fn () => QrCode::fromModules([]), 'QrCode::fromModules()', 'empty'];
@@ -57,7 +57,7 @@ final class ReviewFixValidationTest extends TestCase
 
     public function test_good_values_are_still_accepted(): void
     {
-        $t = Text::make('x')->lineHeight(1.2)->size(pt(12))->minLines(0);
+        $t = Text::make('x')->lineHeight(1.2)->size(pt(12))->minLines(1);
         $doc = Document::make(Page::a4()->body($t));
         self::assertStringStartsWith('%PDF', $doc->toPdf(new PdfOptions(cacheDir: false))->bytes());
         self::assertStringContainsString('line-height', $doc->toHtml(new HtmlOptions())->bytes());
@@ -128,5 +128,23 @@ final class ReviewFixValidationTest extends TestCase
         self::assertCount(1, $notes);
         self::assertStringNotContainsString("\n", $notes[0]);
         self::assertStringContainsString('javascript:a\\nb', $notes[0]);
+    }
+
+    public function test_min_lines_zero_rejected_by_setter(): void
+    {
+        $this->expectException(\Quoin\Exception\InvalidValue::class);
+        Text::make('x')->minLines(0);
+    }
+
+    public function test_column_rule_takes_a_color_string(): void
+    {
+        $html = \Quoin\Document::make(Page::a4()->body(\Quoin\View::make(Text::make('a'))->columnRule(pt(1), 'red-500')))->toHtml(new HtmlOptions())->bytes();
+        self::assertStringContainsString((string) \Quoin\Value\Color::parse('red-500'), $html);
+    }
+
+    public function test_column_rule_rejects_an_unknown_color_name(): void
+    {
+        $this->expectException(\Quoin\Exception\InvalidValue::class);
+        \Quoin\View::make('a')->columnRule(pt(1), 'nope');
     }
 }

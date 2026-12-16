@@ -304,7 +304,7 @@ trait HasStyle
 
     public function minLines(int $n): static
     {
-        Check::intRange($n, 0, PHP_INT_MAX, self::setterName('minLines'));
+        Check::intRange($n, 1, PHP_INT_MAX, self::setterName('minLines'));
         return $this->withStyle(new Style(minLines: $n));
     }
 

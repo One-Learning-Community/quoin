@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Quoin\Text;
 
+use Quoin\Support\Check;
+
 final readonly class FontFace
 {
     public function __construct(
@@ -12,5 +14,6 @@ final readonly class FontFace
         public int $weight = 400,
         public FontStyle $style = FontStyle::Normal,
     ) {
+        Check::intRange($weight, 1, 1000, 'FontFace weight');
     }
 }

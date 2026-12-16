@@ -153,4 +153,33 @@ final class ThemeTest extends TestCase
         self::assertSame(Theme::DEFAULT_MONO_FAMILY, Theme::default()->monoFamily);
         self::assertSame(Theme::DEFAULT_MONO_FAMILY, ComputedStyle::root(Theme::default())->monoFamily);
     }
+
+    public function test_rejects_font_weight_5000(): void
+    {
+        $this->expectException(\Quoin\Exception\InvalidValue::class);
+        Theme::default()->with(fontWeight: 5000);
+    }
+
+    public function test_rejects_bad_line_height_and_min_lines(): void
+    {
+        $bad = [
+            'lineHeight zero' => static fn () => Theme::default()->with(lineHeight: 0.0),
+            'lineHeight NAN' => static fn () => Theme::default()->with(lineHeight: NAN),
+            'minLines' => static fn () => Theme::default()->with(minLines: 0),
+        ];
+        foreach ($bad as $name => $build) {
+            try {
+                $build();
+                self::fail("Expected InvalidValue for $name");
+            } catch (\Quoin\Exception\InvalidValue) {
+                self::addToAssertionCount(1);
+            }
+        }
+    }
+
+    public function test_constructor_rejects_a_bad_style_name(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        new Theme('X', pt(10), 400, Color::black(), 1.4, \Quoin\Value\Edges::zero(), 2, ['Bad Name' => Style::make()]);
+    }
 }

@@ -112,9 +112,50 @@ final readonly class Style
         /** Whether a heading is listed in a table of contents; null leaves it to the heading's own default. */
         public ?bool $toc = null,
     ) {
-        if ($fontWeight !== null && ($fontWeight < 1 || $fontWeight > 1000)) {
-            throw InvalidValue::for('font weight', (string) $fontWeight);
+        // The same rules the setters and fromAttributes() run, so every way to build a style agrees.
+        foreach (['width' => $width, 'height' => $height, 'minWidth' => $minWidth, 'maxWidth' => $maxWidth,
+            'minHeight' => $minHeight, 'maxHeight' => $maxHeight, 'radius' => $radius, 'gap' => $gap, 'basis' => $basis] as $name => $size) {
+            if ($size !== null) {
+                Check::size($size, self::what($name));
+            }
         }
+        if ($padding !== null) {
+            Check::edges($padding, self::what('padding'));
+        }
+        if ($borderWidth !== null) {
+            Check::edges($borderWidth, self::what('borderWidth'));
+        }
+        if ($fontSize !== null) {
+            Check::size($fontSize, self::what('fontSize'), true);
+        }
+        if ($opacity !== null) {
+            Check::range($opacity, 0.0, 1.0, self::what('opacity'));
+        }
+        if ($grow !== null) {
+            Check::nonNegative($grow, self::what('grow'));
+        }
+        if ($shrink !== null) {
+            Check::nonNegative($shrink, self::what('shrink'));
+        }
+        if ($lineHeight !== null) {
+            Check::positive($lineHeight, self::what('lineHeight'));
+        }
+        if ($fontWeight !== null) {
+            if ($fontWeight < 1 || $fontWeight > 1000) {
+                throw InvalidValue::for('font weight', (string) $fontWeight);
+            }
+        }
+        if ($minLines !== null) {
+            Check::intRange($minLines, 1, PHP_INT_MAX, self::what('minLines'));
+        }
+        if ($bookmarkLevel !== null) {
+            Check::intRange($bookmarkLevel, 1, PHP_INT_MAX, self::what('bookmarkLevel'));
+        }
+    }
+
+    private static function what(string $property): string
+    {
+        return 'Style::$' . $property;
     }
 
     /**

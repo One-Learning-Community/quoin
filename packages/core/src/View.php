@@ -250,10 +250,10 @@ final class View implements Styled, Annotated
     }
 
     /** A line between the columns; 0.5pt black unless given. */
-    public function columnRule(?Length $width = null, ?Color $color = null): self
+    public function columnRule(?Length $width = null, Color|string|null $color = null): self
     {
         $spec = $this->columns ?? ColumnSpec::equal(2);
-        $rule = new ColumnRule($width?->absolute('column rule width')->points ?? 0.5, $color ?? Color::black());
+        $rule = new ColumnRule($width?->absolute('column rule width')->points ?? 0.5, $color === null ? Color::black() : self::toColor($color));
         return $this->withColumnSpec(new ColumnSpec($spec->count, $spec->shares, $spec->gaps, $rule, $spec->fromMarkup));
     }
 

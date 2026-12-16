@@ -131,9 +131,6 @@ final readonly class ComputedStyle
         if ($fontSize !== null && !($fontSize->points > 0.0)) {
             throw InvalidValue::for('font size', (string) $style->fontSize);
         }
-        if ($style->lineHeight !== null && $style->lineHeight <= 0.0) {
-            throw InvalidValue::for('line height', InvalidValue::number($style->lineHeight));
-        }
         $em = $fontSize->points ?? $this->fontSize;
         $lh = ($style->lineHeight ?? $this->lineHeight) * $em;
 

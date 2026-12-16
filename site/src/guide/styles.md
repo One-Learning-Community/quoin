@@ -19,6 +19,10 @@ $row->align('center');
 
 This covers `direction`, `justify` and `align` on views, rows and columns, `alignSelf`, `textAlign` and the style argument of `border`, plus `textAlign` on a table cell, `fit` on an image, `marker` on a list, `anchor` on a `Place` and the `level` argument of `QrCode::make()`, with `errorCorrection`, `shape`, `eyes` and the type of `gradient` on a QR code. Where the value is a letter, as for a QR level, the case name works too: `'H'` and `'high'` are the same. An unknown string throws an `InvalidValue` error that suggests the closest match, such as `Did you mean "center"?`. The enum still works, and gives your editor the list of values.
 
+Setters and attributes accept string shorthands, such as `'center'` for an alignment or `'slate-50'` for a color. Constructors, such as `Style::make()`, `Theme` and `ThemeOverride`, take typed values only. All of them apply the same rules: a negative width, an `opacity` above 1, a negative `grow`, a `minLines` below 1 or a font weight outside 1 to 1000 throws `InvalidValue`, whichever way the value arrives.
+
+`direction` is the flex direction of a row or column. Text direction, when it arrives, will use `dir`.
+
 The [style attributes reference](/reference/style-attributes.md) lists every Blade attribute and the values it accepts.
 
 ## The theme

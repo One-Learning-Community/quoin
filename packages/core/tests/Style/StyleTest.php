@@ -179,4 +179,53 @@ final class StyleTest extends TestCase
         self::assertSame($bold, $bold->merge(Style::none()));
         self::assertSame($bold, Style::none()->merge($bold));
     }
+
+    public function test_constructor_rejects_negative_padding(): void
+    {
+        $this->expectException(InvalidValue::class);
+        Style::make(padding: Edges::all(pt(-5)));
+    }
+
+    public function test_constructor_rejects_opacity_above_one(): void
+    {
+        $this->expectException(InvalidValue::class);
+        Style::make(opacity: 5.0);
+    }
+
+    public function test_constructor_rejects_negative_grow(): void
+    {
+        $this->expectException(InvalidValue::class);
+        Style::make(grow: -1.0);
+    }
+
+    public function test_constructor_rejects_the_values_the_attributes_reject(): void
+    {
+        $bad = [
+            'width' => static fn () => new Style(width: pt(-1)),
+            'minHeight' => static fn () => new Style(minHeight: pt(-1)),
+            'radius' => static fn () => new Style(radius: pt(-1)),
+            'gap' => static fn () => new Style(gap: pt(-1)),
+            'fontSize' => static fn () => new Style(fontSize: pt(0)),
+            'lineHeight zero' => static fn () => new Style(lineHeight: 0.0),
+            'lineHeight NAN' => static fn () => new Style(lineHeight: NAN),
+            'shrink' => static fn () => new Style(shrink: -0.5),
+            'minLines' => static fn () => new Style(minLines: 0),
+            'bookmarkLevel' => static fn () => new Style(bookmarkLevel: 0),
+            'fontWeight' => static fn () => new Style(fontWeight: 1001),
+            'opacity' => static fn () => new Style(opacity: -0.1),
+        ];
+        foreach ($bad as $name => $build) {
+            try {
+                $build();
+                self::fail("Expected InvalidValue for $name");
+            } catch (InvalidValue) {
+                self::addToAssertionCount(1);
+            }
+        }
+    }
+
+    public function test_constructor_keeps_negative_margins(): void
+    {
+        self::assertSame(-4.0, Style::make(margin: Edges::all(pt(-4)))->margin?->top->points);
+    }
 }

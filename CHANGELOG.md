@@ -7,6 +7,7 @@ and the project follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Breaking:** `new Style(...)` and `Style::make()`, `new Theme(...)` and `FontFace` check their values like the setters do, so a negative padding, an `opacity` of 5, a negative `grow`, a font weight outside 1 to 1000 or a zero font size throw `InvalidValue` instead of being accepted. `minLines` must be at least 1 everywhere: write `minLines(1)` where you wrote `minLines(0)`. `View::columnRule()` takes a color name as well as a `Color`.
 - **Breaking:** Engine-facing members and node read accessors are `@internal`: `Page::width()`, `height()`, `margins()` and the other `Page` readers, `Table::headerRows()` and `bodyRows()`, `TableCell::children()` and `header()`, `ListNode::items()`, `View::children()`, `QrCode::modules()` and `span()`, `Text::headingLevel()`, `Toc::fromLevel()`, and the like. They still work, but they may change in any minor release. Build documents with the setters and static constructors; read a table cell's spans with `colsSpanned()` and `rowsSpanned()`.
 - **Breaking:** `Image::source()` is `@internal`. Use `Image::path()` (the file path or null) and `Image::data()` (the bytes or null). The `ImageUrlResolver` example in the Laravel guide now reads `$image->path()`.
 - **Breaking:** `TableCell::span()` is gone. Write `colsSpanned()`.

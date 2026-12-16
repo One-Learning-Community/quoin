@@ -36,12 +36,43 @@ final class Theme
         /** The code theme name code blocks use when they name none. */
         public readonly ?string $codeTheme = null,
     ) {
-        $fontSize->absolute('theme font size');
-        if (!($fontSize->points > 0.0)) {
-            throw InvalidValue::for('theme font size', (string) $fontSize)->because('it must be positive');
-        }
+        self::assertValues($fontSize, $lineHeight, $fontWeight, $minLines, $styles);
         if (trim($monoFamily) === '' || strtolower(trim($monoFamily)) === 'monospace') {
             throw new InvalidArgument("The mono family must name a real font family, not '$monoFamily': the keyword `monospace` stands for it.");
+        }
+    }
+
+    /**
+     * The checks a theme and a theme override share; a null value is not set and passes.
+     *
+     * @param array<array-key, mixed> $styles
+     * @internal
+     */
+    public static function assertValues(?Length $fontSize, ?float $lineHeight, ?int $fontWeight, ?int $minLines, array $styles): void
+    {
+        if ($fontSize !== null) {
+            $fontSize->absolute('theme font size');
+            if (!($fontSize->points > 0.0)) {
+                throw InvalidValue::for('theme font size', (string) $fontSize)->because('it must be positive');
+            }
+        }
+        if ($lineHeight !== null && !(is_finite($lineHeight) && $lineHeight > 0.0)) {
+            throw InvalidValue::for('theme line height', InvalidValue::number($lineHeight))->because('it must be a finite number above 0');
+        }
+        if ($fontWeight !== null && ($fontWeight < 1 || $fontWeight > 1000)) {
+            throw InvalidValue::for('theme font weight', (string) $fontWeight)->because('it must be a whole number from 1 to 1000');
+        }
+        if ($minLines !== null && $minLines < 1) {
+            throw InvalidValue::for('theme min lines', (string) $minLines)->because('it must be 1 or more');
+        }
+        foreach ($styles as $name => $style) {
+            if (!is_string($name) || $name === '') {
+                throw InvalidValue::for('theme styles name', (string) $name)->because('styles must be keyed by a non-empty style name');
+            }
+            if (!$style instanceof Style) {
+                throw InvalidValue::for('theme styles value', get_debug_type($style))->withContext('"' . $name . '"')->because('each entry in styles must be a Style');
+            }
+            self::assertStyleName($name);
         }
     }
 

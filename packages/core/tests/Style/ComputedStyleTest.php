@@ -53,17 +53,16 @@ final class ComputedStyleTest extends TestCase
         self::assertSame(1.5, $c->letterSpacing);
     }
 
-    public function test_zero_font_size_and_line_height_are_rejected(): void
+    public function test_nested_em_font_sizes_that_underflow_to_zero_are_rejected(): void
     {
-        $root = ComputedStyle::root(Theme::default());
+        $tiny = Style::make(fontSize: \Quoin\Value\Length::em(1e-200));
+        $child = ComputedStyle::root(Theme::default())->child($tiny);
         try {
-            $root->child(Style::make(fontSize: pt(0)));
+            $child->child($tiny);
             self::fail('expected');
         } catch (\Quoin\Exception\InvalidValue $e) {
             self::assertSame('font size', $e->kind);
         }
-        $this->expectException(\Quoin\Exception\InvalidValue::class);
-        $root->child(Style::make(lineHeight: 0.0));
     }
 
     public function test_monospace_keyword_resolves_to_theme_mono_family(): void
