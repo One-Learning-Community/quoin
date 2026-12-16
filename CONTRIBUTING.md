@@ -144,9 +144,10 @@ Never commit to the split repos directly; they are overwritten on every split.
    still-unreleased section), and add a fresh `## [Unreleased]` above it.
 3. If the minor version changed, bump the `extra.branch-alias` of core, the `versions` pin in the path repos
    (Laravel's and DOCX's for core, and Laravel's for `quoin/docx`), and the requirements: the Laravel and DOCX
-   packages' `quoin/core`, and Laravel's `quoin/docx` (`^X.Y`). Only core carries a branch-alias. All three packages
-   require `phactorial/phactorial` with a caret on Phactorial's current minor. That requirement changes only when
-   Quoin adopts a new Phactorial minor, never because Quoin's own minor changed.
+   packages' `quoin/core`, and Laravel's `quoin/docx`, each as `~X.Y.0`. Only core carries a branch-alias.
+   Internals one package uses from another change only in a minor release. If a patch must change one, raise
+   the floor in every package (`~X.Y.Z`). All three packages require `phactorial/phactorial` at `^1.0`, which
+   needs no bump per Quoin minor; it changes only if Quoin adopts a new Phactorial major.
 4. Commit, then tag from `main`: `git tag -s vX.Y.Z -m "Quoin X.Y.Z" && git push origin main vX.Y.Z`.
 5. Verify in a scratch project: `composer require quoin/core quoin/laravel quoin/docx`, then render one
    document with each.
