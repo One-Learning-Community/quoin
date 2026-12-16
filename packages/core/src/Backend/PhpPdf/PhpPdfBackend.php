@@ -61,22 +61,38 @@ final class PhpPdfBackend implements Backend, PdfPageLoader, TaggingCapability
     private array $fonts = [];
     private readonly FontStateCache $fontCache;
     private readonly GdImageConverter $gd;
+    /** Handed to the next constructor call by withImageConverter(). */
+    private static ?GdImageConverter $injectedConverter = null;
 
     /**
      * $cacheDir: where parsed fonts are kept across processes
-     * (null = FontStateCache::defaultDir(), false = no disk cache).
-     * $gd: converts WebP, GIF, BMP and AVIF (null = use GD when it is loaded).
-     * $fontCacheFormat: FontStateCache::SERIALIZE, or FontStateCache::PHP to let opcache hold the fonts.
+     * (null = sys_get_temp_dir()/quoin-cache-<uid>, false = no disk cache).
+     * $fontCacheFormat: FontCacheFormat::Serialize, or FontCacheFormat::Php to let opcache hold the fonts.
      */
     public function __construct(
         string|false|null $cacheDir = null,
-        ?GdImageConverter $gd = null,
-        string $fontCacheFormat = FontStateCache::SERIALIZE,
+        FontCacheFormat $fontCacheFormat = FontCacheFormat::Serialize,
     ) {
         $this->fontCache = new FontStateCache($cacheDir === false ? null : ($cacheDir ?? FontStateCache::defaultDir()), $fontCacheFormat);
-        $this->gd = $gd ?? GdImageConverter::detect();
+        $this->gd = self::$injectedConverter ?? GdImageConverter::detect();
     }
 
+    /**
+     * A backend that converts images with the given GD converter, for tests.
+     *
+     * @internal
+     */
+    public static function withImageConverter(GdImageConverter $gd, string|false|null $cacheDir = null): self
+    {
+        self::$injectedConverter = $gd;
+        try {
+            return new self($cacheDir);
+        } finally {
+            self::$injectedConverter = null;
+        }
+    }
+
+    /** @internal The backend contract; the exporter calls it. */
     public function loadFont(string $path): FontHandle
     {
         $real = realpath($path);
@@ -95,6 +111,7 @@ final class PhpPdfBackend implements Backend, PdfPageLoader, TaggingCapability
         return $this->fonts[$real] = new PhpPdfFont($font, sha1($real));
     }
 
+    /** @internal The backend contract; the exporter calls it. */
     public function loadImageFile(string $path): ImageHandle
     {
         $bytes = is_file($path) && is_readable($path) ? file_get_contents($path) : false;
@@ -108,6 +125,7 @@ final class PhpPdfBackend implements Backend, PdfPageLoader, TaggingCapability
         }
     }
 
+    /** @internal The backend contract; the exporter calls it. */
     public function loadImageBytes(string $bytes): ImageHandle
     {
         try {
@@ -133,6 +151,7 @@ final class PhpPdfBackend implements Backend, PdfPageLoader, TaggingCapability
         });
     }
 
+    /** @internal The backend contract; the exporter calls it. */
     public function loadPdfPage(string $bytes, int $page, #[\SensitiveParameter] string $password = ''): PdfPageHandle
     {
         try {
@@ -149,6 +168,7 @@ final class PhpPdfBackend implements Backend, PdfPageLoader, TaggingCapability
         return new PhpPdfPage($document, $page - 1, $w, $h, sha1($bytes) . ':' . $page);
     }
 
+    /** @internal The backend contract; the exporter calls it. */
     public function render(DocumentMeta $meta, array $pages, bool $tagged = false, ?PdfA $pdfA = null): string
     {
         if ($pages === []) {

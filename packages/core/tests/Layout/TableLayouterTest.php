@@ -1112,11 +1112,10 @@ final class TableLayouterTest extends TestCase
     {
         $doc = fn () => \Quoin\Document::make(\Quoin\Page::a4()->body(\Quoin\View::make(TableCell::th('x'))));
         $warnings = [];
-        $withHook = $doc()->toPdf(new \Quoin\Export\PdfOptions(
-            backend: new \Quoin\Tests\Support\FakeBackend(),
+        $withHook = $doc()->export(new \Quoin\Export\PdfExporter(new \Quoin\Tests\Support\FakeBackend()), new \Quoin\Export\PdfOptions(
             onWarning: function (string $m) use (&$warnings): void { $warnings[] = $m; },
         ))->bytes();
-        $plain = $doc()->toPdf(new \Quoin\Export\PdfOptions(backend: new \Quoin\Tests\Support\FakeBackend()))->bytes();
+        $plain = $doc()->export(new \Quoin\Export\PdfExporter(new \Quoin\Tests\Support\FakeBackend()), new \Quoin\Export\PdfOptions())->bytes();
 
         $stray = array_values(array_filter($warnings, static fn (string $m): bool => str_ends_with($m, 'A table cell outside a table is laid out as a column')));
         self::assertCount(1, $stray);
@@ -1133,8 +1132,7 @@ final class TableLayouterTest extends TestCase
             \Quoin\View::make($cell),
         ));
         $warnings = [];
-        $doc->toPdf(new \Quoin\Export\PdfOptions(
-            backend: new \Quoin\Tests\Support\FakeBackend(),
+        $doc->export(new \Quoin\Export\PdfExporter(new \Quoin\Tests\Support\FakeBackend()), new \Quoin\Export\PdfOptions(
             onWarning: function (string $m) use (&$warnings): void { $warnings[] = $m; },
         ));
 
@@ -1162,8 +1160,7 @@ final class TableLayouterTest extends TestCase
             Table::make()->columns('100pt 1fr')->row(TableCell::make('x')->apply($style), 'y'),
         ));
         $warnings = [];
-        $doc->toPdf(new \Quoin\Export\PdfOptions(
-            backend: new \Quoin\Tests\Support\FakeBackend(),
+        $doc->export(new \Quoin\Export\PdfExporter(new \Quoin\Tests\Support\FakeBackend()), new \Quoin\Export\PdfOptions(
             onWarning: function (string $m) use (&$warnings): void { $warnings[] = $m; },
         ));
 

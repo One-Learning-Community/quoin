@@ -195,7 +195,7 @@ final class PdfPageTest extends TestCase
         $this->expectException(\LogicException::class);
         $this->expectExceptionMessage('cannot draw pages of other PDFs');
 
-        self::pdf(PdfPage::bytes(self::template()), new PdfOptions(backend: new FakeBackend()));
+        Document::make(Page::a4()->body(PdfPage::bytes(self::template())))->export(new \Quoin\Export\PdfExporter(new FakeBackend()), new PdfOptions());
     }
 
     public function test_html_leaves_the_page_out_and_says_so(): void

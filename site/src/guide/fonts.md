@@ -162,12 +162,12 @@ In Laravel, set `cache_dir` in the config.
 By default each request that needs a font reads its cache file. If you render PDFs all day and run opcache, store the cache as PHP files instead, and opcache holds the fonts in shared memory for every worker: the fastest way to restore a font. Pass the format to the backend. A backend you build yourself takes its own `cacheDir`, and `PdfOptions(cacheDir:)` is ignored:
 
 ```php
-use Quoin\Backend\PhpPdf\{FontStateCache, PhpPdfBackend};
+use Quoin\Backend\PhpPdf\{FontCacheFormat, PhpPdfBackend};
 use Quoin\Export\PdfOptions;
 
 $options = new PdfOptions(backend: new PhpPdfBackend(
     cacheDir: '/var/cache/myapp/quoin',
-    fontCacheFormat: FontStateCache::PHP,
+    fontCacheFormat: FontCacheFormat::Php,
 ));
 ```
 

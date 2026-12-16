@@ -95,7 +95,7 @@ final class GdImagesTest extends TestCase
 
     public function test_without_gd_the_error_says_what_to_install(): void
     {
-        $backend = new PhpPdfBackend(false, new GdImageConverter(null));
+        $backend = PhpPdfBackend::withImageConverter(new GdImageConverter(null), false);
         self::assertSame('Cannot read image bytes: WebP images need the GD extension (ext-gd).', $this->refusal(TestImages::webp(), $backend));
         // PNG and JPEG never need GD.
         self::assertSame(40, $this->load(TestImages::png(), $backend)->widthPx());
@@ -103,7 +103,7 @@ final class GdImagesTest extends TestCase
 
     public function test_a_gd_build_without_the_format_says_so(): void
     {
-        $backend = new PhpPdfBackend(false, new GdImageConverter(0));
+        $backend = PhpPdfBackend::withImageConverter(new GdImageConverter(0), false);
         self::assertSame('Cannot read image bytes: This GD build cannot read WebP images.', $this->refusal(TestImages::webp(), $backend));
     }
 

@@ -48,7 +48,7 @@ final class BookmarksTest extends TestCase
                 return '';
             }
         };
-        $doc->toPdf(new PdfOptions(backend: $backend, bookmarks: $enabled));
+        $doc->export(new \Quoin\Export\PdfExporter($backend), new PdfOptions(bookmarks: $enabled));
 
         $found = [];
         $walk = static function (array $ops, int $page) use (&$walk, &$found): void {

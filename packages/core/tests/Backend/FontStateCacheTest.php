@@ -6,7 +6,7 @@ namespace Quoin\Tests\Backend;
 
 use Dskripchenko\PhpPdf\Font\Ttf\TtfFile;
 use Quoin\{Document, Page, Text};
-use Quoin\Backend\PhpPdf\{FontStateCache, PhpPdfBackend};
+use Quoin\Backend\PhpPdf\{FontCacheFormat, FontStateCache, PhpPdfBackend};
 use Quoin\Export\PdfOptions;
 use Quoin\Text\{FontFace, FontSet};
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -69,10 +69,10 @@ final class FontStateCacheTest extends TestCase
         file_put_contents($file, str_ends_with($file, '.php') ? '<?php return ' . var_export($payload, true) . ";\n" : serialize($payload));
     }
 
-    /** @return array<string, array{string}> */
+    /** @return array<string, array{FontCacheFormat}> */
     public static function formats(): array
     {
-        return ['serialized file' => [FontStateCache::SERIALIZE], 'PHP file' => [FontStateCache::PHP]];
+        return ['serialized file' => [FontCacheFormat::Serialize], 'PHP file' => [FontCacheFormat::Php]];
     }
 
     public function test_default_dir_is_under_the_system_temp_dir(): void
@@ -81,19 +81,13 @@ final class FontStateCacheTest extends TestCase
         self::assertSame(sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'quoin-cache' . $suffix, FontStateCache::defaultDir());
     }
 
-    public function test_an_unknown_format_is_refused(): void
-    {
-        $this->expectException(\InvalidArgumentException::class);
-        new FontStateCache($this->dir, 'json');
-    }
-
     #[DataProvider('formats')]
-    public function test_a_later_process_restores_the_font_from_its_entry(string $format): void
+    public function test_a_later_process_restores_the_font_from_its_entry(FontCacheFormat $format): void
     {
         $parsed = (new FontStateCache($this->dir, $format))->load($this->font);
         $entries = $this->entries();
         self::assertCount(1, $entries);
-        self::assertStringEndsWith('.' . $format, $entries[0]);
+        self::assertStringEndsWith('.' . $format->value, $entries[0]);
         // Rename the font in the entry: only a restore from it can return that name.
         $payload = $this->readEntry($entries[0]);
         self::assertIsArray($payload['state']);
@@ -122,7 +116,7 @@ final class FontStateCacheTest extends TestCase
     }
 
     #[DataProvider('formats')]
-    public function test_output_is_identical_uncached_cold_and_warm(string $format): void
+    public function test_output_is_identical_uncached_cold_and_warm(FontCacheFormat $format): void
     {
         $doc = Document::make(Page::a4()->body(Text::make('AVATAR Wavy Tea, To you — Zoë.')->size(pt(18))->font('Copy')))
             ->createdAt(new \DateTimeImmutable('2026-01-01T00:00:00Z'));
@@ -153,11 +147,11 @@ final class FontStateCacheTest extends TestCase
     }
 
     #[DataProvider('formats')]
-    public function test_a_damaged_entry_is_parsed_again_and_replaced(string $format): void
+    public function test_a_damaged_entry_is_parsed_again_and_replaced(FontCacheFormat $format): void
     {
         (new FontStateCache($this->dir, $format))->load($this->font);
         [$file] = $this->entries();
-        file_put_contents($file, $format === FontStateCache::PHP ? '<?php return 42;' : 'garbage');
+        file_put_contents($file, $format === FontCacheFormat::Php ? '<?php return 42;' : 'garbage');
         $this->newProcess();
 
         $font = (new FontStateCache($this->dir, $format))->load($this->font);
@@ -203,7 +197,7 @@ final class FontStateCacheTest extends TestCase
 
     public function test_a_php_entry_others_can_write_to_is_never_included(): void
     {
-        (new FontStateCache($this->dir, FontStateCache::PHP))->load($this->font);
+        (new FontStateCache($this->dir, FontCacheFormat::Php))->load($this->font);
         [$file] = $this->entries();
         $payload = $this->readEntry($file);
         self::assertIsArray($payload['state']);
@@ -212,7 +206,7 @@ final class FontStateCacheTest extends TestCase
         chmod($file, 0666);
         $this->newProcess();
 
-        $font = (new FontStateCache($this->dir, FontStateCache::PHP))->load($this->font);
+        $font = (new FontStateCache($this->dir, FontCacheFormat::Php))->load($this->font);
 
         self::assertSame('Inter-Regular', $font->postScriptName());
     }

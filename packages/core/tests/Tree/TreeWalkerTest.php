@@ -113,7 +113,7 @@ final class TreeWalkerTest extends TestCase
     public function test_bad_named_style_in_cell_matches_pdf_error(): void
     {
         $doc = Document::make(Page::a4()->body(Table::make()->row(TableCell::make('x')->apply('nope'))));
-        $pdfMsg = self::messageOf(fn () => $doc->toPdf(new PdfOptions(backend: new FakeBackend())));
+        $pdfMsg = self::messageOf(fn () => $doc->export(new \Quoin\Export\PdfExporter(new FakeBackend()), new PdfOptions()));
         $walkMsg = self::messageOf(fn () => $this->walk($doc));
         self::assertNotSame('', $pdfMsg);
         self::assertSame($pdfMsg, $walkMsg);
@@ -122,7 +122,7 @@ final class TreeWalkerTest extends TestCase
     public function test_bad_named_style_in_body_view_matches_pdf_error(): void
     {
         $doc = Document::make(Page::a4()->body(Row::make(Text::make('x')->apply('nope'))));
-        $pdfMsg = self::messageOf(fn () => $doc->toPdf(new PdfOptions(backend: new FakeBackend())));
+        $pdfMsg = self::messageOf(fn () => $doc->export(new \Quoin\Export\PdfExporter(new FakeBackend()), new PdfOptions()));
         self::assertNotSame('', $pdfMsg);
         self::assertSame($pdfMsg, self::messageOf(fn () => $this->walk($doc)));
     }
@@ -132,7 +132,7 @@ final class TreeWalkerTest extends TestCase
         $bad = fn () => Row::make(Text::make('x')->apply('nope'));
         foreach (['header', 'footer', 'background'] as $region) {
             $doc = Document::make(Page::a4()->body(Text::make('b'))->$region($bad()));
-            $pdfMsg = self::messageOf(fn () => $doc->toPdf(new PdfOptions(backend: new FakeBackend())));
+            $pdfMsg = self::messageOf(fn () => $doc->export(new \Quoin\Export\PdfExporter(new FakeBackend()), new PdfOptions()));
             self::assertNotSame('', $pdfMsg, $region);
             self::assertStringContainsString('page > ' . $region . ' > ', $pdfMsg, $region);
             self::assertSame($pdfMsg, self::messageOf(fn () => $this->walk($doc)), $region);

@@ -6,17 +6,18 @@ namespace Quoin\Export;
 
 use Quoin\Backend\Backend;
 use Quoin\Backend\DefaultBackend;
+use Quoin\Backend\PhpPdf\PhpPdfBackend;
 use Quoin\OverflowMode;
 use Quoin\Style\Theme;
 use Quoin\Text\FontSet;
 
 final readonly class PdfOptions extends ExportOptions
 {
-    private ?Backend $backend;
+    private ?PhpPdfBackend $backend;
 
     /**
      * @param (\Closure(string, ?FidelityReport=): void)|null $onWarning
-     * @param Backend|null $backend a configured PhpPdfBackend; other Backend implementations aren't supported
+     * @param PhpPdfBackend|null $backend a configured backend, for the font cache directory and format
      * @param string|false|null $cacheDir directory for the default backend's font cache
      *        (null = sys_get_temp_dir()/quoin-cache-<uid>, false = no disk cache); ignored when $backend is given
      * @param bool $bookmarks false leaves the PDF without a bookmarks panel, even for headings
@@ -32,7 +33,7 @@ final readonly class PdfOptions extends ExportOptions
         ?FontSet $fonts = null,
         ?\Closure $onWarning = null,
         bool $strict = false,
-        ?Backend $backend = null,
+        ?PhpPdfBackend $backend = null,
         private OverflowMode $overflow = OverflowMode::Throw,
         private string|false|null $cacheDir = null,
         private bool $bookmarks = true,

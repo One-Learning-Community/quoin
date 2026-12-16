@@ -146,7 +146,11 @@ final class View implements Styled, Annotated
         return $this->style()->direction === Direction::Row ? 'row' : 'column';
     }
 
-    /** @throws InvalidValue when gaps given before the column count don't fit it */
+    /**
+     * @throws InvalidValue when gaps given before the column count don't fit it
+     *
+     * @internal
+     */
     public function columnSpec(): ?ColumnSpec
     {
         if ($this->pendingGaps !== null && $this->columns !== null) {

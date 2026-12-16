@@ -15,6 +15,8 @@ use Quoin\Support\AltText;
  * document that declares entities is refused, and so is one that would take too long to draw:
  * over MAX_BYTES, or over MAX_WORK points drawn once every <use> is expanded.
  * Scripts and on* event handlers are removed.
+ *
+ * @internal Engine detail, not public API. It may change in any release.
  */
 final readonly class SvgDocument
 {

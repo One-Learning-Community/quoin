@@ -44,8 +44,7 @@ final class HtmlMathTest extends TestCase
     private static function warnings(string $html): array
     {
         $warnings = [];
-        Document::make(Page::a4()->body(Markup::html($html)))->toPdf(new PdfOptions(
-            backend: new FakeBackend(),
+        Document::make(Page::a4()->body(Markup::html($html)))->export(new \Quoin\Export\PdfExporter(new FakeBackend()), new PdfOptions(
             onWarning: function (string $m) use (&$warnings): void { $warnings[] = $m; },
         ));
         return $warnings;
@@ -263,7 +262,7 @@ final class HtmlMathTest extends TestCase
             foreach (['closed' => $wide, 'unclosed' => $unclosed] as $name => $math) {
                 $notes = [];
                 $pdf = Document::make(Page::a4()->body(Markup::html('<table><tr><td>a ' . $math . '</td></tr></table>')))
-                    ->toPdf(new PdfOptions(backend: new FakeBackend(), onWarning: static function (string $m) use (&$notes): void {
+                    ->export(new \Quoin\Export\PdfExporter(new FakeBackend()), new PdfOptions(onWarning: static function (string $m) use (&$notes): void {
                         $notes[] = $m;
                     }));
                 self::assertNotSame('', $pdf->bytes());

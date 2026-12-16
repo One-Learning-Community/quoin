@@ -105,18 +105,24 @@ final class Page implements Node
      * on it, background included, as for a certificate or a letterhead. The PDF is read now,
      * to learn its size.
      *
-     * @param PdfPageLoader|null $loader internal, for tests: reads the PDF (null = the default backend)
      * @throws \Quoin\Exception\PdfUnreadable
      */
-    public static function template(PdfPage $pdf, ?PdfPageLoader $loader = null): self
+    public static function template(PdfPage $pdf): self
     {
-        if ($loader === null) {
-            $backend = DefaultBackend::make(false);
-            if (!$backend instanceof PdfPageLoader) {
-                throw new \LogicException(sprintf('%s cannot draw pages of other PDFs.', $backend::class));
-            }
-            $loader = $backend;
+        $backend = DefaultBackend::make(false);
+        if (!$backend instanceof PdfPageLoader) {
+            throw new \LogicException(sprintf('%s cannot draw pages of other PDFs.', $backend::class));
         }
+        return self::templateUsing($pdf, $backend);
+    }
+
+    /**
+     * Like template(), reading the PDF with the given loader.
+     *
+     * @internal
+     */
+    public static function templateUsing(PdfPage $pdf, PdfPageLoader $loader): self
+    {
         $handle = $pdf->load($loader);
         $page = new self($handle->widthPt(), $handle->heightPt());
         $page->template = $pdf->width(Length::points($handle->widthPt()))->height(Length::points($handle->heightPt()));

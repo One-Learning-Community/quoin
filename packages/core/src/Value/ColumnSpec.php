@@ -6,7 +6,11 @@ namespace Quoin\Value;
 
 use Quoin\Exception\InvalidValue;
 
-/** Column count, widths, gaps and rule of a ColumnFlow. Lengths are in points. */
+/**
+ * Column count, widths, gaps and rule of a ColumnFlow. Lengths are in points.
+ *
+ * @internal Engine detail, not public API. It may change in any release.
+ */
 final readonly class ColumnSpec
 {
     public const DEFAULT_GAP = 36.0;

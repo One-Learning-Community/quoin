@@ -600,11 +600,11 @@ memory for every face ever cached:
 
 ```php
 use Quoin\{Document, Page, Text};
-use Quoin\Backend\PhpPdf\{FontStateCache, PhpPdfBackend};
+use Quoin\Backend\PhpPdf\{FontCacheFormat, PhpPdfBackend};
 use Quoin\Export\PdfOptions;
 
 $document = Document::make(Page::a4()->body(Text::make('Hello')));
-$options = new PdfOptions(backend: new PhpPdfBackend(fontCacheFormat: FontStateCache::PHP));
+$options = new PdfOptions(backend: new PhpPdfBackend(fontCacheFormat: FontCacheFormat::Php));
 ```
 
 ## Errors

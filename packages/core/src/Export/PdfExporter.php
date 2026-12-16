@@ -16,6 +16,11 @@ use Quoin\Toc\TocIndex;
 /** @internal Engine detail, not public API. It may change in any release. */
 final class PdfExporter implements Exporter
 {
+    /** $backend renders instead of the one in the options, so tests can use a fake. */
+    public function __construct(private readonly ?Backend $backend = null)
+    {
+    }
+
     /**
      * Lays out, paints and renders the document to PDF bytes. The font registry is built
      * on the same backend instance that renders.
@@ -23,7 +28,7 @@ final class PdfExporter implements Exporter
     public function export(Document $doc, ExportOptions $options): Output
     {
         $options = PdfOptions::from($options);
-        $backend = $options->backend();
+        $backend = $this->backend ?? $options->backend();
         $pdfA = $options->pdfA();
         if ($pdfA !== null && $options->encryption() !== null) {
             throw new InvalidArgument('PDF/A cannot be combined with encryption: set either PdfOptions pdfA or encryption, not both.');

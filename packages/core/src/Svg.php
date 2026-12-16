@@ -71,7 +71,11 @@ final class Svg implements Styled
         return $this->alt ?? $this->document()->title;
     }
 
-    /** @return array{kind: 'file'|'string', value: string} */
+    /**
+     * @return array{kind: 'file'|'string', value: string}
+     *
+     * @internal
+     */
     public function source(): array
     {
         /** @var 'file'|'string' $kind */
@@ -80,7 +84,11 @@ final class Svg implements Styled
         return ['kind' => $kind, 'value' => $this->value];
     }
 
-    /** @throws ImageUnreadable */
+    /**
+     * @throws ImageUnreadable
+     *
+     * @internal
+     */
     public function document(): SvgDocument
     {
         if ($this->document !== null) {

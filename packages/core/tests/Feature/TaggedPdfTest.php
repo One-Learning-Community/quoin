@@ -459,9 +459,9 @@ final class TaggedPdfTest extends TestCase
     public function test_an_old_php_pdf_warns_and_writes_an_untagged_pdf(): void
     {
         $warnings = [];
-        $pdf = $this->document()->toPdf(new PdfOptions(onWarning: function (string $m) use (&$warnings): void {
+        $pdf = $this->document()->export(new \Quoin\Export\PdfExporter($this->oldBackend()), new PdfOptions(onWarning: function (string $m) use (&$warnings): void {
             $warnings[] = $m;
-        }, backend: $this->oldBackend(), tagged: true))->bytes();
+        }, tagged: true))->bytes();
 
         self::assertCount(1, $warnings);
         self::assertStringContainsString('tagged output', $warnings[0]);
@@ -472,7 +472,7 @@ final class TaggedPdfTest extends TestCase
 
     public function test_an_old_php_pdf_without_a_warning_callback_still_writes_a_pdf(): void
     {
-        $pdf = $this->document()->toPdf(new PdfOptions(backend: $this->oldBackend(), tagged: true))->bytes();
+        $pdf = $this->document()->export(new \Quoin\Export\PdfExporter($this->oldBackend()), new PdfOptions(tagged: true))->bytes();
         self::assertSame([], StructTree::of($pdf));
     }
 
@@ -480,7 +480,7 @@ final class TaggedPdfTest extends TestCase
     {
         $this->expectException(UnsupportedFeature::class);
         $this->expectExceptionMessage('tagged output');
-        $this->document()->toPdf(new PdfOptions(strict: true, backend: $this->oldBackend(), tagged: true));
+        $this->document()->export(new \Quoin\Export\PdfExporter($this->oldBackend()), new PdfOptions(strict: true, tagged: true));
     }
 
     public function test_support_check_passes_with_the_installed_php_pdf(): void
@@ -1010,9 +1010,9 @@ final class TaggedPdfTest extends TestCase
             }
         };
         $warnings = [];
-        $pdf = $this->document()->toPdf(new PdfOptions(onWarning: function (string $m) use (&$warnings): void {
+        $pdf = $this->document()->export(new \Quoin\Export\PdfExporter($backend), new PdfOptions(onWarning: function (string $m) use (&$warnings): void {
             $warnings[] = $m;
-        }, backend: $backend, tagged: true))->bytes();
+        }, tagged: true))->bytes();
         self::assertCount(1, $warnings);
         self::assertStringContainsString('cannot write a structure tree', $warnings[0]);
         self::assertSame([], StructTree::of($pdf));
@@ -1047,9 +1047,9 @@ final class TaggedPdfTest extends TestCase
         };
         $warnings = [];
         try {
-            $this->document()->toPdf(new PdfOptions(onWarning: function (string $m) use (&$warnings): void {
+            $this->document()->export(new \Quoin\Export\PdfExporter($backend), new PdfOptions(onWarning: function (string $m) use (&$warnings): void {
                 $warnings[] = $m;
-            }, backend: $backend, pdfA: \Quoin\Export\PdfA::A2a));
+            }, pdfA: \Quoin\Export\PdfA::A2a));
             self::fail('expected InvalidStructure');
         } catch (InvalidStructure $e) {
             self::assertStringContainsString('"2a"', $e->getMessage());
