@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Quoin\Tests\Node;
 
-use Quoin\Barcode\{ErrorCorrection, QrEyes, QrGradient, QrShape};
+use Quoin\Barcode\{ErrorCorrection, QrEyes, QrGradientType, QrShape};
 use Quoin\Exception\InvalidValue;
 use Quoin\{Column, Image, ListNode, Place, QrCode, Row, TableCell, Text, View};
 use Quoin\Style\{Align, Anchor, BorderStyle, Direction, ImageFit, Justify, ListMarker, TextAlign};
@@ -50,7 +50,7 @@ final class StringSettersTest extends TestCase
         self::assertSame(ErrorCorrection::High, $qr->errorCorrection('H')->level());
         self::assertSame(ErrorCorrection::High, $qr->errorCorrection('high')->level());
         self::assertSame(ErrorCorrection::Low, QrCode::make('hello', 'low')->level());
-        self::assertEquals($qr->gradient('#112233', '#445566', QrGradient::Radial), $qr->gradient('#112233', '#445566', 'radial'));
+        self::assertEquals($qr->gradient('#112233', '#445566', QrGradientType::Radial), $qr->gradient('#112233', '#445566', 'radial'));
         self::assertEquals($qr->shape(QrShape::Dots), $qr->shape('dots'));
         self::assertEquals($qr->eyes(QrEyes::Dot), $qr->eyes('dot'));
     }

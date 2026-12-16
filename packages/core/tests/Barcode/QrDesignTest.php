@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace Quoin\Tests\Barcode;
 
-use Quoin\Barcode\{ErrorCorrection, QrEyes, QrGradient, QrShape};
+use Quoin\Barcode\Bacon\BaconQrSvg;
+use Quoin\Barcode\{ErrorCorrection, QrDesign, QrEyes, QrGradientType, QrShape};
 use Quoin\{Document, Page, QrCode};
 use Quoin\Exception\InvalidValue;
 use Quoin\Export\HtmlOptions;
@@ -51,14 +52,14 @@ final class QrDesignTest extends TestCase
 
     public function test_the_design_is_kept_by_every_change(): void
     {
-        $qr = QrCode::make(self::URL)->shape(QrShape::Rounded)->eyes(QrEyes::Dot)->eyeColor('#e11d48')->gradient('#4f46e5', '#0ea5e9', QrGradient::Radial);
+        $qr = QrCode::make(self::URL)->shape(QrShape::Rounded)->eyes(QrEyes::Dot)->eyeColor('#e11d48')->gradient('#4f46e5', '#0ea5e9', QrGradientType::Radial);
         $design = $qr->design();
         self::assertNotNull($design);
         self::assertSame(QrShape::Rounded, $design->shape);
         self::assertSame(QrEyes::Dot, $design->eyes);
         self::assertEquals(Color::hex('#e11d48'), $design->eyeColor);
         self::assertEquals([Color::hex('#4f46e5'), Color::hex('#0ea5e9')], [$design->gradientFrom, $design->gradientTo]);
-        self::assertSame(QrGradient::Radial, $design->gradientType);
+        self::assertSame(QrGradientType::Radial, $design->gradientType);
 
         self::assertEquals($design, $qr->errorCorrection(ErrorCorrection::High)->design());
         self::assertEquals($design, $qr->quietZone(2)->design());
@@ -121,9 +122,37 @@ final class QrDesignTest extends TestCase
         self::assertSame($grid, QrCode::fromModules($grid)->shape(QrShape::Dots)->modules());
     }
 
+    public function test_without_eye_color(): void
+    {
+        $design = (new QrDesign(QrShape::Dots, QrEyes::Dot, Color::hex('#e11d48')))->withoutEyeColor();
+        self::assertNull($design->eyeColor);
+        self::assertSame(QrShape::Dots, $design->shape);
+        self::assertSame(QrEyes::Dot, $design->eyes);
+    }
+
+    public function test_without_gradient(): void
+    {
+        $design = (new QrDesign(gradientFrom: Color::hex('#000'), gradientTo: Color::hex('#333'), gradientType: QrGradientType::Radial))->withoutGradient();
+        self::assertNull($design->gradientFrom);
+        self::assertNull($design->gradientTo);
+        self::assertSame(QrGradientType::Radial, $design->gradientType);
+    }
+
+    public function test_a_cleared_eye_color_and_gradient_render_like_the_plain_design(): void
+    {
+        $qr = QrCode::make(self::URL)->shape(QrShape::Rounded);
+        $color = Color::hex('#1d4ed8');
+        $plain = new QrDesign(QrShape::Rounded);
+        $styled = new QrDesign(QrShape::Rounded, QrEyes::Square, Color::hex('#e11d48'), Color::hex('#000'), Color::hex('#444'));
+        $render = static fn (QrDesign $d): string => BaconQrSvg::svg($qr->modules(), $qr->quietZoneModules(), $qr->level(), $d, $color);
+
+        self::assertNotSame($render($plain), $render($styled));
+        self::assertSame($render($plain), $render($styled->withoutEyeColor()->withoutGradient()));
+    }
+
     public function test_the_gradient_is_diagonal_unless_you_choose(): void
     {
-        self::assertSame(QrGradient::Diagonal, QrCode::make('x')->gradient('#000', '#333')->design()?->gradientType);
+        self::assertSame(QrGradientType::Diagonal, QrCode::make('x')->gradient('#000', '#333')->design()?->gradientType);
     }
 
     public function test_the_svg_uses_the_text_color_and_no_background(): void
@@ -141,7 +170,7 @@ final class QrDesignTest extends TestCase
         self::assertStringContainsString('fill="#e11d48"', $xml);
         self::assertStringContainsString('<linearGradient', $xml);
         self::assertStringContainsString('stop-color="#4f46e5"', $xml);
-        self::assertStringContainsString('<radialGradient', self::svg(QrCode::make(self::URL)->gradient('#000', '#444', QrGradient::Radial)));
+        self::assertStringContainsString('<radialGradient', self::svg(QrCode::make(self::URL)->gradient('#000', '#444', QrGradientType::Radial)));
     }
 
     public function test_a_transparent_color_draws_nothing(): void

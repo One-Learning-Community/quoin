@@ -6,7 +6,7 @@ namespace Quoin;
 
 use Quoin\Backend\PhpPdf\PhpPdfQrEncoder;
 use Quoin\Barcode\Bacon\BaconQrSvg;
-use Quoin\Barcode\{ErrorCorrection, QrDesign, QrEncoder, QrEyes, QrGradient, QrShape};
+use Quoin\Barcode\{ErrorCorrection, QrDesign, QrEncoder, QrEyes, QrGradientType, QrShape};
 use Quoin\Concerns\HasStyle;
 use Quoin\Exception\{InvalidStructure, InvalidValue, MissingPackage};
 use Quoin\Support\{AltText, Check, EnumValue};
@@ -191,9 +191,9 @@ final class QrCode implements Styled
      * @throws MissingPackage when bacon/bacon-qr-code is not installed
      * @throws InvalidValue when the grid is not a standard QR size, or for a string that is not a gradient type
      */
-    public function gradient(Color|string $from, Color|string $to, QrGradient|string $type = QrGradient::Diagonal): self
+    public function gradient(Color|string $from, Color|string $to, QrGradientType|string $type = QrGradientType::Diagonal): self
     {
-        $type = EnumValue::from(QrGradient::class, $type, 'QrCode::gradient()');
+        $type = EnumValue::from(QrGradientType::class, $type, 'QrCode::gradient()');
         $from = self::toColor($from);
         $to = self::toColor($to);
 

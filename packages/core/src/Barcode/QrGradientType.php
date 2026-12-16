@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Quoin\Barcode;
 
 /** Which way a styled QR code's gradient runs across the code. */
-enum QrGradient: string
+enum QrGradientType: string
 {
     case Horizontal = 'horizontal';
     case Vertical = 'vertical';

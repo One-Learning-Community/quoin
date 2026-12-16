@@ -27,7 +27,7 @@ final readonly class FontAnswer
     }
 
     /**
-     * Set for faces answers. May be empty; FontStack refuses that.
+     * Set for faces answers. A faces answer with no files is refused when the stack is built.
      *
      * @return list<FontFaceSrc>
      */

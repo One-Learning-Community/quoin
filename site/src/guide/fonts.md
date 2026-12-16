@@ -31,9 +31,12 @@ use Quoin\Text\{FontFace, FontSet};
 use function Quoin\{in, pt};
 
 // The bundled Inter files, registered again under another name.
-$inter = dirname((new ReflectionClass(FontSet::class))->getFileName(), 3) . '/resources/fonts/Inter';
+$brand = array_map(
+    static fn (FontFace $face) => new FontFace('Brand', $face->path, $face->weight, $face->style),
+    array_filter(FontSet::bundled(), static fn (FontFace $face) => $face->family === 'Inter'),
+);
 $fonts = (new FontSet())
-    ->withFaces(new FontFace('Brand', $inter . '/Inter-Regular.ttf', 400), new FontFace('Brand', $inter . '/Inter-Bold.ttf', 700))
+    ->withFaces(...$brand)
     ->withFallbacks('Inter');
 
 $document = Document::make(Page::letter()->margin(in(0.75))->body(

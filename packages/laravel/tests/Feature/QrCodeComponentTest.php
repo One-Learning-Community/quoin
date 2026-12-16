@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Quoin\Laravel\Tests\Feature;
 
-use Quoin\Barcode\{ErrorCorrection, QrEyes, QrGradient, QrShape};
+use Quoin\Barcode\{ErrorCorrection, QrEyes, QrGradientType, QrShape};
 use Quoin\Exception\{InvalidValue, UnknownAttribute};
 use Quoin\Exception\InvalidStructure;
 use Quoin\Laravel\Tests\TestCase;
@@ -112,7 +112,7 @@ final class QrCodeComponentTest extends TestCase
         self::assertSame(QrEyes::Dot, $design->eyes);
         self::assertEquals(Color::hex('#e11d48'), $design->eyeColor);
         self::assertEquals([Color::hex('#4f46e5'), Color::rgb(14, 116, 144)], [$design->gradientFrom, $design->gradientTo]);
-        self::assertSame(QrGradient::Radial, $design->gradientType);
+        self::assertSame(QrGradientType::Radial, $design->gradientType);
     }
 
     public function test_dots_raise_the_level_to_quartile(): void
@@ -136,7 +136,7 @@ final class QrCodeComponentTest extends TestCase
         $n = $this->nodeFrom('<x-doc::qr-code value="x" gradient="#000 #333" />');
 
         self::assertInstanceOf(QrCode::class, $n);
-        self::assertSame(QrGradient::Diagonal, $n->design()?->gradientType);
+        self::assertSame(QrGradientType::Diagonal, $n->design()?->gradientType);
     }
 
     /** @return iterable<string, array{string, string}> */

@@ -14,10 +14,12 @@ use Phiki\Phiki;
 
 /**
  * Syntax highlighting through the optional phiki/phiki package (TextMate grammars and VS Code themes).
+ *
+ * Immutable: grammar(), theme(), alias() and injection() return a new highlighter and leave this one unchanged.
  */
 final class PhikiHighlighter implements Highlighter
 {
-    private readonly Phiki $phiki;
+    private Phiki $phiki;
 
     /** @var array<string, string> grammar name => JSON path, for grammars registered here */
     private array $grammarPaths = [];
@@ -41,13 +43,53 @@ final class PhikiHighlighter implements Highlighter
         return class_exists(Phiki::class);
     }
 
+    /**
+     * @param ?Phiki $phiki a Phiki to start from. Registering on this highlighter works on a fresh Phiki, to which only the
+     *                      registered grammars, themes and cache carry over; a subclass of Phiki and its other settings do not
+     */
     public function __construct(?Phiki $phiki = null)
     {
         $this->phiki = $phiki ?? new Phiki();
-        $this->theme(CodeTheme::DEFAULT, CodeTheme::defaultPath());
+        $this->addTheme(CodeTheme::DEFAULT, CodeTheme::defaultPath());
+    }
+
+    /** A copy that shares no mutable state with this one, so registering on it cannot reach back. */
+    private function fork(): self
+    {
+        $copy = clone $this;
+        $phiki = new Phiki();
+        $from = $this->phiki->environment();
+        $to = $phiki->environment();
+        self::copyState($from->grammars, $to->grammars);
+        self::copyState($from->themes, $to->themes);
+        $to->cache = $from->cache;
+        $copy->phiki = $phiki;
+
+        return $copy;
+    }
+
+    /**
+     * Copies the registered entries from one Phiki repository to another. Checked against phiki/phiki 2.2.1, whose
+     * repositories keep everything they register in array-valued properties, so assigning the arrays copies them.
+     */
+    private static function copyState(object $from, object $to): void
+    {
+        \Closure::bind(static function (object $from, object $to): void {
+            foreach (get_object_vars($from) as $property => $value) {
+                $to->$property = $value;
+            }
+        }, null, $from::class)($from, $to);
     }
 
     public function grammar(string $name, string $path): self
+    {
+        $next = $this->fork();
+        $next->addGrammar($name, $path);
+
+        return $next;
+    }
+
+    private function addGrammar(string $name, string $path): void
     {
         $json = self::readJson($path);
         $name = strtolower($name);
@@ -60,27 +102,37 @@ final class PhikiHighlighter implements Highlighter
         if (is_string($json['scopeName'] ?? null)) {
             $this->mapScope($json['scopeName'], $name);
         }
-
-        return $this;
     }
 
     public function theme(string $name, string $path): self
     {
+        $next = $this->fork();
+        $next->addTheme($name, $path);
+
+        return $next;
+    }
+
+    private function addTheme(string $name, string $path): void
+    {
         $name = strtolower($name);
         $this->themeColors[$name] = CodeTheme::editorColors($path);
         $this->phiki->theme($name, $path);
-
-        return $this;
     }
 
     public function alias(string $alias, string $language): self
+    {
+        $next = $this->fork();
+        $next->addAlias($alias, $language);
+
+        return $next;
+    }
+
+    private function addAlias(string $alias, string $language): void
     {
         $alias = strtolower($alias);
         $language = strtolower($language);
         $this->aliases[$alias] = $language;
         $this->phiki->alias($alias, $language);
-
-        return $this;
     }
 
     /**
@@ -92,6 +144,15 @@ final class PhikiHighlighter implements Highlighter
      * @throws \Quoin\Exception\InvalidArgument when the file is unreadable or invalid, or an `into` scope matches no grammar
      */
     public function injection(string $path, array $into): self
+    {
+        $next = $this->fork();
+        $next->addInjection($path, $into);
+
+        return $next;
+    }
+
+    /** @param list<string> $into */
+    private function addInjection(string $path, array $into): void
     {
         $inj = self::readJson($path);
         $selector = $inj['injectionSelector'] ?? null;
@@ -142,8 +203,6 @@ final class PhikiHighlighter implements Highlighter
             $this->patchedHosts[$name] = $json;
             $this->phiki->grammar($name, $parsed);
         }
-
-        return $this;
     }
 
     public function highlight(string $code, string $language, string $theme): HighlightedCode

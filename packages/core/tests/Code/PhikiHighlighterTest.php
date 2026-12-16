@@ -121,6 +121,37 @@ final class PhikiHighlighterTest extends TestCase
         self::assertSame('Demo', $h->displayName('dm'));
     }
 
+    public function test_alias_returns_a_new_highlighter(): void
+    {
+        $a = new PhikiHighlighter();
+        $b = $a->alias('shell-session', 'bash');
+        self::assertNotSame($a, $b);
+        self::assertNotNull($b->displayName('shell-session'));
+        self::assertNull($a->displayName('shell-session'));
+    }
+
+    public function test_grammar_and_theme_return_new_highlighters_and_leave_the_receiver_alone(): void
+    {
+        $a = new PhikiHighlighter();
+        $b = $a->grammar('demo', self::FIX . '/demo.tmLanguage.json')->theme('demo-dark', self::FIX . '/demo-dark.json');
+        self::assertSame('Demo', $b->displayName('demo'));
+        self::assertNull($a->displayName('demo'));
+        self::assertSame('#101010', (string) $b->highlight('demo x', 'demo', 'demo-dark')->background);
+        $this->expectException(UnknownLanguage::class);
+        $a->highlight('demo x', 'demo', 'github-light');
+    }
+
+    public function test_a_failed_registration_leaves_the_receiver_usable(): void
+    {
+        $a = $this->demo();
+        try {
+            $a->injection(self::FIX . '/missing.json', ['source.demo']);
+            self::fail('Expected InvalidArgument');
+        } catch (\Quoin\Exception\InvalidArgument) {
+        }
+        self::assertSame('Demo', $a->displayName('demo'));
+    }
+
     public function test_injection_applies_inside_nested_embedded_code(): void
     {
         $h = $this->demo()->injection(self::FIX . '/demo-sigils.injection.json', ['source.demo']);

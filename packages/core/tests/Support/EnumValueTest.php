@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Quoin\Tests\Support;
 
-use Quoin\Barcode\{ErrorCorrection, QrGradient};
+use Quoin\Barcode\{ErrorCorrection, QrGradientType};
 use Quoin\Exception\InvalidValue;
 use Quoin\Style\{Align, Anchor, Direction};
 use Quoin\Support\EnumValue;
@@ -53,7 +53,7 @@ final class EnumValueTest extends TestCase
     {
         self::assertSame(ErrorCorrection::High, EnumValue::from(ErrorCorrection::class, 'high'));
         self::assertSame(ErrorCorrection::Medium, EnumValue::from(ErrorCorrection::class, ' Medium '));
-        self::assertSame(QrGradient::InverseDiagonal, EnumValue::from(QrGradient::class, 'inverse-diagonal'));
+        self::assertSame(QrGradientType::InverseDiagonal, EnumValue::from(QrGradientType::class, 'inverse-diagonal'));
     }
 
     public function test_suggestions_are_compared_in_lower_case_and_shown_as_spelled(): void

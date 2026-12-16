@@ -211,7 +211,7 @@ $block = CodeBlock::make('demo text')
 ```
 :::
 
-To turn highlighting off for a block, pass `CodeHighlighting::none()`: the block is drawn as plain text. Register on your own `new PhikiHighlighter()` and pass it to `new CodeHighlighting($highlighter, ...)`, as above. Don't register on the shared default (`CodeHighlighting::default()->highlighter()`): it is one instance for the whole process, so everything you add would reach every document after it.
+To turn highlighting off for a block, pass `CodeHighlighting::none()`: the block is drawn as plain text. Registering returns a new highlighter and leaves the one you called it on unchanged, so build yours with `(new PhikiHighlighter())->grammar(...)` and pass it to `new CodeHighlighting($highlighter, ...)`, as above. Calling `grammar()`, `theme()`, `alias()` or `injection()` without using the result does nothing.
 
 An injection grammar (VS Code style, with an `injectionSelector` and `patterns`) is merged into each grammar listed in `into`, named by scope. It applies when one of those is the block's language, not where that grammar is only embedded inside another. Register the host grammars first (in config, `grammars` is read before `injections`); bundled ones are already there. A registered grammar can be embedded in another by its scope name. A path that doesn't exist, or a file that isn't a valid grammar or theme, throws when the highlighter is built, and in Laravel the message names the config key, such as `quoin.code.grammars.demo`.
 

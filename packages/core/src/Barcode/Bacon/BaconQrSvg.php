@@ -12,7 +12,7 @@ use BaconQrCode\Renderer\Image\{ImageBackEndInterface, ImagickImageBackEnd, SvgI
 use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\Module\{DotsModule, RoundnessModule, SquareModule};
 use BaconQrCode\Renderer\RendererStyle\{EyeFill, Fill, Gradient, GradientType, RendererStyle};
-use Quoin\Barcode\{ErrorCorrection, QrDesign, QrEyes, QrGradient, QrShape};
+use Quoin\Barcode\{ErrorCorrection, QrDesign, QrEyes, QrGradientType, QrShape};
 use Quoin\Exception\{InvalidValue, MissingPackage};
 use Quoin\Value\Color;
 
@@ -132,14 +132,14 @@ final class BaconQrSvg
         };
     }
 
-    private static function gradientType(QrGradient $type): GradientType
+    private static function gradientType(QrGradientType $type): GradientType
     {
         return match ($type) {
-            QrGradient::Horizontal => GradientType::HORIZONTAL(),
-            QrGradient::Vertical => GradientType::VERTICAL(),
-            QrGradient::Diagonal => GradientType::DIAGONAL(),
-            QrGradient::InverseDiagonal => GradientType::INVERSE_DIAGONAL(),
-            QrGradient::Radial => GradientType::RADIAL(),
+            QrGradientType::Horizontal => GradientType::HORIZONTAL(),
+            QrGradientType::Vertical => GradientType::VERTICAL(),
+            QrGradientType::Diagonal => GradientType::DIAGONAL(),
+            QrGradientType::InverseDiagonal => GradientType::INVERSE_DIAGONAL(),
+            QrGradientType::Radial => GradientType::RADIAL(),
         };
     }
 
