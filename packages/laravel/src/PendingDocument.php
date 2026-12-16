@@ -19,6 +19,7 @@ final class PendingDocument
     private ?PendingHtml $html = null;
     private ?PendingOutput $docx = null;
 
+    /** @internal Built by the manager's `view()` and `make()`. */
     public function __construct(
         private readonly Document $document,
         private readonly QuoinManager $manager,

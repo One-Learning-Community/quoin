@@ -110,7 +110,7 @@ This example builds something specific to an app from the decorators. The decora
 ```blade
 @foreach ($items as $item)
   @if ($item['type'] === 'instruction')
-    <x-doc::callout type="note" :title="$item['prompt']">{{ $item['text'] }}</x-doc::callout>
+    <x-doc::callout tone="note" :title="$item['prompt']">{{ $item['text'] }}</x-doc::callout>
     @continue
   @endif
 

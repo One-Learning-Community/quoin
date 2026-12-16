@@ -28,7 +28,7 @@ final class PdfAConfigTest extends TestCase
     {
         config(['quoin.pdfa' => '2u']);
 
-        $this->assertSame(PdfA::A2u, Quoin::pdfOptions()->pdfA());
+        $this->assertSame(PdfA::A2u, app(\Quoin\Laravel\QuoinManager::class)->pdfOptions()->pdfA());
         $this->assertTrue($this->isPdfA($this->document()->pdf()->toString()));
     }
 

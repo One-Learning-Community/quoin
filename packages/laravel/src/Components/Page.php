@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Quoin\Laravel\Components;
 
 use Illuminate\Support\Str;
+use Quoin\Laravel\Rendering\QuoinComponent;
 use Quoin\Laravel\Tag;
 use Quoin\Exception\{InvalidValue, UnknownAttribute};
 use Quoin\Exception\InvalidStructure;

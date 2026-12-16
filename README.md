@@ -89,7 +89,7 @@ Preview routes render each document with sample data at a fixed URL while you wo
 - Archival PDFs: PDF/A-1b through 3a, the examples validated with veraPDF in CI.
 - AES-256 encryption with permissions.
 - HTML export from the same template, and Word export with `quoin/docx`, which writes real Word headings, lists, tables and a table of contents field.
-- Decorators: ready-made card, callout, blockquote, section, field, choice list, key-value list, badge (also inline in a line of text), stat, totals and signature, restyled from the theme (`<x-doc::callout type="warning">`).
+- Decorators: ready-made card, callout, blockquote, section, field, choice list, key-value list, badge (also inline in a line of text), stat, totals and signature, restyled from the theme (`<x-doc::callout tone="warning">`).
 - Composition: your own Blade components can contain `<x-doc::*>` tags (see `examples/laravel/views/components`).
 - Strict, readable errors for unknown attributes, bad values and invalid structure.
 

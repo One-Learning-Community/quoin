@@ -6,7 +6,6 @@ namespace Quoin\Laravel\Rendering;
 
 use Quoin\Laravel\Tag;
 use Quoin\Exception\InvalidStructure;
-use Quoin\Laravel\Components\HeaderRows;
 use Quoin\Decorator\Badge;
 use Quoin\Decorator\ChoiceOption;
 use Quoin\Decorator\KeyValuePair;

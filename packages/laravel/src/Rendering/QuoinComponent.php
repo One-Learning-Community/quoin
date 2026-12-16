@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Quoin\Laravel\Components;
+namespace Quoin\Laravel\Rendering;
 
 use Quoin\Laravel\{Tag, ThemeConfig};
 use Closure;
@@ -115,6 +115,22 @@ abstract class QuoinComponent extends Component
         return ThemeConfig::override($value, $where, app(QuoinManager::class)->fontFamilies());
     }
 
+    /**
+     * The tone a callout or badge names: `tone`, or `type` as its alias. Giving both is an error.
+     *
+     * @param array<string, mixed> $own
+     * @return array{string, string}|null the attribute used and its value, or null when neither is given
+     */
+    final protected function toneOwn(array $own): ?array
+    {
+        if (isset($own['tone']) && isset($own['type'])) {
+            throw new InvalidArgument('Use tone or type, not both.');
+        }
+        $key = isset($own['tone']) ? 'tone' : (isset($own['type']) ? 'type' : null);
+
+        return $key === null ? null : [$key, $this->scalarOwn($own[$key], $key)];
+    }
+
     /** @param array<string, mixed> $data */
     abstract protected function build(array $data): object;
 
@@ -158,7 +174,7 @@ abstract class QuoinComponent extends Component
                     $value = htmlspecialchars_decode($value, ENT_QUOTES);
                 }
                 // Pre's compile-time start mark lands in a string attribute that only mentions a pre tag.
-                $value = Pre::unmark($value);
+                $value = PreMark::unmark($value);
             }
             if ($key === 'style' || in_array($key, $this->ownAttributes(), true)) {
                 $own[$key] = $value;

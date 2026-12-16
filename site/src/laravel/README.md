@@ -29,6 +29,8 @@ Route::get('/hello', fn () => Quoin::view('pdf.hello', ['name' => 'Ada'])->pdf()
 | `->html()` | a `PendingHtml`; see [HTML export](/guide/html-export.md) |
 | `->docx()` | a `PendingOutput` for a Word file. Needs `quoin/docx`, or it throws `MissingExporter`; see [Word export](/guide/word-export.md) |
 | `->theme($values)` | a copy with a theme override; see [Theme per document or page](#theme-per-document-or-page) |
+| `->tagged()` | a copy whose PDF is accessible (tagged, PDF/UA-1); overrides `quoin.tagged` |
+| `->pdfA($level)` | a copy whose PDF is archival PDF/A at that level (`null` for a regular PDF); overrides `quoin.pdfa` |
 | `->encrypt($password)` | a copy whose PDF needs a password; see [Passwords](/guide/passwords-and-signatures.md) |
 | `->document()` | the core `Document` the view built |
 | `Quoin::make($document)` | a `PendingDocument` for a document built in PHP |

@@ -6,6 +6,7 @@ namespace Quoin\Laravel\Components;
 
 use Quoin\Exception\{InvalidValue, UnknownAttribute};
 use Quoin\Exception\InvalidStructure;
+use Quoin\Laravel\Rendering\QuoinComponent;
 use Quoin\Laravel\Tag;
 use Quoin\Style\Anchor;
 

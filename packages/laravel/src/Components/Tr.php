@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Quoin\Laravel\Components;
 
 use Quoin\Laravel\Rendering\NodeRegistry;
+use Quoin\Laravel\Rendering\QuoinComponent;
 use Quoin\Laravel\Tag;
 use Quoin\Exception\InvalidStructure;
 use Quoin\TableCell;

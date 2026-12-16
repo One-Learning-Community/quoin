@@ -101,7 +101,7 @@ final class EquationComponentTest extends TestCase
 
     public function test_math_font_config_applied(): void
     {
-        self::assertFalse(Quoin::pdfOptions()->fonts()->hasCustomMathFont());
+        self::assertFalse(app(\Quoin\Laravel\QuoinManager::class)->pdfOptions()->fonts()->hasCustomMathFont());
 
         $path = sys_get_temp_dir() . '/quoin-math-font-' . uniqid() . '.ttf';
         copy(\Phactorial\Math::stixTwoMathPath(), $path);
@@ -109,7 +109,7 @@ final class EquationComponentTest extends TestCase
             config(['quoin.math_font' => $path]);
             $this->fresh();
 
-            $fonts = Quoin::pdfOptions()->fonts();
+            $fonts = app(\Quoin\Laravel\QuoinManager::class)->pdfOptions()->fonts();
             self::assertTrue($fonts->hasCustomMathFont());
             self::assertSame($path, $fonts->mathFontPath());
         } finally {
@@ -124,8 +124,8 @@ final class EquationComponentTest extends TestCase
         config(['quoin.math_font' => $fira]);
         $this->fresh();
 
-        self::assertSame($fira, Quoin::pdfOptions()->fonts()->mathFontPath());
-        $pdf = \Quoin\Document::make(\Quoin\Page::a4()->body(\Quoin\Equation::of(\Phactorial\Math::tex('\\sqrt{x^2 + 1}'))))->toPdf(Quoin::pdfOptions())->bytes();
+        self::assertSame($fira, app(\Quoin\Laravel\QuoinManager::class)->pdfOptions()->fonts()->mathFontPath());
+        $pdf = \Quoin\Document::make(\Quoin\Page::a4()->body(\Quoin\Equation::of(\Phactorial\Math::tex('\\sqrt{x^2 + 1}'))))->toPdf(app(\Quoin\Laravel\QuoinManager::class)->pdfOptions())->bytes();
         self::assertStringContainsString('/FontFile3', $pdf); // the CFF font program
     }
 
@@ -135,7 +135,7 @@ final class EquationComponentTest extends TestCase
         $this->fresh();
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessageMatches('/quoin\.math_font.*has no MATH table/');
-        Quoin::pdfOptions();
+        app(\Quoin\Laravel\QuoinManager::class)->pdfOptions();
     }
 
     public function test_missing_math_font_config_message(): void
@@ -144,7 +144,7 @@ final class EquationComponentTest extends TestCase
         $this->fresh();
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('quoin.math_font');
-        Quoin::pdfOptions();
+        app(\Quoin\Laravel\QuoinManager::class)->pdfOptions();
     }
 
     public function test_block_equation_inside_text_is_rejected(): void
@@ -170,7 +170,7 @@ final class EquationComponentTest extends TestCase
             $this->fresh();
             $this->expectException(\InvalidArgumentException::class);
             $this->expectExceptionMessage('quoin.math_font');
-            Quoin::pdfOptions();
+            app(\Quoin\Laravel\QuoinManager::class)->pdfOptions();
         } finally {
             unlink($file);
         }
@@ -211,7 +211,7 @@ final class EquationComponentTest extends TestCase
         try {
             config(['quoin.math_font' => basename($dir) . '/m.ttf']);
             $this->fresh();
-            self::assertSame($dir . '/m.ttf', Quoin::pdfOptions()->fonts()->mathFontPath());
+            self::assertSame($dir . '/m.ttf', app(\Quoin\Laravel\QuoinManager::class)->pdfOptions()->fonts()->mathFontPath());
         } finally {
             unlink($dir . '/m.ttf');
             rmdir($dir);

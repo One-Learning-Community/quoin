@@ -250,7 +250,7 @@ $document = Document::make(Page::letter()->body(
 
 A span whose style has horizontal padding or a border, such as a `code` style you've given padding in your theme, is drawn as a small box in the line, with its background and border around the padded text.
 
-`<badge>` draws a small pill in the line. It takes `type` (`neutral`, `note`, `tip`, `warning`, `danger` or a tone you define) and `variant`, and its label is plain text with no tags inside. In PHP, `Span::badge($text, $tone, $variant)` builds one without markup. See [Inline badges](./decorators.md#inline-badges).
+`<badge>` draws a small pill in the line. It takes `tone` (`neutral`, `note`, `tip`, `warning`, `danger` or a tone you define) and `variant` (`type` still works as an alias of `tone`), and its label is plain text with no tags inside. In PHP, `Span::badge($text, $tone, $variant)` builds one without markup. See [Inline badges](./decorators.md#inline-badges).
 
 In PHP you can also build the runs yourself:
 

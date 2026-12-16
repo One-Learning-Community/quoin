@@ -20,7 +20,7 @@ Tags marked **Style** accept every [style attribute](./style-attributes.md), plu
 | `<x-doc::view>` | `align` | Style. A generic box. |
 | `<x-doc::row>` | `align` | Style. Children side by side. |
 | `<x-doc::column>` | `align` | Style. Children top to bottom. |
-| `<x-doc::spacer>` | `size` | A fixed gap with `size`, a flexible one without. Accepts `grow` and nothing else. |
+| `<x-doc::spacer>` | `size` | A fixed gap with `size`, a flexible one without. Accepts `grow` and `style` (a named style) and nothing else. |
 | `<x-doc::column-flow>` | `columns`, `widths`, `column-gap`, `rule` | Style. Text set in [columns](/guide/layout.md#column-flow), like Word's. `columns` is 1 to 45 (default 2); `widths="2 1"` sets unequal columns as ratios; `column-gap` is one length, or one per gap (default 36pt); `rule` draws a line in each gap, bare or `rule="1pt slate-400"`. `gap` spaces the children, as on any box. No border, background, padding or size: wrap it in a `view` for those. Not inside a table cell, a row, another flow, or a header, footer, background or overlay. |
 | `<x-doc::column-break>` | none | Sends what follows to the next column; in the last column, to the next page. Only inside a `column-flow`. |
 
@@ -30,10 +30,10 @@ On boxes, `align` is short for `align-items`.
 
 | Tag | Own attributes | Notes |
 |---|---|---|
-| `<x-doc::text>` | `align`, `size`, `heading` | Style. Inline markup: `<b>`, `<i>`, `<u>`, `<s>`, `<mark>`, `<code>`, `<span>`, `<a href>`, `<br>`, `<badge type variant>`. `heading` (1 to 4) sets the heading level the document outline and a tagged PDF use, keeping the look: `<x-doc::h3 heading="2">`. |
+| `<x-doc::text>` | `align`, `size`, `heading` | Style. Inline markup: `<b>`, `<i>`, `<u>`, `<s>`, `<mark>`, `<code>`, `<span>`, `<a href>`, `<br>`, `<badge tone variant>`. `heading` (1 to 4) sets the heading level the document outline and a tagged PDF use, keeping the look: `<x-doc::h3 heading="2">`. |
 | `<x-doc::p>` | `align`, `size`, `heading` | Style. The paragraph preset. `heading` (1 to 4) sets the heading level the document outline and a tagged PDF use, keeping the look: `<x-doc::h3 heading="2">`. |
 | `<x-doc::h1>` to `<x-doc::h4>` | `align`, `size`, `heading` | Style. Heading presets. `heading` (1 to 4) sets the heading level the document outline and a tagged PDF use, keeping the look: `<x-doc::h3 heading="2">`. |
-| `<x-doc::markup>` | `html` or `text`, `styles`, `blank-paragraphs`, `images`, `toc` | Converts stored HTML or plain text, or plain HTML written in the slot (one of the three). Tags from this package in the slot are an error; components that render HTML are fine. `images` is an `ImageResolver` class name for this tag instead of `quoin.markup.images`, or `none` (lower case only) to show each image's alt text. `toc="false"` keeps every heading it converts out of tables of contents. See [Rich text](/guide/rich-text.md). |
+| `<x-doc::markup>` | `html` or `text`, `styles`, `blank-paragraphs`, `images`, `toc` | Converts stored HTML or plain text, or plain HTML written in the slot (one of the three). Tags from this package in the slot are an error; components that render HTML are fine. `images` is an `ImageResolver` class name for this tag instead of `quoin.markup.images`, or `none` (lower case only) to show each image's alt text. `toc="false"` keeps every heading it converts out of tables of contents. Takes no style attributes. See [Rich text](/guide/rich-text.md). |
 | `<x-doc::link>` | `href` | Style. `href` is required. |
 | `<x-doc::pre>` | `language`, `theme`, `label`, `variant` | Style. A preformatted block in the `pre` style. With `language` it is a [code block](/guide/text.md#code-blocks): colored by a TextMate `theme` (default `quoin-light`), with a `label` (default the language's name in capitals; `false` hides it) and a `variant`, `strip` (label in a header bar) or `caption` (label above the box, rule on the left). `theme`, `label` and `variant` need a `language`. Highlighting needs `phiki/phiki`. The content is literal: tags are not parsed and entities are decoded, so `{{ $code }}` comes out exactly as the variable's value. The first and last blank lines are dropped and the common leading indentation is removed (put `{{ $code }}` right after the opening tag, or at the same indentation as the rest of the block; the first line's indentation counts too). Components inside are an error. The tag is found by a compile step that runs on every Blade view in the app, so a PHP string holding a literal `<x-doc::pre>` tag in an ordinary (non-document) view gets an invisible U+E000 character after it. If you wrap a pre in your own component (`<x-doc::pre>{{ $slot }}</x-doc::pre>`), Blade trims the outer slot before the pre sees it: the first line loses its indentation and later lines keep theirs, so give the slot content that starts at the left edge or has an unindented first line. |
 | `<x-doc::code>` | none | Style, applied to the span. Inline code in the `code` style, for use inside `<x-doc::text>`, `<x-doc::p>` and the other text tags. The content is literal text. In PHP, `Span::code($text)` or `Text::code($text)`. |
@@ -55,7 +55,7 @@ On text tags, `align` is `text-align` and `size` is `font-size`.
 | Tag | Own attributes | Notes |
 |---|---|---|
 | `<x-doc::table>` | `columns`, `repeat-header` | Style. An optional `<x-doc::thead>` first, then `<x-doc::tr>` rows. |
-| `<x-doc::thead>` | none | Cells for one header row, or `<x-doc::tr>` rows for several. |
+| `<x-doc::thead>` | none | Cells for one header row, or `<x-doc::tr>` rows for several. Any attribute is an error. |
 | `<x-doc::tr>` | none | Style. Holds `<x-doc::td>` and `<x-doc::th>`. |
 | `<x-doc::td>`, `<x-doc::th>` | `colspan`, `rowspan`, `align` | Style. `th` is a bold header cell. |
 
@@ -69,14 +69,14 @@ On text tags, `align` is `text-align` and `size` is `font-size`.
 | `<x-doc::qr-code>` | `value`, `level`, `quiet-zone`, `shape`, `eyes`, `eye-color`, `gradient`, `gradient-type`, `alt` | Style. `alt` is the alternative text, `QR code: <value>` by default; `alt=""` marks the code decorative. `level` is `L`, `M`, `Q` or `H`. Square: size it with `width`. `shape` is `square`, `rounded` or `dots` (the last two raise `level` to at least `Q`); `eyes` is `square`, `dot` or `pointy`; `gradient` is two colors. Styling needs `bacon/bacon-qr-code`; see [Styled QR codes](/guide/images-and-links.md#styled-qr-codes). No content. |
 | `<x-doc::equation>` | `math` or `tex`, `alt` | Style. A block equation. `math` is a string or a node built with `Phactorial\Math`. `alt` is the formula's alternative text in a tagged PDF; without it the formula's linear text is used, and `alt=""` marks it decorative. No content. Inside a text tag it is an error; use `<x-doc::math>`. See [Equations](/guide/equations.md). |
 | `<x-doc::math>` | `math` or `tex`, `alt` | Inside a text tag, an inline equation (`Span::math()`), with no style attributes. Anywhere else it is a block equation, like `<x-doc::equation>`. No content. It can't sit inside a raw inline HTML tag (`<b>`, `<a>`); that throws. |
-| `<x-doc::node>` | `node` | Embeds a `Node` or `Component` built in PHP. |
+| `<x-doc::node>` | `node` | Embeds a `Node` or `Component` built in PHP. Takes no style attributes. |
 
 ## Decorators
 
 | Tag | Own attributes | Notes |
 |---|---|---|
 | `<x-doc::card>` | `title`, `heading`, `variant` | Style. `title` also works as a slot. `heading` (1 to 4) makes the title a heading, see [Titles as headings](/guide/decorators.md#titles-as-headings). |
-| `<x-doc::callout>` | `type`, `title`, `variant` | Style. `type`: `note`, `tip`, `warning`, `danger`, or a tone you define. |
+| `<x-doc::callout>` | `tone`, `title`, `variant` | Style. `tone`: `note`, `tip`, `warning`, `danger`, or a tone you define. `type` is an alias; giving both is an error. |
 | `<x-doc::blockquote>` | `cite`, `variant` | Style. `cite` also works as a slot. |
 | `<x-doc::section>` | `title`, `number`, `rule`, `heading`, `variant` | Style. `title` also works as a slot. `heading` (1 to 4) makes the title a heading, see [Titles as headings](/guide/decorators.md#titles-as-headings). |
 | `<x-doc::field>` | `label`, `placeholder`, `lines`, `variant` | Style. `label` also works as a slot. `lines` is a positive integer. |
@@ -87,6 +87,6 @@ On text tags, `align` is `text-align` and `size` is `font-size`.
 | `<x-doc::totals>` | `variant` | Style. Holds only `<x-doc::kv>` rows: labels on the left, amounts right-aligned. 45% wide at the right by default. |
 | `<x-doc::stat>` | `label`, `note`, `variant` | Style. The content is the value, with inline tags. `label` and `note` also work as slots. |
 | `<x-doc::signature>` | `name`, `role`, `date`, `variant` | Style. The content sits on the line (an image, a typed name, or nothing). `name`, `role` and `date` also work as slots. |
-| `<x-doc::badge>` | `type`, `variant` | Style. `type`: `neutral`, `note`, `tip`, `warning`, `danger`, or a tone you define. Inside a text tag it is an inline badge, see [Inline badges](/guide/decorators.md#inline-badges). |
+| `<x-doc::badge>` | `tone`, `variant` | Style. `tone`: `neutral`, `note`, `tip`, `warning`, `danger`, or a tone you define. `type` is an alias; giving both is an error. Inside a text tag it is an inline badge, see [Inline badges](/guide/decorators.md#inline-badges). |
 
 `variant` makes a decorator also apply `<name>.<variant>` for each part it styles; see [Decorators](/guide/decorators.md).

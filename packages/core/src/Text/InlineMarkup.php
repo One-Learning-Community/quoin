@@ -120,7 +120,7 @@ final class InlineMarkup
             self::flush($text, $spans, $base === null ? $style : $inner, $base, $href, self::named($stack));
             $stack[] = ['tag' => $name, 'style' => $style, 'href' => $href, 'inner' => $inner, 'base' => $base];
             if ($name === 'badge') {
-                $badgeOpts = [$attrs['type'] ?? 'neutral', $attrs['variant'] ?? null]; // badges don't nest, so one slot will do
+                $badgeOpts = [$attrs['tone'] ?? $attrs['type'] ?? 'neutral', $attrs['variant'] ?? null]; // badges don't nest, so one slot will do
             }
             if ($name === 'code' && $base === null) {
                 $base = $style;
@@ -206,16 +206,19 @@ final class InlineMarkup
     }
 
     /**
-     * A badge's own attributes are checked here (it takes no style); a bad tone or variant fails when the span is built.
+     * A badge's own attributes are checked here (it takes no style; `type` is an alias of `tone`); a bad tone or variant fails when the span is built.
      *
      * @param array<string, string> $attrs
      */
     private static function badgeAttrs(array $attrs, string $markup): Style
     {
         foreach (array_keys($attrs) as $key) {
-            if ($key !== 'type' && $key !== 'variant') {
+            if ($key !== 'tone' && $key !== 'type' && $key !== 'variant') {
                 throw self::notAllowed($markup, '<badge ' . $key . '>');
             }
+        }
+        if (isset($attrs['tone'], $attrs['type'])) {
+            throw InvalidValue::for('inline markup', $markup)->because('use tone or type, not both');
         }
         return new Style();
     }

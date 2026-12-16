@@ -7,6 +7,7 @@ namespace Quoin\Laravel\Components;
 use Quoin\Decorator\KeyValuePair;
 use Quoin\Exception\InvalidStructure;
 use Quoin\Laravel\Rendering\NodeRegistry;
+use Quoin\Laravel\Rendering\QuoinComponent;
 use Quoin\Laravel\Tag;
 
 /**

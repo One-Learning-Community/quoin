@@ -20,9 +20,6 @@ final class ThemeConfig
     /** The `$where` of `quoin.theme`, whose messages name the config key rather than a call site. */
     public const string CONFIG = 'in config quoin.theme';
 
-    /** The keys `quoin.theme` accepts; the rest of {@see self::KEYS} are for overrides only. */
-    public const array CONFIG_KEYS = ['font_family', 'mono_family', 'font_size', 'color', 'line_height'];
-
     public const array KEYS = ['font_family', 'mono_family', 'font_size', 'color', 'line_height', 'code_theme', 'styles'];
 
     /**
@@ -34,15 +31,8 @@ final class ThemeConfig
     {
         $config = $where === self::CONFIG;
         foreach (array_keys($values) as $key) {
-            if ($config) {
-                $hint = match ($key) {
-                    'code_theme' => '; set the code theme with quoin.code.theme',
-                    'styles' => '; define named styles in quoin.styles',
-                    default => '',
-                };
-                if ($hint !== '' || !in_array($key, self::KEYS, true)) {
-                    throw new InvalidArgument("Unknown key quoin.theme.$key" . ($hint ?: '; allowed keys: ' . implode(', ', self::CONFIG_KEYS)));
-                }
+            if ($config && !in_array($key, self::KEYS, true)) {
+                throw new InvalidArgument("Unknown key quoin.theme.$key; allowed keys: " . implode(', ', self::KEYS));
             }
             if (!in_array($key, self::KEYS, true)) {
                 throw new InvalidArgument('Unknown theme key ' . var_export($key, true) . " $where; allowed keys: " . implode(', ', self::KEYS));
@@ -93,7 +83,7 @@ final class ThemeConfig
             lineHeight: $height,
             monoFamily: $mono,
             codeTheme: $code,
-            styles: $config ? [] : self::styles($values['styles'] ?? [], $where, $label('styles')),
+            styles: self::styles($values['styles'] ?? [], $where, $label('styles')),
         );
     }
 

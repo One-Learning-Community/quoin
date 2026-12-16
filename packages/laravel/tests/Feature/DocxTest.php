@@ -38,12 +38,7 @@ final class DocxTest extends TestCase
 
     public function testMissingPackageSaysHowToInstallIt(): void
     {
-        $manager = new class (app(NodeRegistry::class), app(PreviewRegistry::class)) extends QuoinManager {
-            protected static function docxExporterClass(): string
-            {
-                return 'Missing\\Exporter';
-            }
-        };
+        $manager = new QuoinManager(app(NodeRegistry::class), app(PreviewRegistry::class), docxExporterClass: 'Missing\\Exporter');
 
         $this->expectException(MissingExporter::class);
         $this->expectExceptionMessage('DOCX export needs quoin/docx: run "composer require quoin/docx".');
@@ -139,12 +134,7 @@ final class DocxTest extends TestCase
     #[DefineEnvironment('previewLocal')]
     public function testDocxPreviewWithoutThePackageIsNotFound(): void
     {
-        app()->instance(QuoinManager::class, new class (app(NodeRegistry::class), app(PreviewRegistry::class)) extends QuoinManager {
-            protected static function docxExporterClass(): string
-            {
-                return 'Missing\\Exporter';
-            }
-        });
+        app()->instance(QuoinManager::class, new QuoinManager(app(NodeRegistry::class), app(PreviewRegistry::class), docxExporterClass: 'Missing\\Exporter'));
         Quoin::preview('pdf.hello', ['name' => 'World']);
 
         $response = $this->get('/_quoin/pdf.hello?format=docx');

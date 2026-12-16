@@ -9,6 +9,7 @@ use Quoin\Decorator\KeyValueList;
 use Quoin\Decorator\KeyValuePair;
 use Quoin\Exception\InvalidValue;
 use Quoin\Exception\InvalidStructure;
+use Quoin\Laravel\Rendering\QuoinComponent;
 use Quoin\Laravel\Tag;
 use Quoin\Value\Length;
 use Quoin\Value\Percent;

@@ -154,7 +154,7 @@ Quoin::view('pdf.invoice', $data)
     ->pdf();
 ```
 
-The keys are `font_family`, `mono_family`, `font_size` (points, a number), `color`, `line_height`, `code_theme` and `styles` (in the shape of `quoin.styles`); the first five work as in `quoin.theme`. The order is: config, the view's `<x-doc::document :theme>`, the controller's `->theme()`, then the page's `:theme`.
+The keys are `font_family`, `mono_family`, `font_size` (points, a number), `color`, `line_height`, `code_theme` and `styles` (in the shape of `quoin.styles`); `quoin.theme` takes the same keys. The order is: config, the view's `<x-doc::document :theme>`, the controller's `->theme()`, then the page's `:theme`.
 
 Unlike `quoin.styles`, which replaces a built-in style of the same name, a named style in an override merges onto the existing one. A bad value, such as an unknown color, throws an error. In Laravel, so does a font family that isn't bundled or registered, and the error names the tag or call it came from. In PHP the PDF export fails with `FontNotFound` without naming the override, and HTML and Word accept the name.
 

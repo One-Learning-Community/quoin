@@ -69,7 +69,7 @@ export const samples = [
     source: `<x-doc::column class="gap-3 p-4 bg-slate-50 rounded-lg keep-together">
     <x-doc::text class="text-xl font-bold text-slate-900">Ada Lovelace</x-doc::text>
     <x-doc::row class="gap-2 mt-2" justify="end">
-        <x-doc::badge type="tip">Notes</x-doc::badge>
+        <x-doc::badge tone="tip">Notes</x-doc::badge>
     </x-doc::row>
 </x-doc::column>`,
   },

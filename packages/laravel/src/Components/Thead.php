@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Quoin\Laravel\Components;
 
+use Quoin\Laravel\Rendering\HeaderRows;
 use Quoin\Laravel\Rendering\NodeRegistry;
+use Quoin\Laravel\Rendering\QuoinComponent;
 use Quoin\Laravel\Tag;
 use Quoin\Exception\InvalidStructure;
 use Quoin\TableCell;
@@ -15,6 +17,7 @@ final class Thead extends QuoinComponent
 {
     protected function build(array $data): object
     {
+        $this->rejectStyleAttributes($data);
         $children = $this->rawChildren($data, [TableCell::class, TableRow::class]);
         $cells = array_filter($children, fn ($c) => $c instanceof TableCell);
         $rows = array_filter($children, fn ($c) => $c instanceof TableRow);

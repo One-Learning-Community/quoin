@@ -9,6 +9,7 @@ use Quoin\Exception\InvalidArgument;
 use Quoin\Exception\InvalidStructure;
 use Quoin\Laravel\QuoinManager;
 use Quoin\Laravel\Rendering\NodeRegistry;
+use Quoin\Laravel\Rendering\QuoinComponent;
 use Quoin\Laravel\Tag;
 use Quoin\Markup\{BlankParagraphs, Markup as Converter, MarkupOptions, StyleMode};
 
@@ -34,6 +35,7 @@ final class Markup extends QuoinComponent
 
     protected function build(array $data): object
     {
+        $this->rejectStyleAttributes($data);
         $slot = $this->slotHtml($data);
         $given = ($this->html !== MarkupAbsent::Value) + ($this->text !== MarkupAbsent::Value) + ($slot !== null);
         if ($given !== 1) {

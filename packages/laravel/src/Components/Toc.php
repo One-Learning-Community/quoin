@@ -6,6 +6,7 @@ namespace Quoin\Laravel\Components;
 
 use Quoin\Exception\InvalidValue;
 use Quoin\Exception\InvalidStructure;
+use Quoin\Laravel\Rendering\QuoinComponent;
 use Quoin\Laravel\Tag;
 
 /** @internal Engine detail, not public API. It may change in any release. */

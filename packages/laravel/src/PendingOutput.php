@@ -23,6 +23,8 @@ final class PendingOutput implements Attachable, Responsable
     private ?Output $output = null;
 
     /**
+     * @internal Built by the pending document's `pdf()`, `docx()` and `html()`.
+     *
      * @param \Closure(): Output $render
      * @param string|null $extension the format's file extension, so a default name needs no render; null asks the output
      * @param string|null $mime the format's MIME type, so an attachment needs no render to be described; null asks the output

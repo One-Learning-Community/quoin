@@ -57,7 +57,7 @@ A tinted box with a colored bar down the left side, for notes and warnings.
 ::: code-tabs#style
 @tab Blade
 ```blade
-<x-doc::callout type="warning" title="Before you start">
+<x-doc::callout tone="warning" title="Before you start">
   Answers cannot be changed once submitted.
 </x-doc::callout>
 ```
@@ -234,7 +234,7 @@ Labels and values in two aligned columns.
 <x-doc::key-value label-width="30%">
   <x-doc::kv label="Respondent">Jane Smith</x-doc::kv>
   <x-doc::kv label="Submitted">2026-03-02 14:30</x-doc::kv>
-  <x-doc::kv label="Overall"><x-doc::badge type="tip">Agree</x-doc::badge></x-doc::kv>
+  <x-doc::kv label="Overall"><x-doc::badge tone="tip">Agree</x-doc::badge></x-doc::kv>
 </x-doc::key-value>
 ```
 @tab PHP
@@ -262,7 +262,7 @@ A small rounded label, for statuses and tags.
 ::: code-tabs#style
 @tab Blade
 ```blade
-<x-doc::badge type="warning">Overdue</x-doc::badge>
+<x-doc::badge tone="warning">Overdue</x-doc::badge>
 ```
 @tab PHP
 ```php
@@ -279,20 +279,20 @@ The tones are `neutral` (the default), `note`, `tip`, `warning` and `danger`, ma
 
 ### Inline badges
 
-To put a badge in the middle of a line of text, use it inside a text tag. In Blade, `<x-doc::badge>` inside a text tag (`<x-doc::text>`, `<x-doc::p>`, a heading `<x-doc::h1>` to `<x-doc::h4>`, or the value of a stat) is an inline badge, and anywhere else it is the block badge above. A list item or table cell holds blocks, so a badge tag there is a block badge: write it as markup in the cell's text (`<badge type="tip">New</badge>`) or wrap the line in `<x-doc::p>`. In inline markup it is `<badge>`, with the same `type` and `variant` attributes.
+To put a badge in the middle of a line of text, use it inside a text tag. In Blade, `<x-doc::badge>` inside a text tag (`<x-doc::text>`, `<x-doc::p>`, a heading `<x-doc::h1>` to `<x-doc::h4>`, or the value of a stat) is an inline badge, and anywhere else it is the block badge above. A list item or table cell holds blocks, so a badge tag there is a block badge: write it as markup in the cell's text (`<badge tone="tip">New</badge>`) or wrap the line in `<x-doc::p>`. In inline markup it is `<badge>`, with the same `tone` and `variant` attributes.
 
 ::: code-tabs#style
 @tab Blade
 ```blade
 <x-doc::text>
-  The call returns <x-doc::badge type="tip">201</x-doc::badge> and the new record.
+  The call returns <x-doc::badge tone="tip">201</x-doc::badge> and the new record.
 </x-doc::text>
 ```
 @tab Markup
 ```php
 use Quoin\Text;
 
-Text::markup('The call returns <badge type="tip">201</badge> and the new record.');
+Text::markup('The call returns <badge tone="tip">201</badge> and the new record.');
 ```
 @tab PHP
 ```php
@@ -441,8 +441,8 @@ To add a tone, define its styles and use its name:
 ```
 
 ```blade
-<x-doc::callout type="success" title="Submitted">Thank you.</x-doc::callout>
-<x-doc::badge type="success">Passed</x-doc::badge>
+<x-doc::callout tone="success" title="Submitted">Thank you.</x-doc::callout>
+<x-doc::badge tone="success">Passed</x-doc::badge>
 ```
 
 ### Variants
@@ -457,7 +457,7 @@ A variant restyles every part of a decorator at once. `variant="compact"` makes 
 ```
 
 ```blade
-<x-doc::callout type="tip" title="Shortcut" variant="compact">...</x-doc::callout>
+<x-doc::callout tone="tip" title="Shortcut" variant="compact">...</x-doc::callout>
 ```
 
 ```php

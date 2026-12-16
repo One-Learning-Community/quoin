@@ -17,8 +17,7 @@ use Quoin\Markup\{BlankParagraphs, MarkupOptions, StyleMode};
 use Quoin\Style\{Style, Theme};
 use Quoin\Text\{FontFace, FontSet};
 
-/** Not final only so tests can stand in a missing exporter; see docxExporterClass(). */
-class QuoinManager
+final class QuoinManager
 {
     use Macroable;
 
@@ -32,9 +31,18 @@ class QuoinManager
     /** @var array<string, \Closure> markup image resolvers by class name without a leading backslash, one instance per class */
     private array $imageResolvers = [];
 
-    /** @internal The container builds the manager. */
-    public function __construct(private readonly NodeRegistry $registry, private readonly PreviewRegistry $previews)
-    {
+    /**
+     * @param string|null $docxExporterClass test seam: the Word exporter's class name, default quoin/docx's
+     * @param bool|null $phikiAvailable test seam: whether phiki/phiki counts as installed, default asks the class
+     *
+     * @internal The container builds the manager; the arguments after the registries are for tests.
+     */
+    public function __construct(
+        private readonly NodeRegistry $registry,
+        private readonly PreviewRegistry $previews,
+        private readonly ?string $docxExporterClass = null,
+        private readonly ?bool $phikiAvailable = null,
+    ) {
     }
 
     /** @param \Closure|array<string, mixed> $data */
@@ -75,13 +83,21 @@ class QuoinManager
         return new PendingDocument($doc, $this);
     }
 
-    /** Options shared by every format: theme, fonts, warning sink and strict mode. */
+    /**
+     * Options shared by every format: theme, fonts, warning sink and strict mode.
+     *
+     * @internal
+     */
     public function exportOptions(): ExportOptions
     {
         return $this->export ??= $this->buildExportOptions();
     }
 
-    /** @return list<string> the bundled and registered font family names */
+    /**
+     * @return list<string> the bundled and registered font family names
+     *
+     * @internal
+     */
     public function fontFamilies(): array
     {
         return array_map(static fn (FontFace $face): string => $face->family, $this->exportOptions()->fonts()->effectiveFaces());
@@ -117,11 +133,13 @@ class QuoinManager
         return $this->docx = new $class(theme: $base->theme(), fonts: $base->fonts(), onWarning: $base->onWarning(), strict: $base->strict(), tocPageNumbers: $pageNumbers, rsvgConvert: $rsvg);
     }
 
+    /** @internal */
     public function pdfOptions(): PdfOptions
     {
         return $this->pdf ??= $this->buildPdfOptions();
     }
 
+    /** @internal */
     public function htmlOptions(): HtmlOptions
     {
         return $this->html ??= $this->buildHtmlOptions();
@@ -136,7 +154,7 @@ class QuoinManager
      */
     public function docxExporter(): Exporter
     {
-        $class = static::docxExporterClass();
+        $class = $this->docxExporterClass ?? 'Quoin\\Docx\\DocxExporter';
         if (!class_exists($class) || !is_subclass_of($class, Exporter::class)) {
             throw MissingExporter::for('docx', 'quoin/docx');
         }
@@ -144,18 +162,21 @@ class QuoinManager
         return new $class();
     }
 
-    protected static function docxExporterClass(): string
-    {
-        return 'Quoin\\Docx\\DocxExporter';
-    }
-
-    /** Options for `<x-doc::markup>`, built from `quoin.markup` on first use. */
+    /**
+     * Options for `<x-doc::markup>`, built from `quoin.markup` on first use.
+     *
+     * @internal
+     */
     public function markupOptions(): MarkupOptions
     {
         return $this->markup ??= $this->buildMarkupOptions();
     }
 
-    /** Code block highlighting, built from `quoin.code` on first use. */
+    /**
+     * Code block highlighting, built from `quoin.code` on first use.
+     *
+     * @internal
+     */
     public function codeHighlighting(): CodeHighlighting
     {
         return $this->code ??= $this->buildCodeHighlighting();
@@ -166,6 +187,8 @@ class QuoinManager
      * shared by every markup tag naming it, and by `quoin.markup.images` when that names the same class.
      *
      * @return \Closure(string): ?string
+     *
+     * @internal
      */
     public function markupImageResolver(mixed $class): \Closure
     {
@@ -218,7 +241,11 @@ class QuoinManager
         return new MarkupOptions(styles: $mode, images: $images === null ? null : $this->sharedImageResolver($images, 'markup.images'), blankParagraphs: $paragraphs, code: $this->markupCode(), toc: $toc);
     }
 
-    /** What markup gets for code: the configured highlighting, or false when `quoin.markup.highlight` is off. */
+    /**
+     * What markup gets for code: the configured highlighting, or false when `quoin.markup.highlight` is off.
+     *
+     * @internal
+     */
     public function markupCode(): CodeHighlighting|false
     {
         $highlight = config('quoin.markup.highlight', true);
@@ -265,7 +292,7 @@ class QuoinManager
 
         $custom = $maps['grammars'] !== [] || $maps['themes'] !== [] || $maps['aliases'] !== [] || $injections !== [];
         $highlighter = null;
-        if ($custom && $this->phikiAvailable()) {
+        if ($custom && $this->phikiInstalled()) {
             // Registration order matters: grammars before the injections that name them.
             $highlighter = new PhikiHighlighter();
             foreach ($maps['grammars'] as $name => $path) {
@@ -284,13 +311,13 @@ class QuoinManager
 
         $theme ??= CodeTheme::DEFAULT;
 
-        return $this->phikiAvailable() ? new CodeHighlighting($highlighter, $theme, $variant) : CodeHighlighting::none($theme, $variant);
+        return $this->phikiInstalled() ? new CodeHighlighting($highlighter, $theme, $variant) : CodeHighlighting::none($theme, $variant);
     }
 
     /** Whether phiki/phiki is installed; without it custom code config is validated but not registered. */
-    protected function phikiAvailable(): bool
+    private function phikiInstalled(): bool
     {
-        return PhikiHighlighter::available();
+        return $this->phikiAvailable ?? PhikiHighlighter::available();
     }
 
     /** @param \Closure(): PhikiHighlighter $register */
@@ -434,7 +461,11 @@ class QuoinManager
         );
     }
 
-    /** The `html.font_url` resolver, or null when unset. Also used by the LocalFonts binding. */
+    /**
+     * The `html.font_url` resolver, or null when unset. Also used by the LocalFonts binding.
+     *
+     * @internal
+     */
     public static function fontUrlResolver(): ?\Closure
     {
         return self::resolver('html.font_url', Html\FontUrlResolver::class);

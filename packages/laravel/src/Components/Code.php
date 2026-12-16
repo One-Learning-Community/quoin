@@ -8,6 +8,7 @@ use Quoin\Exception\InvalidValue;
 use Quoin\Exception\UnknownAttribute;
 use Quoin\Exception\InvalidStructure;
 use Quoin\Laravel\Rendering\NodeRegistry;
+use Quoin\Laravel\Rendering\QuoinComponent;
 use Quoin\Laravel\Tag;
 use Quoin\Span;
 use Quoin\Style\Style;
