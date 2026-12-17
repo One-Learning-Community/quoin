@@ -85,18 +85,34 @@ A failing visual test writes the actual and diff images to `packages/core/tests/
 
 ## Benchmark
 
-`packages/core/bench` renders a 10-page transcript. `run.php` does one warm-up render, then times 5 renders in the same
-process and reports their median; run it with Xdebug off and OPcache on. This is a warm in-process figure: a cold
-process (first render after start, including autoload and font loading) is higher.
+Two benchmarks render fixed documents and report the median of 5 timed renders after one warm-up, in one process,
+along with peak memory:
+
+- `packages/core/bench`: a 10-page transcript table as PDF and as HTML, and a 20-page prose article as PDF.
+- `packages/docx/bench`: Word export of the article with table of contents page numbers (which lays the document
+  out to find them), the same with `tocPageNumbers: false`, and the transcript.
+
+Run them on PHP 8.4 with Xdebug off and OPcache on. The figures are warm and in-process: a cold process (the first
+render after start, with autoload and font loading) takes longer.
 
 ```
 cd packages/core
 php -d xdebug.mode=off -d opcache.enable_cli=1 bench/run.php | php bench/check.php
+
+cd ../docx
+php -d xdebug.mode=off -d opcache.enable_cli=1 bench/run.php | QUOIN_BASELINE=bench/baseline.json php ../core/bench/check.php
 ```
 
-`check.php` compares the median with `bench/baseline.json` for the machine class in `QUOIN_BENCH_MACHINE` (default
-`local`) and fails above 1.2x the baseline. CI runs as `ci-ubuntu-latest`; until a maintainer commits that entry
-(taken from the baseline the first CI run uploads as a build artifact), the gate checks only the page count.
+`check.php` compares every timing and memory peak with the package's `bench/baseline.json` entry for the machine
+class in `QUOIN_BENCH_MACHINE` (default `local`) and fails above 1.2x, or when a benchmark document's page count
+changes. CI runs as `ci-ubuntu-latest` with `QUOIN_BENCH_TIMINGS=warn`: shared runners vary in speed from run to run,
+so there a slow timing is a warning and only memory and page counts fail.
+
+Re-record a baseline when a change makes the benchmarks faster or slower on purpose, or before a release when the
+figures have drifted well below it (a loose baseline catches nothing). For `local`, take the median of three runs.
+For `ci-ubuntu-latest`, take the median timings and the highest memory peaks of the last three CI runs on `main`
+(each uploads its `bench-result.json` as the `bench` or `bench-docx` artifact). Update `recorded` and `php`, and say
+in the commit why the baseline moved.
 
 ## Examples
 

@@ -1,25 +1,25 @@
 {
-    "note": "Medians of bench/run.php (5 runs after 1 warm-up, Xdebug off, OPcache CLI on) per machine class (env QUOIN_BENCH_MACHINE). \"local\" is a developer laptop (Apple M5 Max); CI runs as \"ci-ubuntu-latest\". A machine class without an entry checks only page counts and writes one, uploaded as the job's \"bench\" artifact; commit it to arm the gate.",
+    "note": "Medians of bench/run.php (5 runs after 1 warm-up, Xdebug off, OPcache CLI on) per machine class (env QUOIN_BENCH_MACHINE). \"local\" is a developer laptop (Apple M5 Max); CI runs as \"ci-ubuntu-latest\". A machine class without an entry checks only page counts and writes one, uploaded as the job's \"bench\" artifact; commit it to arm the gate. Recorded 2026-12-17 for 1.0: \"local\" is the median of three local runs; \"ci-ubuntu-latest\" takes the median timing and the highest memory peak of the last three CI runs on main, because shared runners vary.",
     "machines": {
         "ci-ubuntu-latest": {
-            "median_ms": 78.82,
-            "php": "8.4.27",
+            "median_ms": 55.13,
+            "php": "8.4.29",
             "opcache": true,
-            "recorded": "2026-11-03",
-            "peak_mb": 7.2,
-            "html_median_ms": 34.61,
-            "article_median_ms": 126.33,
-            "article_peak_mb": 18.3
+            "recorded": "2026-12-17",
+            "peak_mb": 6.4,
+            "html_median_ms": 24.79,
+            "article_median_ms": 91.87,
+            "article_peak_mb": 5.5
         },
         "local": {
-            "median_ms": 51.16,
-            "php": "8.4.23",
+            "median_ms": 41.51,
+            "php": "8.4.19",
             "opcache": true,
-            "recorded": "2026-11-03",
-            "peak_mb": 5.8,
-            "html_median_ms": 24.93,
-            "article_median_ms": 92.25,
-            "article_peak_mb": 18.2
+            "recorded": "2026-12-17",
+            "peak_mb": 4.5,
+            "html_median_ms": 18.31,
+            "article_median_ms": 73.12,
+            "article_peak_mb": 4.4
         }
     }
 }
