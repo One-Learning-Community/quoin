@@ -193,6 +193,82 @@ final class MinMaxHeightTest extends TestCase
         self::assertEqualsWithDelta(60.0, $rects[0]->height, 0.001);
     }
 
+    public function test_row_min_height_is_a_floor_for_the_row(): void
+    {
+        $table = Table::make()->columns('1fr 1fr')->bodyRow(TableRow::make('a', TableCell::make('b')->background('#ccc'))->minHeight(pt(60))->background('#eee'));
+
+        self::assertSame([60.0, 60.0], self::heights($this->pages($table)[0]), 'the row and its stretched cell');
+    }
+
+    public function test_row_height_is_a_floor_not_a_cap(): void
+    {
+        $short = Table::make()->columns('1fr')->bodyRow(TableRow::make('a')->height(pt(60))->background('#eee'));
+        self::assertSame([60.0], self::heights($this->pages($short)[0]));
+
+        $long = Table::make()->columns('1fr')->bodyRow(TableRow::make(Text::markup('1<br>2<br>3<br>4'))->height(pt(5))->background('#eee'));
+        $grown = self::heights($this->pages($long)[0]);
+        self::assertCount(1, $grown);
+        self::assertGreaterThan(30.0, $grown[0], 'content taller than the height grows the row');
+    }
+
+    public function test_row_floor_is_its_border_box(): void
+    {
+        $table = Table::make()->columns('1fr')->bodyRow(TableRow::make('a')->padding(pt(10))->minHeight(pt(60))->background('#eee'));
+
+        self::assertSame([60.0], self::heights($this->pages($table)[0]));
+    }
+
+    public function test_the_larger_of_row_and_cell_floors_wins(): void
+    {
+        $table = Table::make()->columns('1fr 1fr')->bodyRow(TableRow::make('a', TableCell::make('b')->minHeight(pt(80)))->minHeight(pt(40))->background('#eee'));
+
+        self::assertSame([80.0], self::heights($this->pages($table)[0]));
+    }
+
+    public function test_row_floor_in_a_rowspan_group(): void
+    {
+        $table = Table::make()->columns('1fr 1fr')
+            ->bodyRow(TableRow::make(TableCell::make('span')->rowspan(2), 'r0')->minHeight(pt(50))->background('#eee'))
+            ->bodyRow(TableRow::make('r1')->minHeight(pt(30))->background('#ddd'));
+
+        self::assertSame([50.0, 30.0], self::heights($this->pages($table)[0]));
+    }
+
+    public function test_row_floor_that_does_not_fit_moves_to_the_next_page_whole(): void
+    {
+        $table = Table::make()->columns('1fr')->bodyRow(TableRow::make('first'))->bodyRow(TableRow::make('tall')->minHeight(pt(95))->background('#eee'));
+        $pages = $this->pages($table);
+
+        self::assertCount(2, $pages);
+        self::assertSame([], self::heights($pages[0]));
+        self::assertSame([95.0], self::heights($pages[1]));
+    }
+
+    public function test_row_floor_taller_than_the_page_is_capped_to_the_body(): void
+    {
+        $single = Table::make()->columns('1fr')->bodyRow(TableRow::make('a')->minHeight(pt(5000))->background('#eee'))->bodyRow(TableRow::make('after'));
+        $group = Table::make()->columns('1fr 1fr')
+            ->bodyRow(TableRow::make(TableCell::make('span')->rowspan(2), 'r0')->minHeight(pt(5000))->background('#eee'))
+            ->bodyRow(TableRow::make('r1'));
+        $header = Table::make()->columns('1fr')->headerRow(TableRow::make('head'))->bodyRow(TableRow::make('a')->minHeight(pt(5000))->background('#eee'));
+
+        foreach ([$single, $group, $header] as $table) {
+            $pages = $this->pages($table);
+            $this->assertWithinBody($pages);
+            self::assertLessThanOrEqual(3, count($pages));
+        }
+        self::assertSame([100.0], self::heights($this->pages($single)[0]), 'a fresh page gives it all the room there is');
+    }
+
+    /** @return list<float> heights of the filled rectangles on the page, rounded to 0.001 */
+    private static function heights(PageDisplayList $page): array
+    {
+        return array_values(array_map(
+            static fn (Rect $r): float => round($r->height, 3),
+            array_filter($page->ops, static fn ($o): bool => $o instanceof Rect && $o->fill !== null),
+        ));
+    }
+
     /** @return list<PageDisplayList> */
     private function pages(Table $table): array
     {

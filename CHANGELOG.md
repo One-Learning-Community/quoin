@@ -3,6 +3,12 @@
 All notable changes are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- A `height` or `min-height` set on a `TableRow` was ignored in PDF and Word output; only the cells' heights counted. It is now the row's least height, as in a browser: PDF rows grow to it (border box, capped to the page) and Word rows get it as an "at least" height.
+
 ## [0.23.0] - 2026-12-16
 
 ### Changed

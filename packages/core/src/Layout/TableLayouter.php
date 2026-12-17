@@ -777,6 +777,7 @@ final class TableLayouter implements Layouter
             $slots = self::slots($table, $r, $grid);
             $cellsOf = $row->cells();
             ['height' => $height, 'fragments' => $frags] = $this->measureCells($cellsOf, array_keys($cellsOf), $slots, $rowStyle, $fresh, $engine);
+            $height = max($height, self::rowFloor($rowStyle));
             $cells = [];
             foreach ($cellsOf as $j => $cell) {
                 $cells[] = ['x' => $slots[$j]['x'], 'fragment' => $this->stretch($cell, $j, $frags[$j], $slots[$j]['width'], $height, $rowStyle, $fresh, $engine)];
@@ -906,7 +907,7 @@ final class TableLayouter implements Layouter
         $natural = [];
         $frags = [];
         for ($r = $from; $r <= $last; $r++) {
-            $natural[$r] = 0.0;
+            $natural[$r] = $topOf($r) ? self::rowFloor($rowStyles[$r]) : 0.0;
             foreach ($single[$r] as $o) {
                 $frags[$o] = $lay($o, null, $fresh && $r === $from)->fragment ?? new Fragment($slots[$r][$cells[$o]->index]['width'], 0.0);
                 $natural[$r] = max($natural[$r], $frags[$o]->height);
@@ -1103,6 +1104,8 @@ final class TableLayouter implements Layouter
             }
             if ($broke) {
                 $sliceHeight = $inner; // a cell that breaks fills the slice
+            } elseif ($topOf($from)) {
+                $sliceHeight = max($sliceHeight, min(self::rowFloor($rs), $inner));
             }
             $next = $rowPending ? $from : $from + 1;
             $sliceCells = [];
@@ -1252,6 +1255,8 @@ final class TableLayouter implements Layouter
             if ($split === null) {
                 return null;
             }
+            // The row's floor holds on its first slice, as far as the room goes.
+            $sliceHeight = $first ? max($split['height'], min(self::rowFloor($rowStyle), $room ?? \INF)) : $split['height'];
             // Every slot paints the whole slice: a cell that ended is stretched, one that ended earlier is only its box.
             $pending = ParallelSplit::pending($split['tokens']);
             $cells = [];
@@ -1262,15 +1267,15 @@ final class TableLayouter implements Layouter
                 if (in_array($j, $laid, true)) {
                     $f = $split['cells'][$at++]['fragment'];
                     if ($split['tokens'][$j] === null) {
-                        $f = $this->stretch($cell, $j, $f, $slot['width'], $split['height'], $rowStyle, $fresh, $engine, $resumed[$j], $pending);
+                        $f = $this->stretch($cell, $j, $f, $slot['width'], $sliceHeight, $rowStyle, $fresh, $engine, $resumed[$j], $pending);
                     }
                 } else {
-                    $f = new Fragment($slot['width'], $split['height']);
+                    $f = new Fragment($slot['width'], $sliceHeight);
                     BoxGeometry::decorate($f, $engine->styleOf($this->prepare($cell, $engine), $rowStyle, $j), false, !$pending);
                 }
                 $cells[] = ['x' => $slot['x'], 'fragment' => $f];
             }
-            $fragment = self::rowFragment($rowStyle, $grid['width'], $split['height'], $cells, $first, !$pending, self::rowKey($engine));
+            $fragment = self::rowFragment($rowStyle, $grid['width'], $sliceHeight, $cells, $first, !$pending, self::rowKey($engine));
             return ['height' => $fragment->height, 'tokens' => $split['tokens'], 'fragment' => $fragment];
         });
     }
@@ -1302,6 +1307,16 @@ final class TableLayouter implements Layouter
     private static function rowKey(LayoutEngine $engine, string $suffix = ''): ?string
     {
         return $engine->context()->tagged ? $engine->context()->path() . $suffix : null;
+    }
+
+    /**
+     * The content height a row's own height or min-height asks for: both are a floor, as for a table row in
+     * CSS, and both measure the border box, as a cell's do. Zero without either; a percentage has no basis.
+     */
+    private static function rowFloor(ComputedStyle $s): float
+    {
+        $floor = max(BoxGeometry::resolve($s->height, null) ?? 0.0, BoxGeometry::resolve($s->minHeight, null) ?? 0.0);
+        return $floor > 0.0 ? max(0.0, $floor - BoxGeometry::topEdge($s) - BoxGeometry::bottomEdge($s)) : 0.0;
     }
 
     /**
