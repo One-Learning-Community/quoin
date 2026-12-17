@@ -51,7 +51,7 @@ Word has no opacity, so each color of a faded node is blended onto what lies ben
 | Fixed heights, flexible spacers in a column, wrapping rows | ≈ |
 | `min-lines` above 2 | ≈ Word keeps 2 lines together |
 | Table cell `justify` other than start, center or end | ≈ top |
-| Table row or cell `height` or `min-height` | the row's minimum height, so Word grows the row if its text needs more room; a fixed `height` is reported as ≈ |
+| Table row or cell `height` or `min-height` | the row's minimum height, so Word grows the row if its text needs more room; a fixed `height` on a cell is reported as ≈ |
 | `height` or `min-height` on a cell that spans rows | ≈ shared evenly among its rows |
 | A block link around several paragraphs | ≈ a link on each paragraph's text |
 | A border wider than 12pt, a font size above 1638pt, a page larger than 22 inches | ≈ clamped to what Word takes |

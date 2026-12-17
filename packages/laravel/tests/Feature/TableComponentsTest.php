@@ -9,6 +9,8 @@ use Quoin\Table;
 use Quoin\Exception\InvalidStructure;
 use Quoin\Laravel\Tests\TestCase;
 
+use function Quoin\pt;
+
 final class TableComponentsTest extends TestCase
 {
     private const string TABLE = <<<'BLADE'
@@ -57,10 +59,10 @@ BLADE;
     public function test_row_height_attributes_reach_the_row(): void
     {
         $t = $this->nodeFrom('<x-doc::table><x-doc::tr min-height="40pt"><x-doc::td>a</x-doc::td></x-doc::tr><x-doc::tr height="30pt"><x-doc::td>b</x-doc::td></x-doc::tr></x-doc::table>');
-        self::assertInstanceOf(\Quoin\Table::class, $t);
+        self::assertInstanceOf(Table::class, $t);
         [$first, $second] = $t->bodyRows();
-        self::assertEquals(\Quoin\pt(40), $first->style()->minHeight);
-        self::assertEquals(\Quoin\pt(30), $second->style()->height);
+        self::assertEquals(pt(40), $first->style()->minHeight);
+        self::assertEquals(pt(30), $second->style()->height);
     }
 
     public function test_colspan_and_align(): void

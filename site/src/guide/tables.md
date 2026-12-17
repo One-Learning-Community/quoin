@@ -67,7 +67,7 @@ A table inside a `Row` is narrowed to the space its row gives it, with the same 
 
 ## Cells
 
-A cell can hold any content: a column with two lines, an image or a badge. Use `colspan` to make a cell span several columns and `rowspan` to make it span several rows. `<x-doc::th>` is a header cell with bold text. A cell's `height` or `min-height` sets the least height of its row, which is how you leave blank rows to write in; a cell spanning rows shares it among them. A `height` or `min-height` on the row itself (`TableRow::make('a', 'b')->minHeight(pt(40))` or `<x-doc::tr min-height="40pt">`) does the same for the whole row, as in a browser, and the tallest of these wins. Rows grow when their content needs more room, and a row taller than the page is cut down to the page.
+A cell can hold any content: a column with two lines, an image or a badge. Use `colspan` to make a cell span several columns and `rowspan` to make it span several rows. `<x-doc::th>` is a header cell with bold text. A cell's `height` or `min-height` sets the least height of its row, which is how you leave blank rows to write in; a cell spanning rows shares it among them. A `height` or `min-height` on the row itself (`TableRow::make('a', 'b')->minHeight(pt(40))` or `<x-doc::tr min-height="40pt">`) does the same for the whole row, as in a browser, and the tallest of these wins. Rows grow when their content needs more room, and a row taller than the page is cut down to the room left on its page.
 
 In Blade, `align` on `<x-doc::th>` and `<x-doc::td>` sets the text alignment of a cell. In PHP, call `textAlign()` on the `TableCell`, for example `TableCell::make('42')->textAlign('right')`.
 

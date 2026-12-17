@@ -258,6 +258,30 @@ final class MinMaxHeightTest extends TestCase
             self::assertLessThanOrEqual(3, count($pages));
         }
         self::assertSame([100.0], self::heights($this->pages($single)[0]), 'a fresh page gives it all the room there is');
+        self::assertSame([100.0], self::heights($this->pages($group)[0]), 'so does a rowspan group');
+    }
+
+    public function test_tall_header_row_floor_is_capped_to_the_body(): void
+    {
+        $table = Table::make()->columns('1fr')
+            ->headerRow(TableRow::make('head')->minHeight(pt(5000))->background('#111'))
+            ->bodyRow(TableRow::make('a'));
+
+        $pages = $this->pages($table);
+        $this->assertWithinBody($pages);
+        self::assertSame([100.0], self::heights($pages[0]));
+    }
+
+    public function test_row_floor_holds_only_on_the_first_slice_of_a_split_row(): void
+    {
+        $row = fn (): TableRow => TableRow::make(Text::markup(implode('<br>', range(1, 10))))->background('#eee');
+        $pages = $this->pages(Table::make()->columns('1fr')->bodyRow($row()->minHeight(pt(150))));
+        $plain = $this->pages(Table::make()->columns('1fr')->bodyRow($row()));
+
+        self::assertCount(2, $pages);
+        self::assertSame([100.0], self::heights($pages[0]));
+        self::assertSame(self::heights($plain[1]), self::heights($pages[1]), 'the resumed slice holds only the leftover content');
+        self::assertLessThan(100.0, self::heights($pages[1])[0]);
     }
 
     /** @return list<float> heights of the filled rectangles on the page, rounded to 0.001 */

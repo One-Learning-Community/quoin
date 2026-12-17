@@ -148,7 +148,9 @@ final class TableLayouter implements Layouter
         if ($first || ($repeatHeader && $table->repeatsHeader())) {
             for ($r = 0; $r < $offset; $r = $end + 1) {
                 $end = $tableGrid->groupEnd($r);
-                $headerRows[] = $this->measureUnit($table, $r, $end, $grid, $style, $c->fresh && $headerRows === [], $engine);
+                // On a fresh page a header row's own floor is cut to the room left, as a body row's is.
+                $cap = $c->fresh && $available !== null ? max(0.0, $available - array_sum(array_column($headerRows, 'height'))) : null;
+                $headerRows[] = $this->measureUnit($table, $r, $end, $grid, $style, $c->fresh && $headerRows === [], $engine, $cap);
             }
             if (!$first && $engine->context()->tagged) {
                 // A repeated header is pagination, not content.
@@ -754,11 +756,11 @@ final class TableLayouter implements Layouter
      * @param array{width: float, widths: list<float>, offsets: list<float>} $grid
      * @return array{height: float, fragment: Fragment}
      */
-    private function measureUnit(Table $table, int $first, int $last, array $grid, ComputedStyle $style, bool $fresh, LayoutEngine $engine): array
+    private function measureUnit(Table $table, int $first, int $last, array $grid, ComputedStyle $style, bool $fresh, LayoutEngine $engine, ?float $floorCap = null): array
     {
         return $first === $last
-            ? $this->measureRow($table, self::rowAt($table, $first), $first, $grid, $style, $fresh, $engine)
-            : $this->measureGroup($table, $first, $last, $grid, $style, $fresh, $engine);
+            ? $this->measureRow($table, self::rowAt($table, $first), $first, $grid, $style, $fresh, $engine, $floorCap)
+            : $this->measureGroup($table, $first, $last, $grid, $style, $fresh, $engine, $floorCap);
     }
 
     /**
@@ -771,13 +773,13 @@ final class TableLayouter implements Layouter
      * @param array{width: float, widths: list<float>, offsets: list<float>} $grid
      * @return array{height: float, fragment: Fragment}
      */
-    private function measureRow(Table $table, TableRow $row, int $r, array $grid, ComputedStyle $style, bool $fresh, LayoutEngine $engine): array
+    private function measureRow(Table $table, TableRow $row, int $r, array $grid, ComputedStyle $style, bool $fresh, LayoutEngine $engine, ?float $floorCap = null): array
     {
-        return $this->inRow($row, $r, $style, $engine, function (ComputedStyle $rowStyle) use ($table, $row, $r, $grid, $fresh, $engine): array {
+        return $this->inRow($row, $r, $style, $engine, function (ComputedStyle $rowStyle) use ($table, $row, $r, $grid, $fresh, $engine, $floorCap): array {
             $slots = self::slots($table, $r, $grid);
             $cellsOf = $row->cells();
             ['height' => $height, 'fragments' => $frags] = $this->measureCells($cellsOf, array_keys($cellsOf), $slots, $rowStyle, $fresh, $engine);
-            $height = max($height, self::rowFloor($rowStyle));
+            $height = max($height, self::rowFloor($rowStyle, $floorCap));
             $cells = [];
             foreach ($cellsOf as $j => $cell) {
                 $cells[] = ['x' => $slots[$j]['x'], 'fragment' => $this->stretch($cell, $j, $frags[$j], $slots[$j]['width'], $height, $rowStyle, $fresh, $engine)];
@@ -794,9 +796,9 @@ final class TableLayouter implements Layouter
      * @param array{width: float, widths: list<float>, offsets: list<float>} $grid
      * @return array{height: float, fragment: Fragment}
      */
-    private function measureGroup(Table $table, int $first, int $last, array $grid, ComputedStyle $style, bool $fresh, LayoutEngine $engine): array
+    private function measureGroup(Table $table, int $first, int $last, array $grid, ComputedStyle $style, bool $fresh, LayoutEngine $engine, ?float $floorCap = null): array
     {
-        $whole = $this->layoutGroup($table, $first, $first, [], $grid, $style, null, $fresh, $engine);
+        $whole = $this->layoutGroup($table, $first, $first, [], $grid, $style, null, $fresh, $engine, $floorCap);
         assert($whole !== null && $whole['next'] === $last + 1);
         return ['height' => $whole['height'], 'fragment' => $whole['fragment']];
     }
@@ -832,7 +834,7 @@ final class TableLayouter implements Layouter
      * @return ?array{height: float, reach: float, fragment: Fragment, next: int, token: ?BreakToken} null when a cell cannot place anything;
      *     next is the all-row index to continue at; token (null once the group is done) continues the group there
      */
-    private function layoutGroup(Table $table, int $start, int $from, array $started, array $grid, ComputedStyle $style, ?float $room, bool $fresh, LayoutEngine $engine): ?array
+    private function layoutGroup(Table $table, int $start, int $from, array $started, array $grid, ComputedStyle $style, ?float $room, bool $fresh, LayoutEngine $engine, ?float $floorCap = null): ?array
     {
         $tableGrid = TableGrid::of($table);
         $last = $tableGrid->groupEnd($start);
@@ -907,7 +909,7 @@ final class TableLayouter implements Layouter
         $natural = [];
         $frags = [];
         for ($r = $from; $r <= $last; $r++) {
-            $natural[$r] = $topOf($r) ? self::rowFloor($rowStyles[$r]) : 0.0;
+            $natural[$r] = $topOf($r) ? self::rowFloor($rowStyles[$r], $floorCap) : 0.0;
             foreach ($single[$r] as $o) {
                 $frags[$o] = $lay($o, null, $fresh && $r === $from)->fragment ?? new Fragment($slots[$r][$cells[$o]->index]['width'], 0.0);
                 $natural[$r] = max($natural[$r], $frags[$o]->height);
@@ -1105,7 +1107,7 @@ final class TableLayouter implements Layouter
             if ($broke) {
                 $sliceHeight = $inner; // a cell that breaks fills the slice
             } elseif ($topOf($from)) {
-                $sliceHeight = max($sliceHeight, min(self::rowFloor($rs), $inner));
+                $sliceHeight = max($sliceHeight, min(self::rowFloor($rs), $inner)); // $inner has the edges taken off
             }
             $next = $rowPending ? $from : $from + 1;
             $sliceCells = [];
@@ -1312,10 +1314,12 @@ final class TableLayouter implements Layouter
     /**
      * The content height a row's own height or min-height asks for: both are a floor, as for a table row in
      * CSS, and both measure the border box, as a cell's do. Zero without either; a percentage has no basis.
+     * $cap limits the border box (a header row on a fresh page gets at most the room left).
      */
-    private static function rowFloor(ComputedStyle $s): float
+    private static function rowFloor(ComputedStyle $s, ?float $cap = null): float
     {
         $floor = max(BoxGeometry::resolve($s->height, null) ?? 0.0, BoxGeometry::resolve($s->minHeight, null) ?? 0.0);
+        $floor = $cap === null ? $floor : min($floor, $cap);
         return $floor > 0.0 ? max(0.0, $floor - BoxGeometry::topEdge($s) - BoxGeometry::bottomEdge($s)) : 0.0;
     }
 
