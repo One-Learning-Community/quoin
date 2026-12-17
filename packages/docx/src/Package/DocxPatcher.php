@@ -107,6 +107,7 @@ final class DocxPatcher
         if ($spec->mirrorMargins) {
             $parts = self::mirrorMargins($parts);
         }
+        $parts = self::compat($parts);
 
         if ($spec->numbering !== null && !$spec->numbering->isEmpty()) {
             $parts = self::numbering($parts, $spec->numbering);
@@ -429,6 +430,41 @@ final class DocxPatcher
             'word/settings.xml',
             '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
                 . '<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:mirrorMargins/></w:settings>',
+            'http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings',
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml',
+        );
+    }
+
+    /** Word 2013 and later layout: without it Word opens the file in Compatibility Mode and lays it out as Word 2007 did. */
+    private const string COMPAT = '<w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat>';
+
+    /**
+     * Adds w:compat to the settings, adding the part when there is none. The settings written before it
+     * (w:evenAndOddHeaders, w:mirrorMargins) all precede w:compat in CT_Settings, so it goes last. A
+     * w:compat already there is left alone.
+     *
+     * @param array<string, string> $parts
+     * @return array<string, string>
+     */
+    private static function compat(array $parts): array
+    {
+        if (isset($parts['word/settings.xml'])) {
+            $xml = $parts['word/settings.xml'];
+            if (preg_match('~<w:compat\b~', $xml) === 1) {
+                return $parts;
+            }
+            $parts['word/settings.xml'] = preg_match('~<w:settings\b[^>]*/>~', $xml) === 1
+                ? (string) preg_replace('~(<w:settings\b[^>]*?)\s*/>~', '$1>' . self::COMPAT . '</w:settings>', $xml, 1)
+                : self::replaceOnce('~</w:settings>~', self::COMPAT . '</w:settings>', $xml, '</w:settings> in word/settings.xml');
+
+            return $parts;
+        }
+
+        return self::addPart(
+            $parts,
+            'word/settings.xml',
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                . '<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' . self::COMPAT . '</w:settings>',
             'http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings',
             'application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml',
         );

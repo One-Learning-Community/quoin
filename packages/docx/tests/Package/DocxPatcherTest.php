@@ -180,7 +180,28 @@ final class DocxPatcherTest extends TestCase
             }
             self::assertStringContainsString('w:mirrorMargins', self::part(DocxPatcher::patch($bytes, self::spec(true)), 'word/settings.xml'));
         }
-        self::assertFalse(DocxInspector::of(DocxPatcher::patch(self::plain(), self::spec(false)))->has('word/settings.xml'));
+        $plain = DocxInspector::of(DocxPatcher::patch(self::plain(), self::spec(false)));
+        self::assertSame(0, $plain->count('//w:mirrorMargins', 'word/settings.xml'));
+        self::assertSame(1, $plain->count('//w:compat', 'word/settings.xml'), 'every document gets settings for its compatibility mode');
+    }
+
+    /** @return array<string, array{string, string}> settings as found and what the patch must make of them */
+    public static function compatForms(): array
+    {
+        $open = '<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">';
+
+        return [
+            'an existing w:compat is kept' => [$open . '<w:compat><w:doNotExpandShiftReturn/></w:compat></w:settings>', $open . '<w:compat><w:doNotExpandShiftReturn/></w:compat></w:settings>'],
+            'a self-closing w:settings is opened' => [substr($open, 0, -1) . ' />', $open . '<w:compat>'],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('compatForms')]
+    public function test_compat_is_added_once_to_any_settings(string $settings, string $expected): void
+    {
+        $out = DocxPatcher::patch(self::rewrite(self::withEven(), ['word/settings.xml' => '<?xml version="1.0"?>' . $settings]), self::spec(false));
+        self::assertStringContainsString($expected, self::part($out, 'word/settings.xml'));
+        self::assertSame(1, substr_count(self::part($out, 'word/settings.xml'), '<w:compat>'));
     }
 
     /** @return array<string, array{string}> */
@@ -207,7 +228,7 @@ final class DocxPatcherTest extends TestCase
             'without even and odd headers' => ['<w:defaultTabStop w:val="720"/>', $open . '<w:mirrorMargins/><w:defaultTabStop w:val="720"/>'],
             'after the zoom and view it follows' => ['<w:view w:val="print"/><w:zoom w:percent="100"/><w:defaultTabStop w:val="720"/>', $open . '<w:view w:val="print"/><w:zoom w:percent="100"/><w:mirrorMargins/><w:defaultTabStop w:val="720"/>'],
             'before later settings' => ['<w:evenAndOddHeaders/><w:compat/>', $open . '<w:mirrorMargins/><w:evenAndOddHeaders/><w:compat/>'],
-            'in an empty element' => ['', '<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:mirrorMargins/></w:settings>'],
+            'in an empty element' => ['', $open . '<w:mirrorMargins/><w:compat>'],
         ];
     }
 
