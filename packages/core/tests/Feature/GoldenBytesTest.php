@@ -10,21 +10,15 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Pins the exact PDF bytes of v0.1. Phase 0 of the multi-format refactor must not change them.
- *
- * Record (only on unchanged v0.1 code): UPDATE_GOLDEN=1 vendor/bin/phpunit --filter GoldenBytesTest
- * A php-pdf upgrade can change the font objects alone (php-pdf 1.26: subset tags, CIDSet, checksums).
- * Re-record then, after checking that the drawing itself is unchanged: delete the changed keys and record.
+ * The PDF bytes of the visual fixtures and example documents, as sha256 hashes: a change detector, not a promise (see "Golden files" in
+ * CONTRIBUTING.md). Refresh after an intended change: UPDATE_GOLDEN=1 vendor/bin/phpunit --filter GoldenBytesTest
  */
 final class GoldenBytesTest extends TestCase
 {
-    private const string GOLDEN = __DIR__ . '/golden/pdf-v0.1.json';
+    private const string GOLDEN = __DIR__ . '/golden/pdf.json';
 
     /** @var list<string> */
     private const array EXAMPLES = ['invoice', 'transcript', 'report'];
-
-    /** @var list<string> visual fixtures that use features v0.1 did not have, so they have no v0.1 bytes to match */
-    private const array NEWER_FIXTURES = ['markup-slide', 'decorators', 'decorators-split', 'table-rowspan', 'markup-tables', 'markup-pre', 'code-blocks', 'table-of-contents', 'decorators-more', 'equations'];
 
     /** @return iterable<string, array{string}> */
     public static function cases(): iterable
@@ -32,9 +26,6 @@ final class GoldenBytesTest extends TestCase
         $files = glob(__DIR__ . '/../Visual/fixtures/*.php') ?: [];
         sort($files);
         foreach ($files as $file) {
-            if (in_array(basename($file, '.php'), self::NEWER_FIXTURES, true)) {
-                continue;
-            }
             $name = 'fixture:' . basename($file, '.php');
             yield $name => [$name];
         }
@@ -44,16 +35,16 @@ final class GoldenBytesTest extends TestCase
     }
 
     #[DataProvider('cases')]
-    public function test_pdf_bytes_match_v01(string $name): void
+    public function test_pdf_bytes_match_the_golden(string $name): void
     {
         $hash = hash('sha256', $this->bytesFor($name));
         $golden = self::golden();
-        if (getenv('UPDATE_GOLDEN') === '1' && !array_key_exists($name, $golden)) {
+        if (getenv('UPDATE_GOLDEN') === '1' && ($golden[$name] ?? null) !== $hash) {
             self::recordGolden($name, $hash);
             $golden[$name] = $hash;
         }
-        self::assertArrayHasKey($name, $golden, "No golden hash for $name; this phase must not add cases");
-        self::assertSame($golden[$name], $hash, "PDF bytes for $name changed; Phase 0 must keep PDF output byte-identical");
+        self::assertArrayHasKey($name, $golden, "No golden hash for $name; record it with UPDATE_GOLDEN=1");
+        self::assertSame($golden[$name], $hash, "PDF bytes for $name changed; if that was intended, refresh with UPDATE_GOLDEN=1 (see CONTRIBUTING.md)");
     }
 
     private function bytesFor(string $name): string
@@ -72,7 +63,7 @@ final class GoldenBytesTest extends TestCase
         return $this->pdfBytes($document);
     }
 
-    /** v0.1 had no bookmarks; with them off, everything that is drawn must still match its bytes. BookmarksTest covers the outline. */
+    /** Bookmarks stay off, as they were when these hashes started; BookmarksTest covers the outline. */
     private function pdfBytes(Document $d): string
     {
         return $d->toPdf(new PdfOptions(bookmarks: false))->bytes();

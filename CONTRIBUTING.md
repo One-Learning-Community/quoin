@@ -53,14 +53,35 @@ If Xdebug is loaded, prefix with `php -d xdebug.mode=off` for speed. CI runs the
 The fuzz tests for the TeX and chemistry readers live in the Phactorial repository (`One-Learning-Community/phactorial`).
 Run them there after changing those readers.
 
-Snapshot updates: visual-regression snapshots (`packages/core/tests/Visual/snapshots`, rasterized with `pdftoppm -r 72`)
-are refreshed with `cd packages/core && UPDATE_SNAPSHOTS=1 php -d xdebug.mode=off vendor/bin/phpunit tests/Visual`.
-Open every changed PNG and review it before committing. Failures write the actual and diff images to
-`packages/core/tests/Visual/output/` (git-ignored).
-
 Tests come first: write the failing test, watch it fail, then implement. `packages/core/README.md` is tested too:
 `tests/Feature/ReadmeTest.php` executes every fenced `php` block in it (each block must leave a `$document`, and
 optionally `$options`), so a README example that stops working fails the build.
+
+## Golden files
+
+Several tests compare output with approved copies kept in the repository:
+
+| What | Where | Refresh (from the package directory) |
+|---|---|---|
+| Rendered pages as PNG (`pdftoppm -r 72`) | `packages/core/tests/Visual/snapshots` | `UPDATE_SNAPSHOTS=1 vendor/bin/phpunit tests/Visual` |
+| PDF bytes, as sha256 hashes | `packages/core/tests/Feature/golden/pdf.json`, `packages/laravel/tests/Feature/golden/pdf.json` | `UPDATE_GOLDEN=1 vendor/bin/phpunit --filter GoldenBytesTest` |
+| HTML, canonicalized | `packages/core/tests/Html/golden` | `UPDATE_HTML_GOLDEN=1 vendor/bin/phpunit tests/Html` |
+| Word XML parts, canonicalized | `packages/docx/tests/golden` | `UPDATE_DOCX_GOLDEN=1 vendor/bin/phpunit --filter GoldenDocxTest` |
+
+They catch changes nobody meant to make. They are not a promise to users: the output of a document can change in
+any release (see the compatibility page, `site/src/guide/compatibility.md`). So expect them to change, and refresh
+them freely when a change is meant to alter output:
+
+- **Output was meant to change.** Refresh the goldens in the same commit as the change, look at what moved, and name
+  the goldens that changed and why in the commit message. Open every changed PNG. HTML and Word goldens are text, so
+  read their diff. A PDF hash says only that the bytes differ, so let the PNG snapshots (or a look at the file) tell
+  you whether the drawing changed. If the change moves layout, add a line to the changelog.
+- **Output wasn't meant to change**, as in a refactor, a performance change or a docs change. A golden that changes
+  anyway is a bug until you know why. Find the cause before refreshing anything.
+- **A dependency changed the bytes**, such as a php-pdf release that writes font objects differently. If the PNG
+  snapshots still match, the drawing is the same; refresh the hashes and say so in the commit.
+
+A failing visual test writes the actual and diff images to `packages/core/tests/Visual/output/` (git-ignored).
 
 ## Benchmark
 
