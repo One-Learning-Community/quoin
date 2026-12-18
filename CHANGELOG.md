@@ -8,6 +8,8 @@ and the project follows [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 - A `height` or `min-height` set on a `TableRow` was ignored in PDF and Word output; only the cells' heights counted. It is now the row's least height, as in a browser: PDF rows grow to it (border box, capped to the page) and Word rows get it as an "at least" height.
+- Word opened every exported document in Compatibility Mode and laid it out as Word 2007 would. Every document now asks for the current Word layout.
+- Page numbers in Word headers and footers lost their font, size and color when Word updated the field. They now keep the formatting of the text around them.
 
 ## [0.23.0] - 2026-12-16
 
