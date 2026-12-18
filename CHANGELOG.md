@@ -5,6 +5,10 @@ and the project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- A security policy (`SECURITY.md`) with private reporting, and an [Untrusted input](https://one-learning-community.github.io/quoin/guide/untrusted-input.html) guide page that lists which inputs are safe to fill from user content and which must come only from the application. [Versions and compatibility](https://one-learning-community.github.io/quoin/guide/compatibility.html) now says that fixes go into the latest minor version only.
+
 ### Fixed
 
 - A `height` or `min-height` set on a `TableRow` was ignored in PDF and Word output; only the cells' heights counted. It is now the row's least height, as in a browser: PDF rows grow to it (border box, capped to the page) and Word rows get it as an "at least" height.

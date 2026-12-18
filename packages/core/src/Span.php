@@ -9,6 +9,7 @@ use Quoin\Decorator\Badge;
 use Phactorial\Math;
 use Phactorial\Node\Node as MathNode;
 use Quoin\Exception\InvalidArgument;
+use Quoin\Exception\InvalidValue;
 use Quoin\Paint\Link as PaintLink;
 use Quoin\Style\Style;
 use Quoin\Support\AltText;
@@ -66,7 +67,7 @@ final readonly class Span
     /**
      * Text that links to $href: http, https, mailto, tel or a #fragment address, trimmed.
      *
-     * @throws InvalidArgument for any other address, or one with a NUL, CR or LF in it
+     * @throws InvalidValue for any other address, or one with a NUL, CR or LF in it
      */
     public static function link(string $text, string $href, ?Style $style = null): self
     {
