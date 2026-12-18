@@ -204,6 +204,59 @@ final class DocxPatcherTest extends TestCase
         self::assertSame(1, substr_count(self::part($out, 'word/settings.xml'), '<w:compat>'));
     }
 
+    /** @return array<string, array{string, string}> a body paragraph's properties and what the patch must make of them */
+    public static function hairlineForms(): array
+    {
+        $mark = '<w:rPr><w:sz w:val="2"/><w:szCs w:val="2"/></w:rPr>';
+        $line = '<w:spacing w:line="2" w:lineRule="exact"/>';
+        $sect = '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/></w:sectPr>';
+
+        return [
+            'a hairline gets a small mark' => [$line, $line . $mark],
+            'the mark goes before a section break' => [$line . $sect, $line . $mark . $sect],
+            'an exact line taller than a hairline is left alone' => ['<w:spacing w:line="250" w:lineRule="exact"/>', '<w:spacing w:line="250" w:lineRule="exact"/>'],
+            'an auto line is left alone' => ['<w:spacing w:line="2" w:lineRule="auto"/>', '<w:spacing w:line="2" w:lineRule="auto"/>'],
+            'a mark already there is kept' => [$line . '<w:rPr><w:b/></w:rPr>', $line . '<w:rPr><w:b/></w:rPr>'],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('hairlineForms')]
+    public function test_a_hairline_paragraph_mark_is_as_small_as_its_line(string $pPr, string $expected): void
+    {
+        $bytes = self::withEven();
+        $doc = (string) preg_replace('~<w:body>~', '<w:body><w:p><w:pPr>' . $pPr . '</w:pPr></w:p>', self::part($bytes, 'word/document.xml'), 1);
+        $out = DocxPatcher::patch(self::rewrite($bytes, ['word/document.xml' => $doc]), self::spec(false));
+        self::assertStringContainsString('<w:body><w:p><w:pPr>' . $expected . '</w:pPr></w:p>', self::part($out, 'word/document.xml'));
+    }
+
+    /** @return array<string, array{string, string}> a simple field and the complex field it must become */
+    public static function fieldForms(): array
+    {
+        $rPr = '<w:rPr><w:color w:val="64748b"/><w:sz w:val="16"/></w:rPr>';
+        $r = static fn (string $inner, string $props): string => '<w:r>' . $props . $inner . '</w:r>';
+        $complex = static fn (string $props, string $result): string => $r('<w:fldChar w:fldCharType="begin"/>', $props)
+            . $r('<w:instrText xml:space="preserve"> PAGE </w:instrText>', $props)
+            . $r('<w:fldChar w:fldCharType="separate"/>', $props)
+            . $result
+            . $r('<w:fldChar w:fldCharType="end"/>', $props);
+        $result = '<w:r>' . $rPr . '<w:t>1</w:t></w:r>';
+
+        return [
+            'every run takes the result formatting' => ['<w:fldSimple w:instr=" PAGE ">' . $result . '</w:fldSimple>', $complex($rPr, $result)],
+            'an empty field has no formatting to copy' => ['<w:fldSimple w:instr=" PAGE "/>', $complex('', '')],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('fieldForms')]
+    public function test_a_simple_field_becomes_a_complex_field(string $simple, string $expected): void
+    {
+        $bytes = self::withEven();
+        $doc = (string) preg_replace('~<w:body>~', '<w:body><w:p>' . $simple . '</w:p>', self::part($bytes, 'word/document.xml'), 1);
+        $out = self::part(DocxPatcher::patch(self::rewrite($bytes, ['word/document.xml' => $doc]), self::spec(false)), 'word/document.xml');
+        self::assertStringContainsString('<w:body><w:p>' . $expected . '</w:p>', $out);
+        self::assertStringNotContainsString('fldSimple', $out);
+    }
+
     /** @return array<string, array{string}> */
     public static function existingMirrorForms(): array
     {

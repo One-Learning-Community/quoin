@@ -173,7 +173,9 @@ final class PageSetupTest extends TestCase
     public function test_page_number_fields_keep_their_formatting_when_word_updates_them(): void
     {
         $d = self::export(Page::a4()->footer(\Quoin\PageNumber::make('Page {page} of {total}'))->body(Text::make('x')));
-        self::assertSame([' PAGE \\* MERGEFORMAT ', ' NUMPAGES \\* MERGEFORMAT '], $d->values('//w:fldSimple/@w:instr', 'word/footer1.xml'));
+        self::assertSame([' PAGE \\* MERGEFORMAT ', ' NUMPAGES \\* MERGEFORMAT '], $d->values('//w:instrText', 'word/footer1.xml'));
+        self::assertSame(0, $d->count('//w:fldSimple', 'word/footer1.xml'), 'Google Docs drops the formatting of a simple field');
+        self::assertSame(0, $d->count('//w:r[w:fldChar or w:instrText][not(w:rPr/w:sz)]', 'word/footer1.xml'), 'every field run keeps the size');
     }
 
     public function test_mirrored_docx_opens(): void
