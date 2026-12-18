@@ -5,6 +5,8 @@ and the project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.23.1] - 2026-12-17
+
 ### Added
 
 - A security policy (`SECURITY.md`) with private reporting, and an [Untrusted input](https://one-learning-community.github.io/quoin/guide/untrusted-input.html) guide page that lists which inputs are safe to fill from user content and which must come only from the application. [Versions and compatibility](https://one-learning-community.github.io/quoin/guide/compatibility.html) now says that fixes go into the latest minor version only.
