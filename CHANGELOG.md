@@ -5,6 +5,10 @@ and the project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The Word package requires `dskripchenko/php-docx` ^1.19 and writes a column flow's columns through its `Columns` section property instead of patching `w:cols` into the file. Output is unchanged. Column breaks are still patched in, because the `ColumnBreak` in php-docx 1.19 writes a full-height paragraph that pushes the next column's text down one line.
+
 ## [0.23.1] - 2026-12-17
 
 ### Added
