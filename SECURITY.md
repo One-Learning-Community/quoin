@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Security fixes go into the latest minor version only. From 1.0, upgrading to the latest minor within a major version is safe by the [compatibility promise](https://one-learning-community.github.io/quoin/guide/compatibility.html), so fixes are not backported to older minors. Before 1.0, fixes go into the latest 0.x minor, which may itself change the API.
+Security fixes go into the latest minor version only. Upgrading to the latest minor within a major version is safe by the [compatibility promise](https://one-learning-community.github.io/quoin/guide/compatibility.html), so fixes are not backported to older minors. The 0.x versions get no fixes; upgrade to 1.0, which needs no code changes from 0.23.
 
 ## What counts
 

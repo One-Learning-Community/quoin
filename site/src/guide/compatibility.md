@@ -2,21 +2,19 @@
 
 The packages follow [Semantic Versioning](https://semver.org/).
 
-## Before 1.0
+## The promise
 
-The current version is 0.23. Until 1.0, a minor version (0.23 to 0.24) may change the API, and the [changelog](https://github.com/One-Learning-Community/quoin/blob/main/CHANGELOG.md) lists every change. A patch version (0.23.0 to 0.23.1) only fixes bugs. Require a minor version with a caret, such as `^0.23`, and Composer won't move you past it.
+The current version is 1.0. A breaking change to the public API waits for the next major version (2.0). Minor versions add features, and patch versions fix bugs. Require `^1.0`, and Composer takes every 1.x release and nothing past it. The [changelog](https://github.com/One-Learning-Community/quoin/blob/main/CHANGELOG.md) lists every change.
 
-## From 1.0
-
-A breaking change to the public API waits for the next major version (2.0). Minor versions add features, and patch versions fix bugs.
+Before 1.0, a 0.x minor version could change the API. Upgrading from 0.23 to 1.0 needs no code changes.
 
 ## Which versions get fixes
 
-Bug and security fixes go into the latest minor version only. From 1.0, upgrading to the latest minor within a major version is safe by the promise above, so fixes aren't backported to older minors. Before 1.0, fixes go into the latest 0.x minor, which may itself change the API. Security problems are reported privately, as the [security policy](https://github.com/One-Learning-Community/quoin/blob/main/SECURITY.md) describes; [Untrusted input](./untrusted-input.md) says which inputs are safe to fill from user content.
+Bug and security fixes go into the latest minor version only. Upgrading to the latest minor within a major version is safe by the promise above, so fixes aren't backported to older minors. Security problems are reported privately, as the [security policy](https://github.com/One-Learning-Community/quoin/blob/main/SECURITY.md) describes; [Untrusted input](./untrusted-input.md) says which inputs are safe to fill from user content.
 
 ## The three packages move together
 
-`quoin/core`, `quoin/laravel` and `quoin/docx` share one version number and are released together. Word export and the Blade package use parts of the core that aren't public, so install the same minor version of each. Composer enforces this, in 0.x and in 1.x: `quoin/docx` and `quoin/laravel` both pin `quoin/core` with a tilde, such as `~0.23.0` now and `~1.0.0` at 1.0, so the minors stay aligned. A patch release can move forward on its own; a minor release needs all three. If a patch ever has to change something one package uses from another, every package raises its minimum patch version (`~1.0.3`). Equations come from `phactorial/phactorial`, which is a separate version line with its own releases. The packages require `^1.0`, and Phactorial makes no breaking changes within 1.x, so any later 1.x release fits.
+`quoin/core`, `quoin/laravel` and `quoin/docx` share one version number and are released together. Word export and the Blade package use parts of the core that aren't public, so install the same minor version of each. Composer enforces this: `quoin/docx` and `quoin/laravel` both pin `quoin/core` with a tilde, such as `~1.0.0`, so the minors stay aligned. A patch release can move forward on its own; a minor release needs all three. If a patch ever has to change something one package uses from another, every package raises its minimum patch version (`~1.0.3`). Equations come from `phactorial/phactorial`, which is a separate version line with its own releases. The packages require `^1.0`, and Phactorial makes no breaking changes within 1.x, so any later 1.x release fits.
 
 ## What the promise covers
 

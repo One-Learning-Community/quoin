@@ -5,8 +5,13 @@ and the project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-24
+
+The first stable release. The public API is the one 0.23 froze; a breaking change to it now waits for 2.0. Upgrading from 0.23.1 needs no code changes; raise the Composer requirement to `^1.0`. [Versions and compatibility](https://one-learning-community.github.io/quoin/guide/compatibility.html) says what the promise covers.
+
 ### Changed
 
+- `quoin/docx` and `quoin/laravel` require `quoin/core` `~1.0.0`, and Laravel requires `quoin/docx` `~1.0.0`.
 - The Word package requires `dskripchenko/php-docx` ^1.19 and writes a column flow's columns through its `Columns` section property instead of patching `w:cols` into the file. Output is unchanged. Column breaks are still patched in, because the `ColumnBreak` in php-docx 1.19 writes a full-height paragraph that pushes the next column's text down one line.
 
 ## [0.23.1] - 2026-12-17
