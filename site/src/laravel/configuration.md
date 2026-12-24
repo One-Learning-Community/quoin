@@ -1,10 +1,12 @@
 # Configuration
 
-To customize the package, publish the config file to `config/quoin.php`:
+The package works without any configuration. When you want to change a default, such as the paper size or the font, publish the config file:
 
 ```bash
 php artisan vendor:publish --tag=quoin-config
 ```
+
+That creates `config/quoin.php`. The tables below list every key in it.
 
 ## Documents
 
@@ -13,17 +15,43 @@ php artisan vendor:publish --tag=quoin-config
 | `prefix` | `'doc'` | The Blade tag prefix. Lowercase letters, digits and dashes only. Read when the app boots. |
 | `paper` | `'a4'` | The page size when `<x-doc::page>` doesn't set one. A paper name, or a width and height like `'8.5in 11in'`. |
 | `margin` | `'20mm'` | The page margin when `<x-doc::page>` doesn't set one. |
-| `theme` | `[]` | Document defaults: `font_family`, `font_size` (in points), `color`, `line_height` and `mono_family` (the font the `monospace` keyword and code use; default `Cousine`). `code_theme` and `styles` work as in `->theme()`: `styles` (name => attribute array) merge onto the built-in styles, and the top-level `styles` key is applied after them and wins when both define the same name. Other keys throw an error that names the key. `code_theme` overrides the default code theme, `code.theme`. A document or page can override these: see [Changing the theme for one document or page](/guide/styles.md#changing-the-theme-for-one-document-or-page). |
-| `styles` | `[]` | [Named styles](/guide/styles.md#named-styles), using the same names as tag attributes. |
+| `theme` | `[]` | The document defaults: font, size, color. See [Theme](#theme) below. |
+| `styles` | `[]` | [Named styles](/guide/styles.md#named-styles), written with the same names as tag attributes. |
 | `fonts` | `[]` | Extra font families. See [Fonts](/guide/fonts.md). |
 | `fallback_fonts` | `[]` | Families to try, in order, for characters the main font doesn't have. |
-| `math_font` | `null` | Path of the OpenType math font (TrueType or CFF outlines) equations use in PDF and HTML; `null` is the bundled STIX Two Math. Relative paths start at `base_path()`. A CFF font is embedded whole, which can add a few hundred KB to each PDF. See [Equations](/guide/equations.md#the-math-font). |
-| `font_word_names` | `[]` | The name Word uses for a family, as `'Family' => 'Word name'`. The family must be bundled or in `fonts`, and the match ignores case. Cousine is `Courier New` unless set here. See [Word font names](/guide/fonts.md#word-font-names). |
+| `math_font` | `null` | Path to the OpenType math font for [equations](/guide/equations.md#the-math-font). `null` is the bundled STIX Two Math. Relative paths start at `base_path()`. A CFF font is embedded whole, which can add a few hundred KB to each PDF. |
+| `font_word_names` | `[]` | The name Word uses for a family, as `'Family' => 'Word name'`. Cousine is `Courier New` unless set here. See [Word font names](/guide/fonts.md#word-font-names). |
 | `bookmarks` | `true` | Builds the PDF's [bookmarks panel](/guide/pages.md#bookmarks) from headings. `false` leaves it empty. |
-| `tagged` | `false` | Writes [accessible (tagged) PDFs](/guide/accessibility.md). They need a document title and language. `->tagged()` or `->tagged(false)` on a document overrides it. |
-| `pdfa` | `null` | Writes [archival PDF/A files](/guide/pdfa.md) at a level: `null` (a regular PDF), `'1b'`, `'2b'`, `'2u'` (the usual choice), `'2a'`, `'3b'`, `'3u'` or `'3a'`. The "a" levels also tag the PDF. It can't be combined with `encrypt()`. `->pdfA()` on a document overrides it, and `->pdfA(null)` opts out. |
+| `tagged` | `false` | Writes [accessible (tagged) PDFs](/guide/accessibility.md), which need a document title and language. `->tagged()` or `->tagged(false)` overrides it for one document. |
+| `pdfa` | `null` | Writes [archival PDF/A files](/guide/pdfa.md) at a level: `'1b'`, `'2b'`, `'2u'` (the usual choice), `'2a'`, `'3b'`, `'3u'` or `'3a'`. `null` is a regular PDF. The "a" levels also tag the PDF. It can't be combined with `encrypt()`. `->pdfA()` overrides it for one document, and `->pdfA(null)` opts out. |
 | `image_path` | `null` | The base directory for relative `<x-doc::image src>` paths. `null` means `public_path()`. |
 | `cache_dir` | `null` | Where to cache parsed fonts. `null` uses `storage/framework/cache/quoin`, and `false` turns the disk cache off. |
+
+### Theme
+
+The theme is the set of defaults every document starts from. For example, this makes every document use 10 point Inter in a dark gray:
+
+```php
+'theme' => [
+    'font_family' => 'Inter',
+    'font_size' => 10,
+    'color' => 'slate-800',
+],
+```
+
+These are the keys you can set. If you use a key that isn't in this list, you get an error that names it.
+
+| Key | What it sets |
+|---|---|
+| `font_family` | The font for body text. |
+| `mono_family` | The font for code and for anything set in `monospace`. The default is `Cousine`. |
+| `font_size` | The size of body text, in points. |
+| `color` | The text color. |
+| `line_height` | The line height. |
+| `code_theme` | The color theme for code blocks. It takes the place of `code.theme`. |
+| `styles` | Named styles, written as `name => attributes`. They're merged onto the built-in styles. If the top-level `styles` setting defines the same name, that one wins. |
+
+You can also change the theme for a single document or page. See [Theme per document or page](./going-further.md#theme-per-document-or-page).
 
 ## Errors
 
@@ -36,8 +64,8 @@ php artisan vendor:publish --tag=quoin-config
 
 | Key | Default | Description |
 |---|---|---|
-| `docx.toc_page_numbers` | `true` | Lays out the pages to fill in a [table of contents](/guide/word-export.md#table-of-contents)' page numbers, which costs about as much as a PDF export. `false` skips it: entries show without numbers until the reader updates the field in Word. |
-| `docx.rsvg_convert` | `env('QUOIN_RSVG_CONVERT')` | Absolute path to `rsvg-convert`, which then draws SVG in Word export, so Imagick isn't needed for it. Set `QUOIN_RSVG_CONVERT=/usr/bin/rsvg-convert` in `.env`. `null` or empty uses Imagick. See [SVG in Word](/guide/word-export.md#svg-in-word). |
+| `docx.toc_page_numbers` | `true` | Fills in the page numbers of a [table of contents](/guide/word-export.md#table-of-contents). That takes a layout pass, about the cost of a PDF export. With `false`, entries have no numbers until the reader updates the field in Word. |
+| `docx.rsvg_convert` | `env('QUOIN_RSVG_CONVERT')` | Absolute path to `rsvg-convert`, which then draws [SVG in Word](/guide/word-export.md#svg-in-word) in place of Imagick. Set `QUOIN_RSVG_CONVERT=/usr/bin/rsvg-convert` in `.env`. |
 
 ## HTML
 
@@ -54,7 +82,7 @@ php artisan vendor:publish --tag=quoin-config
 | `html.local_fonts.mode` | `'embed'` | `'embed'` or `'link'`. |
 | `html.local_fonts.families` | `null` | `null` for every registered family, or a list. |
 
-Resolvers are class names, because closures can't survive `php artisan config:cache`; a closure throws an error naming the key. The container builds each class, so constructor injection works.
+The resolver settings take a class name, not a closure. Laravel can't cache a config file that contains closures, so if you use one you get an error that names the key. Laravel's container creates the class, which means you can inject dependencies through its constructor. Here's a resolver that gives each image a URL under `img/`:
 
 ```php
 namespace App\Pdf;
@@ -115,11 +143,17 @@ final class EditorImages implements ImageResolver
 'markup' => ['images' => \App\Markup\EditorImages::class],
 ```
 
-A single tag can use a different resolver with the `images` attribute: `<x-doc::markup :html="$body" images="App\Markup\LegacyImages" />`. The class must implement `Quoin\Laravel\Markup\ImageResolver`, like the config value. `images="none"` (lower case only) turns images off for that tag, so each image shows its alt text, as for a missing image.
+One tag can use a different resolver through its `images` attribute, which takes another class that implements `ImageResolver`:
 
-Within one markup conversion the resolver is called once for each distinct `src` (trimmed of surrounding whitespace); later images with the same `src` reuse the answer, including a null.
+```blade
+<x-doc::markup :html="$body" images="App\Markup\LegacyImages" />
+```
 
-A resolver is built once per request, queue job or Octane request, and every markup tag in it shares that instance, whether the class comes from the config or from a tag's `images` attribute. A cache in a property lasts that long; for longer, use Laravel's cache.
+`images="none"`, in lower case, turns images off for that tag. Each image then shows its alt text, as a missing image does.
+
+Within one conversion the resolver is called once for each distinct `src`. Later images with the same `src` reuse the answer, a null included.
+
+A resolver is built once per request, queue job or Octane request, and every markup tag in it shares the instance. A cache kept in a property lasts that long. For longer, use Laravel's cache.
 
 ## Code
 
@@ -132,7 +166,7 @@ Syntax highlighting for [code blocks](/guide/text.md#code-blocks) needs `phiki/p
 | `code.grammars` | `[]` | `'name' => path` to a TextMate grammar JSON file. |
 | `code.themes` | `[]` | `'name' => path` to a TextMate theme JSON file. |
 | `code.aliases` | `[]` | `'alias' => 'language'`. |
-| `code.injections` | `[]` | A list of `['path' => …, 'into' => ['source.x', …]]`: a VS Code style injection grammar, merged into the grammars with those scope names. Grammars are registered first, so `into` can name one from `code.grammars`. |
+| `code.injections` | `[]` | VS Code style injection grammars, as a list of `['path' => …, 'into' => ['source.x', …]]`. Each is merged into the grammars with those scope names, which can include one from `code.grammars`. |
 
 A path that can't be read, or a grammar or theme that isn't valid, throws an error that names the key, such as `quoin.code.grammars.demo`.
 

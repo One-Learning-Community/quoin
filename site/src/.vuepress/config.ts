@@ -82,7 +82,7 @@ export default defineUserConfig({
       '/laravel/': [
         {
           text: 'Laravel',
-          children: ['/laravel/', '/laravel/configuration.md', '/laravel/preview.md', '/laravel/recipes.md', '/tools/tailwind.md'],
+          children: ['/laravel/', '/laravel/configuration.md', '/laravel/preview.md', '/laravel/recipes.md', '/laravel/going-further.md', '/tools/tailwind.md'],
         },
       ],
       '/reference/': [

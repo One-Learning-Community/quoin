@@ -1,10 +1,10 @@
 # Recipes
 
-Short answers for keeping documents on S3, making them in a queue, emailing them, downloading them from Livewire or Filament, and drawing charts.
+Worked examples for the things people usually need once the first document is rendering.
 
 ## Keep documents on S3 or any disk
 
-`store()` writes to any disk in `config/filesystems.php`. A third argument goes to the disk, so `'public'` makes the file publicly visible.
+`store()` writes to any disk in `config/filesystems.php`. A third argument goes to the disk: `'public'` makes the file publicly visible.
 
 ```php
 use Illuminate\Support\Facades\Storage;
@@ -15,9 +15,9 @@ $path = "invoices/{$invoice->number}.pdf";
 Quoin::view('pdf.invoice', ['invoice' => $invoice])->pdf()->store($path, 's3');
 ```
 
-If the disk says the write failed, `store()` throws `WriteFailed`.
+If the disk reports a failed write, `store()` throws `WriteFailed`.
 
-To hand the file out later without making it public, send a link that expires, or let Laravel stream it from the disk:
+To hand the file out later without making it public, send a link that expires or stream it from the disk:
 
 ```php
 $url = Storage::disk('s3')->temporaryUrl($path, now()->addHour());
@@ -29,7 +29,7 @@ Word and HTML work the same way: `->docx()->store(...)` and `->html()->page()->s
 
 ## Make documents in a queued job
 
-A long report needn't hold up a request. Render it in a job, store it, and tell the user when it's ready:
+Render a long report in a job, store it, and tell the user when it's ready:
 
 ```php
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -56,9 +56,9 @@ class GenerateReport implements ShouldQueue
 }
 ```
 
-- Give the job the model (or its id), and build the document in `handle()`. A `PendingDocument` or `PendingOutput` holds a closure, so it can't be put on the queue.
-- Workers on the same server share the parsed-font cache in `storage/framework/cache/quoin` (see `cache_dir` in the [configuration](./configuration.md)), so a font is parsed once, not once per job.
-- A very long document can take longer than the worker's default timeout. Set `public $timeout` on the job if it does.
+- Give the job the model or its id, and build the document in `handle()`. A `PendingDocument` or `PendingOutput` holds a closure, so it can't go on the queue.
+- Workers on one server share the parsed-font cache (`cache_dir` in the [configuration](./configuration.md)), so each font is parsed once.
+- A very long document can outlast the worker's default timeout. Set `public $timeout` on the job if it does.
 
 ## Email a document
 
@@ -71,11 +71,11 @@ public function attachments(): array
 }
 ```
 
-[Attaching to mail](./README.md#attaching-to-mail) covers names, MIME types and notifications.
+[Attaching to mail](./going-further.md#attaching-to-mail) covers names, MIME types and notifications.
 
 ## Download from Livewire or Filament
 
-A Livewire action only sends a file when it returns a streamed or file response. `download()` returns an ordinary response, which Livewire ignores without an error, so use `streamDownload()`:
+In a Livewire action, use `streamDownload()` instead of `download()`. Livewire only sends a file to the browser when the action returns a streamed response or a file response. `download()` returns an ordinary response, and Livewire ignores it without showing an error, so nothing seems to happen.
 
 ```php
 use Quoin\Laravel\Facades\Quoin;
@@ -102,13 +102,13 @@ Action::make('pdf')
         ->streamDownload("invoice-{$record->number}.pdf")),
 ```
 
-`streamDownload()` names the file the way `download()` does, and works from routes and controllers too. The document renders when the response is sent.
+`streamDownload()` names the file the way `download()` does and works from routes and controllers too. The document renders when the response is sent.
 
 ## Draw charts as SVG
 
-JavaScript chart libraries need a browser, so they can't draw into a PDF made on the server. SVG is drawn as vector shapes instead, so a chart stays sharp when printed or zoomed. Any PHP library that writes SVG markup works: pass its output to `<x-doc::svg :data="$svg" />`.
+JavaScript chart libraries need a browser, so they can't draw into a PDF that's made on the server. Use SVG instead. An SVG is drawn into the PDF as shapes, not as a picture, so the chart stays sharp when it's printed or zoomed. Any PHP library that produces SVG markup will work. Pass its output to `<x-doc::svg :data="$svg" />`.
 
-For simple charts, a Blade component can write the SVG itself. This one draws a bar chart from an array of labels and values:
+A Blade component can write a simple chart itself. This one draws a bar chart from an array of labels and values:
 
 ```blade
 {{-- resources/views/components/bar-chart.blade.php --}}
@@ -134,4 +134,4 @@ For simple charts, a Blade component can write the SVG itself. This one draws a 
 <x-bar-chart :data="['Jan' => 42, 'Feb' => 51, 'Mar' => 38, 'Apr' => 64]" />
 ```
 
-`{{ }}` escapes the labels, so a label with `&` or `<` in it can't break the markup. Text in the SVG is set in your document's fonts. [SVG](/guide/images-and-links.md#svg) lists what's drawn. Word export turns an SVG into a picture, which needs `rsvg-convert` or `ext-imagick` (see [SVG in Word](/guide/word-export.md#svg-in-word)).
+`{{ }}` escapes the labels, so a label with `&` or `<` in it can't break the markup. Text in the SVG is set in the document's fonts. [SVG](/guide/images-and-links.md#svg) lists what's drawn. Word export turns an SVG into a picture, which needs `rsvg-convert` or `ext-imagick`; see [SVG in Word](/guide/word-export.md#svg-in-word).
