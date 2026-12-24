@@ -41,6 +41,8 @@ export default defineUserConfig({
     contributors: false,
     themePlugins: {
       prismjs: false,
+      // The theme turns on code tabs only; the pages use `::: tabs`.
+      tab: { tabs: true },
     },
 
     navbar: [
