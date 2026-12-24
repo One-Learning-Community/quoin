@@ -10,9 +10,13 @@ updates:
   - package-ecosystem: composer
     directories:
       - /packages/core
+      - /packages/docx
       - /packages/laravel
     schedule:
       interval: weekly
+    # The packages require each other through path repositories; there is nothing to update.
+    ignore:
+      - dependency-name: 'quoin/*'
     groups:
       composer:
         patterns: ['*']
