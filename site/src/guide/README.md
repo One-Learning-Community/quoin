@@ -1,6 +1,8 @@
 # Introduction
 
-This is a document library for PHP 8.4. You describe a document as a tree of components: pages, rows, columns, text and tables. The library lays the document out, splits it into pages, and writes it as a PDF, a Word file or HTML.
+Quoin (said "coin") is a document library for PHP 8.4. The name comes from printing: a quoin is the wedge a printer drove in to lock type into the page.
+
+You describe a document as a tree of components: pages, rows, columns, text and tables. The library lays the document out, splits it into pages, and writes it as a PDF, a Word file or HTML.
 
 It comes as three packages. It also uses [Phactorial](https://one-learning-community.github.io/phactorial/) for equations, which [Equations](./equations.md) covers.
 
