@@ -4,18 +4,20 @@ sidebar: false
 
 # Examples
 
-The repository includes eight example documents, each written twice: once as a Blade view and once in plain PHP. Compare the two to see how Blade tags map to the PHP API. The invoice, transcript, integration guide and certificate use US Letter and inches; the report, form responses, knowledge base article and academic paper use A4 and millimeters.
+The repository includes eight example documents. Each one is written twice, once as a Blade view and once in plain PHP, so you can compare the two and see how Blade tags map to the PHP API. The invoice, transcript, integration guide and certificate use US Letter and inches. The report, form responses, knowledge base article and academic paper use A4 and millimeters.
+
+This table says what each document shows and links to both versions of its source:
 
 | Document | What it shows | Blade | PHP |
 |---|---|---|---|
-| Invoice | a letterhead row, a tinted panel, line items, right-aligned totals, a footer | [invoice.blade.php][inv-b] | [invoice.php][inv-p] |
-| Transcript | a sixty-row table across pages with its header repeated, keep-together blocks | [transcript.blade.php][tr-b] | [transcript.php][tr-p] |
-| Report | justified prose, stat cards from an app component, an eighty-row table, a forced page break | [report.blade.php][rep-b] | [report.php][rep-p] |
-| Form responses | eight of the [decorators](/guide/decorators.md): a card of details, a callout, numbered sections, fields, choice lists, rated statements with badges, a blockquote | [responses.blade.php][res-b] | [responses.php][res-p] |
-| Integration guide | portrait, landscape and portrait pages in one document, highlighted code blocks, method badges, a QR code, a checklist | [guide.blade.php][gd-b] | [guide.php][gd-p] |
-| Certificate | a [page template](/guide/pages.md#filling-in-an-existing-pdf): a name, course and date placed on a blank PDF, and a signature image on the signature line. PDF only | [certificate.blade.php][ce-b] | [certificate.php][ce-p] |
-| Knowledge base article | HTML from a rich text editor, converted by [Markup](/guide/rich-text.md): headings, a nested list, a table, a highlighted code block, a quotation | [article.blade.php][ar-b] | [article.php][ar-p] |
-| Academic paper | a full-width title, authors and abstract, then a body in two columns with a table, a figure and equations (displayed and inline, a sum with limits, and a formula read from MathML) that ends level, and a full-width closing note | [paper.blade.php][pa-b] | [paper.php][pa-p] |
+| Invoice | A letterhead row, a tinted panel, line items, right-aligned totals and a footer. | [invoice.blade.php][inv-b] | [invoice.php][inv-p] |
+| Transcript | A sixty-row table that runs across pages with its header repeated, and blocks that keep together. | [transcript.blade.php][tr-b] | [transcript.php][tr-p] |
+| Report | Justified prose, stat cards from an app component, an eighty-row table and a forced page break. | [report.blade.php][rep-b] | [report.php][rep-p] |
+| Form responses | Eight of the [decorators](/guide/decorators.md): a card of details, a callout, numbered sections, fields, choice lists, rated statements with badges and a blockquote. | [responses.blade.php][res-b] | [responses.php][res-p] |
+| Integration guide | Portrait, landscape and portrait pages in one document, with highlighted code blocks, method badges, a QR code and a checklist. | [guide.blade.php][gd-b] | [guide.php][gd-p] |
+| Certificate | A [page template](/guide/pages.md#filling-in-an-existing-pdf). A name, course and date are placed on a blank PDF, with a signature image on the signature line. This one is PDF only. | [certificate.blade.php][ce-b] | [certificate.php][ce-p] |
+| Knowledge base article | HTML from a rich text editor, converted by [Markup](/guide/rich-text.md). It has headings, a nested list, a table, a highlighted code block and a quotation. | [article.blade.php][ar-b] | [article.php][ar-p] |
+| Academic paper | A full-width title, authors and abstract, then a body in two columns that ends level, then a full-width closing note. The body has a table, a figure and equations: displayed and inline, a sum with limits, and a formula read from MathML. | [paper.blade.php][pa-b] | [paper.php][pa-p] |
 
 [inv-b]: https://github.com/One-Learning-Community/quoin/blob/main/examples/laravel/views/invoice.blade.php
 [inv-p]: https://github.com/One-Learning-Community/quoin/blob/main/examples/core/documents/invoice.php
@@ -36,7 +38,7 @@ The repository includes eight example documents, each written twice: once as a B
 
 ## What they look like
 
-Each card shows the PDF. Download the Word file to see the same document as editable text in Word, LibreOffice or Google Docs.
+Each card shows the PDF. You can download the Word file to see the same document as editable text in Word, LibreOffice or Google Docs.
 
 <div class="example-gallery">
   <figure class="example-card">
@@ -75,7 +77,7 @@ Each card shows the PDF. Download the Word file to see the same document as edit
 
 ## Running them
 
-From a checkout, install the dependencies for the package you want to try, then run the scripts from the repository root.
+To run them from a checkout, install the dependencies for the package you want to try. Then run the scripts from the repository root.
 
 ```bash
 # Plain PHP: writes examples/core/<name>.pdf
@@ -105,7 +107,7 @@ The Blade script starts a temporary Laravel app with Orchestra Testbench, so you
 
 ## The form responses example
 
-This example builds something specific to an app from the decorators. The decorators know nothing about questions or answers; the view loops over the items and picks a decorator for each:
+This example uses the decorators to build something specific to one app. The decorators know nothing about questions or answers. The view loops over the items and picks a decorator for each one:
 
 ```blade
 @foreach ($items as $item)
@@ -131,11 +133,11 @@ This example builds something specific to an app from the decorators. The decora
 @endforeach
 ```
 
-An unanswered question shows "No response" in a gray box instead of a gap, and selected options get a filled checkbox and a bold label. All the colors come from the theme, so the form matches every other document the app produces.
+An unanswered question shows "No response" in a gray box, so there's no empty gap. Selected options get a filled checkbox and a bold label. All the colors come from the theme, so the form matches every other document the app produces.
 
 ## The integration guide example
 
-The guide turns one page sideways for a wide endpoint table. A document can hold any number of pages, and each one has its own size, orientation, margins, header and footer. The content in each page flows onto as many sheets as it needs, all in that page's layout:
+The guide turns one page sideways to fit a wide endpoint table. A document can hold any number of pages, and each one has its own size, orientation, margins, header and footer. The content in each page flows onto as many sheets as it needs, and they all use that page's layout:
 
 ::: tabs#lang
 
@@ -169,7 +171,7 @@ return Document::make(
 
 :::
 
-The page number in the footer counts across all three, so the landscape page reads "Page 2 of 3". In Word each page becomes its own section, and the middle one is a landscape section, so it stays sideways when someone edits the file. See [Pages and pagination](/guide/pages.md) for the other page options.
+The page number in the footer counts across all three, so the landscape page reads "Page 2 of 3". In Word, each page becomes its own section. The middle one is a landscape section, so it stays sideways when someone edits the file. See [Pages and pagination](/guide/pages.md) for the other page options.
 
 ## The certificate example
 
@@ -211,15 +213,17 @@ Page::template(PdfPage::file($assets . '/certificate-template.pdf'))->overlay(
 
 :::
 
-The template is drawn as vector content: its text and borders stay sharp at any zoom, and the name stays selectable text. With `anchor="bottom"` (`Anchor::Bottom` in PHP), the bottom edge of each piece of content sits at its point, so the name rests on its line whatever its length. The name and course are centered on the page because `x` is the middle of the content when the anchor is `bottom`.
+The template is drawn as vector content. Its text and borders stay sharp at any zoom, and the name stays selectable text. With `anchor="bottom"` (`Anchor::Bottom` in PHP), the bottom edge of each piece of content sits at its point. That way the name rests on its line however long it is. The name and course are centered on the page because `x` is the middle of the content when the anchor is `bottom`.
 
-Overlay positions ignore the page margins. They are measured from the top-left corner of the sheet, so the numbers match what you'd read off the design. In Blade, a relative `template` or `src` is resolved inside `quoin.image_path`; the example points that at `examples/assets`, where the template and `signature.svg` live. `examples/core/certificate-template.php` draws the blank template in code so that it can be rebuilt, but any PDF from a design tool works the same way.
+Overlay positions ignore the page margins. They're measured from the top-left corner of the sheet, so the numbers match what you'd read off the design.
+
+In Blade, a relative `template` or `src` is resolved inside `quoin.image_path`. The example points that setting at `examples/assets`, where the template and `signature.svg` live. `examples/core/certificate-template.php` draws the blank template in code so that it can be rebuilt, but any PDF from a design tool works the same way.
 
 Word and HTML exports leave page templates out, so this example is PDF only. See [Filling in an existing PDF](/guide/pages.md#filling-in-an-existing-pdf) for the rest of the options.
 
 ## The knowledge base article example
 
-Help articles are often written in a rich text editor such as CKEditor 5 and saved as HTML. The article is that HTML in one string. It is converted with no browser involved, and the page around it adds a header and a page-number footer:
+Help articles are often written in a rich text editor such as CKEditor 5 and saved as HTML. The article is that HTML in one string. It's converted with no browser involved, and the page around it adds a header and a page-number footer:
 
 ::: tabs#lang
 
@@ -249,13 +253,13 @@ $article = Column::make(
 
 :::
 
-In the example, `$html` is a heredoc holding what an editor would save: `h2` and `h3` headings, paragraphs with bold, italic and links, a list with a nested list, a table with a header row, a `<pre><code class="language-bash">` block and a blockquote. The theme styles all of it, so the article matches the rest of your documents. The code block is highlighted because of its `language-bash` class.
+In the example, `$html` is a heredoc holding what an editor would save. It has `h2` and `h3` headings, paragraphs with bold, italic and links, a list with a nested list, a table with a header row, a `<pre><code class="language-bash">` block and a blockquote. The theme styles all of it, so the article matches the rest of your documents. The code block is highlighted because of its `language-bash` class.
 
 Anything that can't be converted is reported. The example's test turns on strict mode and checks that the article produces no warnings. See [Rich text](/guide/rich-text.md#conversion-warnings) for what gets converted and what the warnings mean.
 
 ## The academic paper example
 
-A paper puts a title and abstract across the whole page, then sets the body in two columns. A `ColumnFlow` is the two-column part: text fills the first column, continues in the second, and carries on to the next page. The title, the abstract and the closing note around it are ordinary full-width blocks on the same page:
+A paper puts a title and abstract across the whole page, then sets the body in two columns. A `ColumnFlow` is the two-column part. Text fills the first column, continues in the second, and carries on to the next page. The title, the abstract and the closing note around it are ordinary full-width blocks on the same page:
 
 ::: tabs#lang
 
@@ -280,6 +284,6 @@ ColumnFlow::make(...$body)->columns(2)->columnGap(mm(6))->columnRule(),
 
 :::
 
-The flow sits between the title block and the note as one more child of the page body. The headings are the theme's `h3`, which stays with the paragraph after it, so a heading that lands at the bottom of a column moves to the top of the next one with its paragraph (look for "2. Methods" on page 1). The table and the figure are each wrapped in a block that keeps together, so neither is split between columns. On the last page the two columns end at about the same height instead of leaving the second one short.
+The flow sits between the title block and the note, as one more child of the page body. The headings are the theme's `h3`, which stays with the paragraph after it. So a heading that lands at the bottom of a column moves to the top of the next one with its paragraph. Look for "2. Methods" on page 1. The table and the figure are each wrapped in a block that keeps together, so neither is split between columns. On the last page, the two columns end at about the same height, and the second one isn't left short.
 
-In Word the same document is three sections: the full-width title, a two-column section for the body, and the full-width note. The table and the chart in this example are made up for illustration.
+In Word, the same document is three sections: the full-width title, a two-column section for the body, and the full-width note. The table and the chart in this example are made up for illustration.

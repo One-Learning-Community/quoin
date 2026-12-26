@@ -1,6 +1,6 @@
 # Decorators
 
-Decorators are ready-made components for what most documents need: a bordered card, a highlighted note, a numbered section, an answer box. They take their look from the theme, so they match across your documents and you restyle them in one place.
+Decorators are ready-made components for the things most documents need: a bordered card, a highlighted note, a numbered section, an answer box. They take their look from the theme. That means they match across your documents, and you restyle them in one place.
 
 There are twelve of them:
 
@@ -19,7 +19,7 @@ There are twelve of them:
 | [Signature](#signature) | `Signature` | `<x-doc::signature>` |
 | [Code block](/guide/text.md#code-blocks) | `CodeBlock` | `<x-doc::pre language="…">` |
 
-The PHP classes are in the `Quoin\Decorator` namespace. Each is built from ordinary boxes, text and tables, so it breaks across pages like anything else and looks the same in PDF and HTML. Style methods and attributes apply to the outer box, so `Card::make(...)->padding(pt(12))` changes the padding for that one card only.
+The PHP classes are in the `Quoin\Decorator` namespace. Each one is built from ordinary boxes, text and tables, so it breaks across pages like anything else and looks the same in PDF and HTML. Style methods and attributes apply to the outer box. For example, `Card::make(...)->padding(pt(12))` changes the padding for that one card only.
 
 ## Card
 
@@ -48,7 +48,7 @@ $document = Document::make(Page::a4()->body(
 ```
 :::
 
-The title can be a string or any component, and it always stays on the same page as the start of the body. To make it a heading, see [Titles as headings](#titles-as-headings).
+The title can be a string or any component. It always stays on the same page as the start of the body. To make it a heading, see [Titles as headings](#titles-as-headings).
 
 ## Callout
 
@@ -72,7 +72,7 @@ $document = Document::make(Page::a4()->body(
 ```
 :::
 
-The tones are `note` (the default), `tip`, `warning` and `danger`. No label such as "Warning" is added, so the wording and any translation are yours. In HTML, a callout becomes an `<aside>`.
+The tones are `note` (the default), `tip`, `warning` and `danger`. No label such as "Warning" is added for you, so the wording and any translation are yours. In HTML, a callout becomes an `<aside>`.
 
 ## Blockquote
 
@@ -96,7 +96,7 @@ $document = Document::make(Page::a4()->body(
 ```
 :::
 
-The citation appears below the quote, after an em dash. Long quotes can split across pages. For a short one, add `keep-together` so the quote and its citation stay on the same page.
+The citation appears below the quote, after an em dash. A long quote can split across pages. For a short one, add `keep-together` so the quote and its citation stay on the same page.
 
 ## Section
 
@@ -129,11 +129,20 @@ $document = Document::make(Page::a4()->body(
 ```
 :::
 
-The number is a string, so `3`, `3.2` and `C` all work. Sections aren't counted for you and no punctuation is added, and the theme controls how the number looks. With `keep-together`, a section that fits on one page is never split. A longer one still breaks, but its heading always stays with the start of its content.
+The number is a string, so `3`, `3.2` and `C` all work. Sections aren't counted for you, and no punctuation is added. The theme controls how the number looks.
+
+With `keep-together`, a section that fits on one page is never split. A longer one still breaks, but its heading always stays with the start of its content.
 
 ### Titles as headings
 
-A section or card title is plain text unless you give it a heading level. `heading="1"` to `heading="4"` (`->heading(1)` in PHP) makes the title a real heading: it gets a PDF bookmark, an entry in the [table of contents](/guide/pages.md#tables-of-contents), an `h1` to `h4` tag in HTML and a Heading 1 to 4 style in Word. It keeps the section's or card's own title look.
+A section or card title is plain text unless you give it a heading level. `heading="1"` to `heading="4"` (`->heading(1)` in PHP) makes the title a real heading. A real heading gets:
+
+- a PDF bookmark
+- an entry in the [table of contents](/guide/pages.md#tables-of-contents)
+- an `h1` to `h4` tag in HTML
+- a Heading 1 to 4 style in Word
+
+It still looks like the section's or card's own title.
 
 ::: code-tabs#style
 @tab Blade
@@ -160,13 +169,15 @@ $document = Document::make(Page::a4()->body(
 ```
 :::
 
-A numbered section's entry and bookmark include the number, such as "1 Units". To set different text, put `bookmark("…")` on the title `Text`, or in Blade build the title in PHP. The title has to be text. A title slot is joined into one line of text, so a heading tag inside the slot doesn't make a heading; use `heading` instead. In PHP, a title that is a box or other component can't be a heading and throws `InvalidStructure`.
+A numbered section's entry and bookmark include the number, such as "1 Units". To set different text, put `bookmark("…")` on the title `Text`. In Blade, build the title in PHP to do that.
+
+The title has to be text. A title slot is joined into one line of text, so a heading tag inside the slot doesn't make a heading. Use `heading` instead. In PHP, a title that's a box or another component can't be a heading, and it throws `InvalidStructure`.
 
 To make any text a heading without the h1 to h4 look, use `Text::make('…')->asHeading(2)`.
 
 ## Field
 
-A bordered box showing an answer or value, with a placeholder when it's empty. For a paper-form look, `variant="line"` keeps only a rule along the bottom.
+A bordered box that shows an answer or a value, with a placeholder when it's empty. For a paper-form look, `variant="line"` keeps only a rule along the bottom.
 
 ::: code-tabs#style
 @tab Blade
@@ -188,7 +199,7 @@ $document = Document::make(Page::a4()->body(
 
 A field counts as empty if it has no content or only whitespace. `lines` sets a minimum height in lines of text, so the box scales with the theme's font size and line height. If those lines won't fit in the space left on the page, the field moves to the next page.
 
-Without a label, style attributes apply to the box. With a label, they apply to the label and box together. To style only the box, use the theme's `field` style.
+Where style attributes apply depends on the label. Without a label, they apply to the box. With a label, they apply to the label and box together. To style only the box, use the theme's `field` style.
 
 ## Choice list
 
@@ -220,9 +231,13 @@ $document = Document::make(Page::a4()->body(
 
 `type` is `checkbox` (the default) or `radio`. In PHP, use `ChoiceList::checkbox()` or `ChoiceList::radio()`. `emphasize-selected` makes the selected labels bold.
 
-In a [tagged PDF](./accessibility.md) each marker is read out as "selected" or "not selected". To change those words, pass `selected-text` and `unselected-text` in Blade, or call `->stateText('ausgewählt', 'nicht ausgewählt')` in PHP. Both must be non-blank. The text is used only as alternative text for screen readers; nothing is drawn. In Laravel, tags without these attributes use the `quoin::choices.selected` and `quoin::choices.unselected` translations, so one language file localizes every list (see [Translations](../laravel/going-further.md#translations) in the Laravel guide).
+In a [tagged PDF](./accessibility.md), each marker is read out as "selected" or "not selected". To change those words, pass `selected-text` and `unselected-text` in Blade, or call `->stateText('ausgewählt', 'nicht ausgewählt')` in PHP. Neither can be blank. The text is only used as alternative text for screen readers, and nothing is drawn.
 
-The checkboxes and radio buttons are drawn as shapes, so they don't depend on your font having ☐ or ● characters, and they look the same in PDF and HTML. In Word they are written as the characters ☐, ▣, ○ and ◉, so they take the font's look there. They're sized to match the text and line up with the first line of each label. A long list can break across pages between options, but never in the middle of one.
+In Laravel, tags without these attributes use the `quoin::choices.selected` and `quoin::choices.unselected` translations. So one language file localizes every list. See [Translations](../laravel/going-further.md#translations) in the Laravel guide.
+
+The checkboxes and radio buttons are drawn as shapes. They don't depend on your font having ☐ or ● characters, and they look the same in PDF and HTML. In Word they're written as the characters ☐, ▣, ○ and ◉, so there they take the font's look.
+
+The markers are sized to match the text and line up with the first line of each label. A long list can break across pages between options, but never in the middle of one.
 
 ## Key-value list
 
@@ -253,7 +268,7 @@ $document = Document::make(Page::a4()->body(
 ```
 :::
 
-It's a borderless table, so the labels line up and a long list breaks cleanly between rows. Without `label-width`, the label column is as wide as the longest label. For long labels, set a width so they wrap and leave room for the values.
+It's a borderless table, so the labels line up and a long list breaks cleanly between rows. Without `label-width`, the label column is as wide as the longest label. If your labels are long, set a width so they wrap and leave room for the values.
 
 ## Badge
 
@@ -275,11 +290,17 @@ $document = Document::make(Page::a4()->body(
 ```
 :::
 
-The tones are `neutral` (the default), `note`, `tip`, `warning` and `danger`, matching the callout colors. A badge is a block that's only as wide as its text. For a lighter look, `variant="outline"` draws a border in the tone's color instead of filling the badge.
+The tones are `neutral` (the default), `note`, `tip`, `warning` and `danger`. They match the callout colors. A badge is a block that's only as wide as its text. For a lighter look, `variant="outline"` draws a border in the tone's color instead of filling the badge.
 
 ### Inline badges
 
-To put a badge in the middle of a line of text, use it inside a text tag. In Blade, `<x-doc::badge>` inside a text tag (`<x-doc::text>`, `<x-doc::p>`, a heading `<x-doc::h1>` to `<x-doc::h4>`, or the value of a stat) is an inline badge, and anywhere else it is the block badge above. A list item or table cell holds blocks, so a badge tag there is a block badge: write it as markup in the cell's text (`<badge tone="tip">New</badge>`) or wrap the line in `<x-doc::p>`. In inline markup it is `<badge>`, with the same `tone` and `variant` attributes.
+To put a badge in the middle of a line of text, use it inside a text tag.
+
+In Blade, `<x-doc::badge>` inside a text tag is an inline badge. The text tags are `<x-doc::text>`, `<x-doc::p>`, a heading `<x-doc::h1>` to `<x-doc::h4>`, and the value of a stat. Anywhere else, it's the block badge above.
+
+A list item or table cell holds blocks, so a badge tag there is a block badge. To get an inline one, write it as markup in the cell's text (`<badge tone="tip">New</badge>`) or wrap the line in `<x-doc::p>`.
+
+In inline markup the tag is `<badge>`, with the same `tone` and `variant` attributes.
 
 ::: code-tabs#style
 @tab Blade
@@ -302,11 +323,21 @@ Text::make('The call returns ')->append(Span::badge('201', 'tip'), ' and the new
 ```
 :::
 
-The label is plain text: a tag inside `<badge>` is an error, and so is an empty label. A badge inside `<a>` is part of the link. The PDF draws a rounded pill on the line and doesn't split it across lines unless it is wider than the line; one that doesn't fit moves whole to the next line. HTML export writes `<span class="pc-badge">`. Inline badges use the same theme styles as block badges (`badge`, `badge.<tone>`, `badge.<variant>`). In Word the badge is shaded text with a little padding, without rounded corners, and Google Docs shows the shading only. A block badge with a plain-text label is written the same way in Word.
+A few rules apply to inline badges:
+
+- The label is plain text. A tag inside `<badge>` is an error, and so is an empty label.
+- A badge inside `<a>` is part of the link.
+- Inline badges use the same theme styles as block badges (`badge`, `badge.<tone>`, `badge.<variant>`).
+
+Each format draws them a little differently:
+
+- The PDF draws a rounded pill on the line. It doesn't split the pill across lines unless the pill is wider than the line. One that doesn't fit moves whole to the next line.
+- HTML export writes `<span class="pc-badge">`.
+- In Word the badge is shaded text with a little padding, without rounded corners. Google Docs shows the shading only. A block badge with a plain-text label is written the same way in Word.
 
 ## Stat
 
-A figure on a tinted panel: a small label, the value in large type, and an optional note under it. Put several in a row for a summary strip.
+A figure on a tinted panel: a small label, the value in large type, and an optional note under it. Put several in a row to make a summary strip.
 
 ::: code-tabs#style
 @tab Blade
@@ -333,7 +364,9 @@ $document = Document::make(Page::a4()->body(
 ```
 :::
 
-The value is the tag's content, and it takes inline tags, so `<span color="emerald-600">+4.2%</span>` colors it. `label` and `note` also work as slots. On its own a stat spans the width like any box. In a row each one is as wide as its content, so give each `grow="1"` to share the width evenly.
+The value is the tag's content. It takes inline tags, so `<span color="emerald-600">+4.2%</span>` colors it. `label` and `note` also work as slots.
+
+On its own, a stat spans the width like any box. In a row, each one is as wide as its content, so give each `grow="1"` to share the width evenly.
 
 ## Totals
 
@@ -362,7 +395,9 @@ $document = Document::make(Page::a4()->body(
 ```
 :::
 
-The rows are the same `<x-doc::kv>` tags as a key-value list, and `total` marks the ones to emphasize. Any row can be a total, so a total followed by "Amount paid" and a second total for the balance works too. The block is 45% of the width and sits at the right; change that with `width`, for example `width="2.75in"` or `width="100%"`. Next to a paragraph with `grow="1"` in a row, such as payment notes, the totals keep their width and the paragraph takes the rest.
+The rows are the same `<x-doc::kv>` tags as in a key-value list, and `total` marks the ones to emphasize. Any row can be a total. So a total followed by "Amount paid" and a second total for the balance works too.
+
+The block is 45% of the width and sits at the right. You can change that with `width`, for example `width="2.75in"` or `width="100%"`. You can also put the totals in a row next to a paragraph with `grow="1"`, such as payment notes. The totals keep their width and the paragraph takes the rest.
 
 ## Signature
 
@@ -393,11 +428,11 @@ $document = Document::make(Page::a4()->body(
 ```
 :::
 
-Whatever the tag holds sits on the line: a signature image, a typed name, or nothing, which leaves room to sign by hand. `name`, `role` and `date` are each optional and also work as slots. The date isn't formatted, so pass it the way the document needs it. A signature is 3 inches wide and never splits across pages.
+Whatever the tag holds sits on the line. That can be a signature image, a typed name, or nothing, which leaves room to sign by hand. `name`, `role` and `date` are each optional, and they also work as slots. The date isn't formatted, so pass it the way the document needs it. A signature is 3 inches wide and never splits across pages.
 
 ## Restyling
 
-Each decorator gets its look from named styles in the theme, such as `card`, `card.title` and `callout.warning`. Define a style with the same name to replace the built-in one.
+Each decorator gets its look from named styles in the theme, such as `card`, `card.title` and `callout.warning`. To replace a built-in style, define a style with the same name.
 
 ::: code-tabs#style
 @tab Laravel config
@@ -426,7 +461,7 @@ $options = new PdfOptions(theme: $theme);
 ```
 :::
 
-Nothing is merged: your style replaces the built-in one entirely, so include every property you want to keep. The [decorator styles reference](/reference/decorator-styles.md) lists every name and its defaults.
+Nothing is merged. Your style replaces the built-in one entirely, so include every property you want to keep. The [decorator styles reference](/reference/decorator-styles.md) lists every name and its defaults.
 
 ### Adding a tone
 
@@ -447,7 +482,7 @@ To add a tone, define its styles and use its name:
 
 ### Variants
 
-A variant restyles every part of a decorator at once. `variant="compact"` makes the decorator also apply `<name>.compact` after each of its built-in names, whenever your theme defines that name. Define only the parts the variant changes:
+A variant restyles every part of a decorator at once. With `variant="compact"`, the decorator also applies `<name>.compact` after each of its built-in names, whenever your theme defines that name. You only define the parts the variant changes:
 
 ```php
 'styles' => [
@@ -466,15 +501,22 @@ use Quoin\Decorator\Callout;
 Callout::make('...')->tone('tip')->title('Shortcut')->variant('compact');
 ```
 
-Several variants can be given, separated by spaces (`variant="flat compact"`), and apply in that order. A variant is a lowercase word of letters, digits and hyphens, and it cannot be a word that appears in one of the decorator's own part names (`selected` or `radio` on choices, `title` on a card), because the name it produces would be an existing part's. Such a word is rejected with an error naming the collision. `callout` and `badge` also reject their own tone words (`note`, `tip`, `warning`, `danger`, and `neutral` on a badge) as variants. Use `tone()` for those. Variants come after the tone (`callout.title.warning`, then `callout.title.compact`) and before your own `style=""` and style modifiers, which still win on the outer box.
+You can give several variants, separated by spaces (`variant="flat compact"`). They apply in that order.
 
-In Blade, a variant for which the theme has no style on any part of that decorator throws an error listing the names it looked for. In PHP, a variant nothing styles does nothing, because the decorator has no theme to check against.
+A variant is a lowercase word of letters, digits and hyphens. Some words aren't allowed:
 
-A few variants are built in, and your theme can restyle them like any other name:
+- A word that appears in one of the decorator's own part names, such as `selected` or `radio` on choices, or `title` on a card. The name it would produce already belongs to an existing part. A word like that is rejected with an error that names the collision.
+- On `callout` and `badge`, their own tone words: `note`, `tip`, `warning`, `danger`, and `neutral` on a badge. Use `tone()` for those.
 
-| Variant | Look |
+Variants come after the tone (`callout.title.warning`, then `callout.title.compact`). They come before your own `style=""` and style modifiers, which still win on the outer box.
+
+A variant that nothing styles is handled differently in Blade and PHP. In Blade, if the theme has no style for the variant on any part of that decorator, you get an error that lists the names it looked for. In PHP, the variant does nothing, because the decorator has no theme to check against.
+
+A few variants are built in. Your theme can restyle them like any other name:
+
+| Variant | How it looks |
 |---|---|
-| `<x-doc::field variant="line">` | A form line: only a rule along the bottom, no box. |
+| `<x-doc::field variant="line">` | A form line. There's only a rule along the bottom, and no box. |
 | `<x-doc::badge variant="outline">` | A border in the tone's color, with no fill. |
 | `<x-doc::card variant="flat">` | A tinted panel with no border. |
 | `<x-doc::section variant="large">` | A bigger number and title, with more room around them. |
@@ -483,7 +525,9 @@ The [code block](/guide/text.md#code-blocks) also has `strip` and `caption` buil
 
 ### Your own decorator
 
-A decorator is a class that implements `Quoin\Decorator\Decorator`. The interface needs `render()`, the style methods, `variant()`, `variants()` and `partNames()`. `use HasStyle` covers the style methods, and `use HasVariants` covers `variant()` and `variants()`. You write `partNames()` (every built-in style name the decorator applies, without tones) and `render()`. Build each name with the `part()` helper, so variants work, and apply the user's own style last:
+A decorator is a class that implements `Quoin\Decorator\Decorator`. The interface needs `render()`, the style methods, `variant()`, `variants()` and `partNames()`. Two traits cover most of that. `use HasStyle` covers the style methods, and `use HasVariants` covers `variant()` and `variants()`.
+
+That leaves two methods for you to write. `partNames()` returns every built-in style name the decorator applies, without tones. `render()` builds the content. Build each style name with the `part()` helper so that variants work, and apply the user's own style last:
 
 ```php
 use Quoin\{Node, Text, View};
@@ -518,22 +562,22 @@ final class Stamp implements Decorator
 }
 ```
 
-The theme has no `stamp` style, so the export throws until you add one to your theme's styles. The built-in decorators are final, immutable builders. Follow the same pattern: return clones from your setters.
+The theme has no `stamp` style, so the export throws until you add one to your theme's styles. The built-in decorators are final, immutable builders. Follow the same pattern, and return clones from your setters.
 
-The traits keep their own state in private properties that start with `quoin`, and their helper code lives outside the traits, so your decorator can declare a `$style` or `$variants` property, or a `toColor()` method, of its own without a clash.
+The traits keep their own state in private properties that start with `quoin`, and their helper code lives outside the traits. So your decorator can declare a `$style` or `$variants` property of its own, or a `toColor()` method, without a clash.
 
 #### Hooks
 
-- `part($name, $tone = null)` builds a part's style names: the built-in name, then `name.tone` when you pass a `$tone`, then `name.variant?` for each variant the user added. A name that ends in `?` is optional: the theme skips it when it does not define it, and `Theme::named()` accepts the suffix for the same reason.
-- `toneNames()` is a protected method that returns the tone names your decorator has built in. Override it so `variant()` rejects a variant word that equals a tone, as the tone's colors would then apply through the variant. The default is an empty list.
+- `part($name, $tone = null)` builds a part's style names. First comes the built-in name, then `name.tone` when you pass a `$tone`, then `name.variant?` for each variant the user added. A name that ends in `?` is optional. The theme skips it when it doesn't define it, and `Theme::named()` accepts the suffix for the same reason.
+- `toneNames()` is a protected method that returns the tone names your decorator has built in. The default is an empty list. Override it so `variant()` rejects a variant word that equals a tone. Otherwise the tone's colors would apply through the variant.
 - `withStyle(Style $patch)` is a protected method that returns a clone with the patch merged into the node's own style. Use it for a setter of your own that sets one style property.
 
 A custom decorator gets no structure role of its own in a tagged PDF. Its parts are tagged by their content: text as paragraphs, images as figures, and so on.
 
 #### Clearing text
 
-On the built-in decorators, an empty string clears text you set earlier: `title('')`, `label('')`, `cite('')`, `name('')` and `placeholder('')` all leave the part out. An empty section number counts as unset too. `heading(null)` clears a heading level. Follow the same rule in your own setters.
+On the built-in decorators, an empty string clears text you set earlier. `title('')`, `label('')`, `cite('')`, `name('')` and `placeholder('')` all leave the part out. An empty section number counts as unset too. `heading(null)` clears a heading level. Follow the same rule in your own setters.
 
 ## A full example
 
-The `responses` example uses eight of the decorators to lay out a completed feedback form, in [Blade](https://github.com/One-Learning-Community/quoin/blob/main/examples/laravel/views/responses.blade.php) and [PHP](https://github.com/One-Learning-Community/quoin/blob/main/examples/core/documents/responses.php).
+The `responses` example uses eight of the decorators to lay out a completed feedback form. You can read it in [Blade](https://github.com/One-Learning-Community/quoin/blob/main/examples/laravel/views/responses.blade.php) and in [PHP](https://github.com/One-Learning-Community/quoin/blob/main/examples/core/documents/responses.php).

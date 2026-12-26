@@ -2,7 +2,7 @@
 
 ## Password protection
 
-A PDF can be encrypted so it opens only with a password. It uses AES-256, the strongest encryption PDF readers support.
+You can encrypt a PDF so it opens only with a password. The encryption is AES-256, the strongest that PDF readers support.
 
 ::: code-tabs#style
 @tab Laravel
@@ -23,7 +23,7 @@ $document->toPdf(new PdfOptions(encryption: Encryption::password('open-sesame'))
 ```
 :::
 
-With only a password, readers can still print the document and copy text from it, but not edit it.
+If you set only a password, readers can still print the document and copy text from it, but they can't edit it.
 
 ### Permissions
 
@@ -45,15 +45,15 @@ new Encryption(
 
 In Laravel, pass it to `encrypt()` in place of the password string.
 
-Leaving out the user password makes a document anyone can open but nobody can, say, copy from. If you don't set an owner password, a random one is generated, so the restrictions can't be lifted at all.
+If you leave out the user password, anyone can open the document, but the restrictions still apply, so nobody can copy from it, for example. If you don't set an owner password, a random one is generated. That means the restrictions can't be lifted at all.
 
-Permissions are honored by well-behaved PDF readers, not enforced by the encryption itself, so treat them as a deterrent. The password needed to open the document is real protection. Whatever the permissions, screen readers can always read the text.
+The encryption itself doesn't enforce permissions. Well-behaved PDF readers honor them, so treat them as a deterrent. The password needed to open the document is real protection. Screen readers can always read the text, whatever the permissions are.
 
 Only PDFs are encrypted. Calling `encrypt()` doesn't affect `->html()` or `->docx()`.
 
 ## Digital signatures
 
-A signature proves who issued a document and that nobody has changed it since. Signing isn't built in. [php-pdf](https://github.com/dskripchenko/php-pdf), the library that writes the PDFs, handles certificates, timestamp servers and long-term validation. Sign the PDF once it's rendered:
+A signature proves who issued a document and that nobody has changed it since. Signing isn't built in, but [php-pdf](https://github.com/dskripchenko/php-pdf), the library that writes the PDFs, can do it. It handles certificates, timestamp servers and long-term validation. You sign the PDF once it's rendered:
 
 ```php
 use Dskripchenko\PhpPdf\Pdf\Signature\PdfSigner;
@@ -68,11 +68,11 @@ $signed = PdfSigner::fromBytes($pdf)->sign(new SignatureConfig(
 ));
 ```
 
-In a Laravel app, [laravel-php-pdf](https://github.com/dskripchenko/laravel-php-pdf) wraps this with config-driven keys, timestamp servers, hardware security modules and cloud key stores. See php-pdf's [signing guide](https://github.com/dskripchenko/php-pdf/blob/main/docs/en/SIGNING.md) for everything it supports.
+In a Laravel app, [laravel-php-pdf](https://github.com/dskripchenko/laravel-php-pdf) wraps this for you. It adds keys set in config, timestamp servers, hardware security modules and cloud key stores. See php-pdf's [signing guide](https://github.com/dskripchenko/php-pdf/blob/main/docs/en/SIGNING.md) for everything it supports.
 
 ## Merging and stamping
 
-php-pdf can also combine a generated PDF with existing ones: append your standard terms to an invoice, or print a letterhead behind every page.
+php-pdf can also combine a PDF you've generated with ones you already have. For example, you can append your standard terms to an invoice, or print a letterhead behind every page.
 
 ```php
 use Dskripchenko\PhpPdf\Pdf\Merge\{PdfMerger, PdfSource, Placement};

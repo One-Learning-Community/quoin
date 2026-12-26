@@ -26,15 +26,27 @@ $document = Document::make(Page::letter()->body(
 ```
 :::
 
-`Image::bytes()` throws `ImageUnreadable` for data that is cut off or isn't an image.
+`Image::bytes()` throws `ImageUnreadable` if the data is cut off or isn't an image.
 
-`fit` can be `contain`, `cover` or `fill`, and works like CSS `object-fit`. Images are scaled down to fit the page width, and an image taller than a page is scaled down to fit on one. The exception is an image with an explicit `height`: that height is kept, and if it can't fit on an empty page you'll get a `LayoutOverflow` error (see [Content that doesn't fit](./pages.md#content-that-doesn-t-fit)).
+`fit` can be `contain`, `cover` or `fill`, and it works like CSS `object-fit`.
+
+An image that's wider than the page is scaled down to fit the width. An image that's taller than a page is scaled down to fit on one. The exception is an image you've given an explicit `height`. That height is kept, and if it can't fit on an empty page you'll get a `LayoutOverflow` error (see [Content that doesn't fit](./pages.md#content-that-doesn-t-fit)).
 
 A file that's missing, or isn't a supported image, throws `ImageUnreadable`.
 
-Give an image alternative text with `alt` (`->alt('A chart')` in PHP, `alt="A chart"` in Blade). It becomes the `alt` attribute in HTML exports, the description in Word, and the `/Alt` of the figure in a tagged PDF. `Svg`, `QrCode` and `Equation` take `alt` too, and one rule covers them all. Without alt text, an image has no description (a tagged PDF warns about that), an SVG uses its `<title>`, a QR code is described as `QR code: <value>`, and an equation as its linear text. An empty string marks the node decorative: `->alt('')` in PHP, `alt=""` in Blade. A decorative node is kept out of a tagged PDF's structure, HTML writes an empty `alt` (or `aria-hidden`), and Word gets an empty description. `->alt(null)` goes back to never having set it. Give every image alt text, and mark the purely decorative ones on purpose. In markup, an `<img>`'s `alt` is used the same way: no `alt` attribute is missing, `alt=""` is decorative. See [Accessible PDFs](./accessibility.md).
+You give an image alternative text with `alt`. That's `->alt('A chart')` in PHP and `alt="A chart"` in Blade. It becomes the `alt` attribute in HTML exports, the description in Word, and the `/Alt` of the figure in a tagged PDF.
 
-In Blade, a relative `src` is looked up inside `quoin.image_path`, which defaults to `public_path()`, and `..` can't be used to escape that directory. Absolute paths are used as written. Remote URLs are never fetched.
+`Svg`, `QrCode` and `Equation` take `alt` too, and one rule covers them all. What happens depends on what you set:
+
+- **No alt text.** An image has no description, and a tagged PDF warns about that. An SVG uses its `<title>`. A QR code is described as `QR code: <value>`, and an equation as its linear text.
+- **An empty string.** `->alt('')` in PHP, or `alt=""` in Blade, marks the node as decorative. A decorative node is kept out of a tagged PDF's structure. HTML writes an empty `alt` (or `aria-hidden`), and Word gets an empty description.
+- **`->alt(null)`.** This goes back to never having set it.
+
+Give every image alt text, and mark the purely decorative ones on purpose.
+
+In markup, an `<img>`'s `alt` is used the same way. No `alt` attribute counts as missing, and `alt=""` is decorative. See [Accessible PDFs](./accessibility.md).
+
+In Blade, a relative `src` is looked up inside `quoin.image_path`, which defaults to `public_path()`. You can't use `..` to get out of that directory. Absolute paths are used as written. Remote URLs are never fetched.
 
 ::: danger
 Never pass user input to `src`.
@@ -42,7 +54,7 @@ Never pass user input to `src`.
 
 ### Alt text
 
-`alt` says what a picture shows, for screen readers and people who can't see it. A decorative picture needs none.
+`alt` says what a picture shows. It's there for screen readers and for people who can't see the picture. A decorative picture doesn't need any.
 
 ::: code-tabs#style
 @tab Blade
@@ -63,17 +75,17 @@ $chart->altText();   // 'Sales by quarter, rising from 4 to 9 million'
 ```
 :::
 
-`altText()` returns what was set: `null` when `alt()` was never called, an empty string for a decorative picture. `isDecorative()` is true for the empty string. Whitespace in alt text is collapsed and trimmed. A Word export never warns about missing alt text.
+`altText()` returns what was set. That's `null` when `alt()` was never called, and an empty string for a decorative picture. `isDecorative()` is true for the empty string. Whitespace in alt text is collapsed and trimmed. A Word export never warns about missing alt text.
 
-`<img alt="…">` in HTML you convert with `Markup::html()` sets the alt text of the image it becomes.
+When you convert HTML with `Markup::html()`, an `<img alt="…">` sets the alt text of the image it becomes.
 
-Where alt text ends up:
+This is where the alt text ends up in each format:
 
 | Format | What is written |
 |---|---|
-| HTML | The `alt` attribute of the `<img>`. Empty when decorative. |
-| Word | The picture's description, which Word reads out and shows as alt text. Empty when decorative. |
-| PDF | In a tagged PDF, the figure's `/Alt`. A decorative picture is an artifact, with no figure. |
+| HTML | It's the `alt` attribute of the `<img>`. It's empty when the picture is decorative. |
+| Word | It's the picture's description, which Word reads out and shows as alt text. It's empty when the picture is decorative. |
+| PDF | In a tagged PDF, it's the figure's `/Alt`. A decorative picture is an artifact, with no figure. |
 
 ## SVG
 
@@ -107,21 +119,34 @@ $document = Document::make(Page::letter()->body(
 ```
 :::
 
-In Blade, give the tag exactly one source: a `src` file, a `data` string of SVG markup, or the markup itself between the tags. Use `{!! $svg !!}` to put markup from a variable inside the tag, since `{{ }}` would escape it.
+In Blade, give the tag exactly one source. That can be a `src` file, a `data` string of SVG markup, or the markup itself between the tags. To put markup from a variable inside the tag, use `{!! $svg !!}`, because `{{ }}` would escape it.
 
 ### Size
 
-An SVG is sized like an image. Its `width` and `height` attributes give it a natural size. If it only has a `viewBox`, each unit counts as a pixel (0.75pt), and if it has neither, it's 300 by 150 pixels, as in a browser. Set `width` or `height` and the other side follows the aspect ratio. It's scaled down to fit the page width, and it never splits across pages.
+An SVG is sized like an image. Its natural size comes from the file:
 
-If you set both `width` and `height`, the SVG's own `preserveAspectRatio` decides where the drawing sits in that box, as in a browser: centered and whole by default, cropped to fill with `slice`, or stretched with `none`. Anything drawn outside the box is cut off.
+- Its `width` and `height` attributes give it a natural size.
+- If it only has a `viewBox`, each unit counts as a pixel (0.75pt).
+- If it has neither, it's 300 by 150 pixels, as in a browser.
+
+If you set `width` or `height`, the other side follows the aspect ratio. An SVG is scaled down to fit the page width, and it never splits across pages.
+
+If you set both `width` and `height`, the SVG's own `preserveAspectRatio` decides where the drawing sits in that box, as it does in a browser. By default the drawing is centered and whole. With `slice` it's cropped to fill the box, and with `none` it's stretched. Anything drawn outside the box is cut off.
 
 ### What's drawn
 
-SVG support covers paths (including arcs and curves), rectangles with rounded corners, circles, ellipses, lines, polylines and polygons. Groups with transforms (nested ones too), `<use>` and `<defs>`, `<style>` rules for tags, classes and ids, and fill, stroke and opacity all work, including a fill or stroke set on a group. Linear and radial gradients fill any shape.
+These parts of SVG are drawn:
 
-`fill-rule="evenodd"` is honored on the shape itself, in its `style`, in a style sheet or on a group. It's what keeps the hole in a ring, a letter O or a five-point star when the inner outline is drawn the same way round as the outer one.
+- Paths (including arcs and curves), rectangles with rounded corners, circles, ellipses, lines, polylines and polygons.
+- Groups with transforms, nested ones too.
+- `<use>` and `<defs>`.
+- `<style>` rules for tags, classes and ids.
+- Fill, stroke and opacity, including a fill or stroke set on a group.
+- Linear and radial gradients, which can fill any shape.
 
-A few things aren't drawn yet: `<clipPath>`, `<mask>`, `<filter>`, `<pattern>`, `<image>`, `<marker>`, `<symbol>`, `<textPath>`, `<tspan>`, links and nested `<svg>` elements. An SVG that uses any of them gets a warning naming them, and the rest of the drawing still appears.
+`fill-rule="evenodd"` works on the shape itself, in its `style`, in a style sheet or on a group. It's what keeps the hole in a ring, a letter O or a five-point star when the inner outline is drawn the same way round as the outer one.
+
+A few things aren't drawn yet: `<clipPath>`, `<mask>`, `<filter>`, `<pattern>`, `<image>`, `<marker>`, `<symbol>`, `<textPath>`, `<tspan>`, links and nested `<svg>` elements. If an SVG uses any of them, you get a warning that names them, and the rest of the drawing still appears.
 
 Before an SVG is read, `<?xml-stylesheet?>` processing instructions and `xml:base` are removed.
 
@@ -131,21 +156,30 @@ Word export draws each SVG into a picture with `rsvg-convert` or Imagick. See [S
 
 ### Text
 
-Text in an SVG is set in your document's fonts and embedded like the rest of the PDF, so it prints the same everywhere. If the SVG's `font-family` names a family you've [registered](./fonts.md), that family is used; otherwise the text uses the font family of the `<x-doc::svg>` element itself. Bold and italic pick the matching faces, and your fallback families cover any characters the font is missing.
+Text in an SVG is set in your document's fonts and embedded like the rest of the PDF, so it prints the same everywhere. If the SVG's `font-family` names a family you've [registered](./fonts.md), that family is used. Otherwise the text uses the font family of the `<x-doc::svg>` element itself. Bold and italic pick the matching faces, and your fallback families cover any characters the font is missing.
 
-In HTML exports, the browser sets SVG text in its own fonts by default: an SVG shown as an image can't use the page's. The [`inlineSvgs` option](./html-export.md#inline-svgs) writes SVGs into the page, where their text uses the page's fonts. Otherwise, if text needs to look the same in both formats, convert it to outlines in your design tool.
+HTML exports are different. By default the browser sets SVG text in its own fonts, because an SVG shown as an image can't use the page's fonts. The [`inlineSvgs` option](./html-export.md#inline-svgs) writes SVGs into the page, where their text uses the page's fonts. If you don't use it and the text needs to look the same in both formats, convert the text to outlines in your design tool.
 
 ### SVGs from other people
 
-You can draw SVGs you didn't make yourself, such as an uploaded logo. Files, DTDs and URLs that an SVG refers to are never loaded, and an SVG that declares entities is refused. Scripts and event handlers are removed, and SVGs over 10 MB, or ones that would take more than a few seconds to draw, are refused, so a crafted file can't keep your server busy for minutes. The time is estimated from what the SVG draws, with every `<use>` counted: one unit per path or polygon point, 15 per circle or ellipse, and 5 for any other element, up to a million. That's room for a line chart with several hundred thousand points, or a scatter plot with about 65,000 circles. A refused or broken SVG throws `ImageUnreadable` with the reason.
+You can draw SVGs you didn't make yourself, such as an uploaded logo. These protections are built in:
+
+- Files, DTDs and URLs that an SVG refers to are never loaded.
+- An SVG that declares entities is refused.
+- Scripts and event handlers are removed.
+- SVGs over 10 MB are refused. So are ones that would take more than a few seconds to draw. That way a crafted file can't keep your server busy for minutes.
+
+The drawing time is estimated from what the SVG draws, with every `<use>` counted. A path or polygon point costs one unit, a circle or ellipse costs 15, and any other element costs 5. The limit is a million units. That's room for a line chart with several hundred thousand points, or a scatter plot with about 65,000 circles.
+
+A refused or broken SVG throws `ImageUnreadable` with the reason.
 
 A relative `src` in Blade follows the same rules as for images, so keep user input out of `src`.
 
-In HTML exports, an SVG becomes an `<img>` with the SVG in a `data:` URI by default. It's not added to the page as markup, so a browser won't run anything in it or fetch anything it links to. The [`inlineSvgs` option](./html-export.md#inline-svgs) changes that, and comes with a warning.
+In HTML exports, an SVG becomes an `<img>` with the SVG in a `data:` URI by default. It isn't added to the page as markup, so a browser won't run anything in it or fetch anything it links to. The [`inlineSvgs` option](./html-export.md#inline-svgs) changes that, and it comes with a warning.
 
 ### Alt text for an SVG
 
-`<x-doc::svg>` and `Svg` take `alt` like an image. Without one, the SVG's root `<title>` is used. `alt('')` overrides the title and marks the SVG as decorative.
+`<x-doc::svg>` and `Svg` take `alt`, like an image does. If you don't set one, the SVG's root `<title>` is used. `alt('')` overrides the title and marks the SVG as decorative.
 
 ```blade
 <x-doc::svg src="img/chart.svg" alt="Sales by quarter" />
@@ -156,11 +190,13 @@ $svg = Svg::file('chart.svg')->alt('Sales by quarter');
 $svg->altText();   // 'Sales by quarter'; null without alt(), the title is not read
 ```
 
-In HTML, the alt text is the `<img>`'s `alt`. An inline SVG gets `role="img"` and `aria-label`, or `aria-hidden="true"` when it's decorative. In Word it's the picture's description. HTML you convert never produces an SVG, so there `alt` only reaches images.
+In HTML, the alt text is the `<img>`'s `alt`. An inline SVG gets `role="img"` and `aria-label`, or `aria-hidden="true"` when it's decorative. In Word, it's the picture's description. HTML you convert with markup never produces an SVG, so there `alt` only reaches images.
 
 ## Links
 
-A link makes everything inside it clickable. `Link::to()` accepts `http`, `https`, `mailto`, `tel` and `#fragment` links; any other scheme, or an address containing a line break or NUL, throws `InvalidValue` when you build it. Links inside [rich text](./rich-text.md) are untrusted, so there an unsupported one is dropped and reported instead.
+A link makes everything inside it clickable. `Link::to()` accepts `http`, `https`, `mailto`, `tel` and `#fragment` links. Any other scheme, or an address that contains a line break or NUL, throws `InvalidValue` when you build the link.
+
+Links inside [rich text](./rich-text.md) are untrusted, so they're handled differently. An unsupported one is dropped and reported instead.
 
 ::: code-tabs#style
 @tab Blade
@@ -201,9 +237,11 @@ $document = Document::make(Page::letter()->body(
 ```
 :::
 
-A QR code is always square. Set `width` (or `height`) to size it; without one it's about 1in across, which scans comfortably from a phone. The blank margin scanners need around the code, four modules wide, is included in that size.
+A QR code is always square. Set `width` (or `height`) to size it. Without one it's about 1in across, which scans comfortably from a phone. Scanners need a blank margin around the code, four modules wide, and that margin is included in the size.
 
 The squares use the text color, so `color="indigo-700"` works. Keep the contrast high, and set `background` if the code sits on something dark. Padding, borders and rounded corners work as they do on any box.
+
+These are the settings for the code itself:
 
 | Attribute | PHP | What it does |
 |---|---|---|
@@ -211,19 +249,19 @@ The squares use the text color, so `color="indigo-700"` works. Keep the contrast
 | `level` | `QrCode::make($value, ErrorCorrection::High)` | How much damage the code survives: `L`, `M` (the default), `Q` or `H`. Higher levels hold less text. |
 | `quiet-zone` | `->quietZone(2)` | The blank margin in modules. Lower it only if the code already sits on a plain background. |
 
-QR codes hold up to 213 characters at the default level, which is plenty for URLs and payment references. Longer text throws an error saying how much fits. For more, see [Longer text](#longer-text).
+A QR code holds up to 213 characters at the default level, which is plenty for URLs and payment references. Longer text throws an error that says how much fits. If you need more, see [Longer text](#longer-text).
 
 In HTML exports, a QR code becomes an inline SVG.
 
 ### Styled QR codes
 
-A QR code can have round dots, different eyes (the three squares in the corners), an eye color or a gradient. Styled codes are drawn by [BaconQrCode](https://github.com/Bacon/BaconQrCode), which is optional, so install it first:
+A QR code can have round dots, different eyes (the three squares in the corners), an eye color or a gradient. Styled codes are drawn by [BaconQrCode](https://github.com/Bacon/BaconQrCode). It's an optional package, so install it first:
 
 ```bash
 composer require bacon/bacon-qr-code
 ```
 
-If it isn't installed, styling a code throws an error with that command in it. Plain codes never need it.
+If it isn't installed, styling a code throws an error that gives you that command. Plain codes never need it.
 
 ::: code-tabs#style
 @tab Blade
@@ -254,6 +292,8 @@ $document = Document::make(Page::letter()->body(
 ```
 :::
 
+These are the styling options:
+
 | Attribute | PHP | What it does |
 |---|---|---|
 | `shape` | `->shape(QrShape::Dots)` | How the modules are drawn: `square` (the default), `rounded` or `dots`. Rounded and dots raise `level` to `Q`. |
@@ -262,13 +302,17 @@ $document = Document::make(Page::letter()->body(
 | `gradient` | `->gradient('indigo-600', 'cyan-700')` | Two colors, separated by a space, that the modules fade between instead of using the text color. |
 | `gradient-type` | `->gradient($from, $to, QrGradientType::Radial)` | Which way the gradient runs: `diagonal` (the default, from the top left), `inverse-diagonal`, `horizontal`, `vertical` or `radial` (from the center outwards). |
 
-The code still encodes the same modules as a plain one; only the drawing changes. Dots and rounded modules leave less ink for a scanner to find, so they raise the error correction level to `Q`, unless you've chosen `H`. That holds less text: up to 151 characters instead of 213, and a longer value throws an error that explains why. Eye shapes, eye colors and gradients leave the level alone. Keep every color dark against the background, and test a printed code with a few phones before you send it out.
+A styled code still encodes the same modules as a plain one. Only the drawing changes.
+
+Dots and rounded modules leave less ink for a scanner to find, so they raise the error correction level to `Q`, unless you've chosen `H`. A code at that level holds less text, up to 151 characters instead of 213. A longer value throws an error that explains why. Eye shapes, eye colors and gradients leave the level alone.
+
+Keep every color dark against the background, and test a printed code with a few phones before you send it out.
 
 In HTML exports, a styled code becomes an SVG image with the value as its alt text.
 
 ### Longer text
 
-With BaconQrCode installed, you can use its encoder, which holds up to 2,953 bytes at level `L`. Pass it as the third argument:
+If you have BaconQrCode installed, you can use its encoder, which holds up to 2,953 bytes at level `L`. Pass it as the third argument:
 
 ```php
 use Quoin\Barcode\Bacon\BaconQrEncoder;

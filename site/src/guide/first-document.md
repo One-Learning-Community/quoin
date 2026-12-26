@@ -1,6 +1,6 @@
 # Your first document
 
-Every document has the same shape: a document, one or more pages, and content on each page. Here is one PDF built both ways:
+Every document has the same shape. There's a document, it has one or more pages, and each page has content. Here's one PDF built both ways, as a Blade view and in plain PHP:
 
 ::: code-tabs#style
 @tab Blade
@@ -39,11 +39,11 @@ $document->toPdf()->save('hello.pdf');
 ```
 :::
 
-A Blade view needs exactly one `<x-doc::document>` at the root. Content put directly inside the document, without a `<x-doc::page>`, is wrapped in a page that uses the paper size and margin from your config.
+A Blade view needs exactly one `<x-doc::document>` at the root. If you put content directly inside the document, without a `<x-doc::page>`, it's wrapped in a page for you. That page uses the paper size and margin from your config.
 
 ## Getting the PDF out
 
-In plain PHP, `toPdf()` returns an `Output` with these methods:
+In plain PHP, `toPdf()` returns an `Output`. These are its methods:
 
 | Method | What it does |
 |---|---|
@@ -53,14 +53,14 @@ In plain PHP, `toPdf()` returns an `Output` with these methods:
 | `mime()` | Returns the MIME type, such as `application/pdf`. |
 | `extension()` | Returns the file extension, such as `pdf`. |
 
-The same document can be written as Word or HTML. `export(new DocxExporter())` and `toHtml()` return the same kind of `Output`. See [Word export](./word-export.md) and [HTML export](./html-export.md).
+You can write the same document as Word or HTML. `export(new DocxExporter())` and `toHtml()` return the same kind of `Output`. See [Word export](./word-export.md) and [HTML export](./html-export.md).
 
-In Laravel, `Quoin::view($view, $data)` returns a pending document, and `->pdf()` on it returns a `PendingOutput`. `->docx()` gives you one for a [Word](./word-export.md) file, and `->html()->page()` or `->html()->fragment()` one for [HTML](./html-export.md):
+In Laravel, `Quoin::view($view, $data)` returns a pending document, and `->pdf()` on it returns a `PendingOutput`. `->docx()` gives you one for a [Word](./word-export.md) file, and `->html()->page()` or `->html()->fragment()` gives you one for [HTML](./html-export.md). These are the methods on a `PendingOutput`:
 
 | Method | What it does |
 |---|---|
 | `download($filename)` | Returns a response that downloads the file. |
-| `streamDownload($filename)` | The same download as a streamed response, which renders the document as it's sent. Use it in Livewire and Filament actions, which ignore ordinary responses. |
+| `streamDownload($filename)` | Returns the same download as a streamed response, which renders the document as it's sent. Use it in Livewire and Filament actions, because they ignore ordinary responses. |
 | `inline($filename)` | Returns a response that opens the PDF in the browser. |
 | `save($path)` | Writes the PDF to a local file. |
 | `store($path, $disk)` | Writes the PDF to a [storage disk](https://laravel.com/docs/filesystem). Leave out `$disk` to use the default one. |
@@ -68,7 +68,7 @@ In Laravel, `Quoin::view($view, $data)` returns a pending document, and `->pdf()
 
 The filename defaults to `document.pdf`, or to `document.docx` and `document.html` for those formats. If you return a `PendingOutput` straight from a route, the PDF opens inline.
 
-You can mix the two styles. To send a document you built in PHP as a Laravel response, wrap it with `Quoin::make($document)->pdf()`. The other way, `Quoin::view(...)->document()` returns the core `Document` that a Blade view built.
+You can mix the two styles. To send a document you built in PHP as a Laravel response, wrap it with `Quoin::make($document)->pdf()`. It works the other way too: `Quoin::view(...)->document()` returns the core `Document` that a Blade view built.
 
 ### Password protection
 
@@ -76,7 +76,7 @@ To make the PDF open only with a password, call `encrypt()` before `pdf()`: `Quo
 
 ### Saving to storage
 
-`store()` writes to any disk in `config/filesystems.php`, which suits queued jobs that generate a document and send a link to it later:
+`store()` writes to any disk in `config/filesystems.php`. That's handy in a queued job that generates a document and sends a link to it later:
 
 ```php
 use Illuminate\Support\Facades\Storage;
@@ -89,7 +89,7 @@ Quoin::view('pdf.invoice', ['invoice' => $invoice])
 $url = Storage::disk('s3')->temporaryUrl("invoices/{$invoice->number}.pdf", now()->addDay());
 ```
 
-A third argument is passed on to the disk, so `store($path, 's3', 'public')` makes the file publicly visible. If the disk reports that the write failed, `store()` throws `WriteFailed`.
+If you give a third argument, it's passed on to the disk. So `store($path, 's3', 'public')` makes the file publicly visible. If the disk reports that the write failed, `store()` throws `WriteFailed`.
 
 ## Components are immutable
 
@@ -100,7 +100,7 @@ $label = Text::make('Total')->bold();
 $big   = $label->size(pt(14));   // $label is still the default size
 ```
 
-Build a piece once and reuse it anywhere; one use never affects another.
+So you can build a piece once and reuse it anywhere. One use never affects another.
 
 ## Next
 

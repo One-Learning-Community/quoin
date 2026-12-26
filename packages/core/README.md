@@ -5,25 +5,22 @@
 
 # quoin/core
 
-Component-based, page-aware PDF layout engine for modern PHP. Build documents from typed, immutable
-components with flexbox-style layout and page-aware pagination; a pure-PHP engine turns the tree into a PDF.
-There is no browser and no CSS cascade.
+This is a page layout engine for modern PHP that writes PDFs. You build a document from typed, immutable components, lay it out with flexbox-style rows and columns, and the engine works out the page breaks. It's all PHP. There's no browser and no CSS cascade.
 
 **Documentation:** [one-learning-community.github.io/quoin](https://one-learning-community.github.io/quoin/guide/)
 
-> **Status: 1.0.** A breaking change to the public API waits for 2.0; minor versions add features and patch versions fix bugs. Using Laravel? See
+> **Status: 1.0.** The public API won't break before 2.0. Minor versions add features and patch versions fix bugs. Using Laravel? See
 > [`quoin/laravel`](../laravel) for the Blade front end of this same engine.
 
 ## Requirements
 
-PHP 8.4+, `ext-mbstring`, `ext-zlib`, `ext-dom`. Composer dependencies are
-[`dskripchenko/php-pdf`](https://github.com/dskripchenko/php-pdf) (MIT), used behind a backend adapter, and
-`phactorial/phactorial` for equations. STIX Two Math is bundled as the math font.
+You need PHP 8.4+ with `ext-mbstring`, `ext-zlib` and `ext-dom`.
+
+Composer installs two dependencies. [`dskripchenko/php-pdf`](https://github.com/dskripchenko/php-pdf) (MIT) writes the PDF, and it's used behind a backend adapter. `phactorial/phactorial` handles equations. STIX Two Math is bundled as the math font.
 
 ## Quick start
 
-Every example below is a complete snippet that leaves a `Quoin\Document` in `$document` (and, where needed, a
-`PdfOptions` in `$options`); the test suite runs each one (`tests/Feature/ReadmeTest.php`). Real code would end with `$document->toPdf()->save('out.pdf')`.
+Every example below is a complete snippet. Each one leaves a `Quoin\Document` in `$document` and, where it's needed, a `PdfOptions` in `$options`. The test suite runs every one of them (`tests/Feature/ReadmeTest.php`). Your own code would end with `$document->toPdf()->save('out.pdf')`.
 
 ```php
 use Quoin\{Column, Document, Page, Text};
@@ -39,39 +36,42 @@ $document = Document::make(
 )->title('Hello');
 ```
 
-Output: `$document->toPdf()` returns an `Output`: `->save($path)`, `->bytes()` (a string of PDF bytes) or `->stream()`
-(writes to output, returns the byte count).
+`$document->toPdf()` returns an `Output`. You can then call one of these on it:
+
+- `->save($path)` writes the PDF to a file.
+- `->bytes()` returns the PDF as a string of bytes.
+- `->stream()` writes the PDF to output and returns the byte count.
 
 ## Elements
 
+These are the pieces you build a document from.
+
 | Element | Purpose |
 |---|---|
-| `Document::make(Page ...)` | Root. Metadata: `title`, `author`, `subject`, `keywords`, `lang`, `createdAt`. |
-| `Page::a4()` (also `a3 a5 a6 letter legal`, `size($w, $h)`, and `named()` for those plus `a0 a1 a2 b4 b5 tabloid executive`) | A page. `landscape()`, `margin()`, `header()`, `footer()`, `background()`, `overlay()`, `body()`. `Page::template($pdfPage)` sizes a page from a [PDF template](#pdf-templates). |
-| `Row::make(...)`, `Column::make(...)` | Flex containers (horizontal, vertical). |
-| `Spacer::flex()`, `Spacer::fixed($length)` | Flexible or fixed gap. |
+| `Document::make(Page ...)` | The root. It holds the metadata: `title`, `author`, `subject`, `keywords`, `lang` and `createdAt`. |
+| `Page::a4()` (also `a3 a5 a6 letter legal`, `size($w, $h)`, and `named()` for those plus `a0 a1 a2 b4 b5 tabloid executive`) | A page. Its methods are `landscape()`, `margin()`, `header()`, `footer()`, `background()`, `overlay()` and `body()`. `Page::template($pdfPage)` sizes a page from a [PDF template](#pdf-templates). |
+| `Row::make(...)`, `Column::make(...)` | Flex containers. A row is horizontal and a column is vertical. |
+| `Spacer::flex()`, `Spacer::fixed($length)` | A flexible or a fixed gap. |
 | `Text::make()`, `h1`-`h4`, `p`, `markup()`, `spans()` | Text, with inline spans. |
-| `Image::file()`, `bytes()` | PNG and JPEG; WebP, GIF, BMP and AVIF with `ext-gd`. `fit()` modes. Images shrink to fit the page width, and an image taller than an empty page shrinks to fit it, unless its height is set explicitly. |
+| `Image::file()`, `bytes()` | PNG and JPEG images, plus WebP, GIF, BMP and AVIF with `ext-gd`. `fit()` picks how the image fills its box. An image shrinks to fit the page width. An image taller than an empty page shrinks to fit it, unless you set its height yourself. |
 | `Svg::file()`, `fromString()` | An [SVG](#svg) drawn as vector paths, sized like an image. |
 | `PdfPage::file()`, `bytes()` | A page of an existing [PDF](#pdf-templates), drawn as it is and sized like an image. |
 | `Place::at($x, $y, ...)` | Content at a point on the page, for `Page::overlay()`. |
 | `ListNode::ordered()`, `unordered()` | Numbered or bulleted [lists](#lists) of `ListItem`s. |
 | `Markup::html()`, `text()`, `flatten()` | [HTML and plain text](#markup-input) converted to nodes. |
-| `Link::to($uri, ...$children)` | A clickable region around children. |
-| `Table::make()` | Page-aware table. |
-| `PageNumber::make('Page {page} of {total}')` | Page number and page count. |
-| `PageBreak::make()` | Forced break. |
-| `ColumnFlow::make(...)`, `ColumnBreak::make()` | Text set in columns, like Word's; a `ColumnBreak` sends what follows to the next column. |
+| `Link::to($uri, ...$children)` | A clickable region around its children. |
+| `Table::make()` | A table that knows about pages. |
+| `PageNumber::make('Page {page} of {total}')` | The page number and the page count. |
+| `PageBreak::make()` | A forced page break. |
+| `ColumnFlow::make(...)`, `ColumnBreak::make()` | Text set in columns, like Word's. A `ColumnBreak` sends what follows to the next column. |
 | `Equation::of(...)` | A block [equation](https://one-learning-community.github.io/quoin/guide/equations), built with `Phactorial\Math` nodes. Use `Span::math()` for one inside a line. |
-| `Card`, `Callout`, `Blockquote`, `Section`, `Field`, `ChoiceList`, `KeyValueList`, `Badge`, `Stat`, `Totals`, `Signature`, `CodeBlock` | [Decorators](https://one-learning-community.github.io/quoin/guide/decorators) (in `Quoin\Decorator`): ready-made pieces that take their look from the theme. |
+| `Card`, `Callout`, `Blockquote`, `Section`, `Field`, `ChoiceList`, `KeyValueList`, `Badge`, `Stat`, `Totals`, `Signature`, `CodeBlock` | [Decorators](https://one-learning-community.github.io/quoin/guide/decorators) (in `Quoin\Decorator`). These are ready-made pieces that take their look from the theme. |
 
-Components are immutable: every method returns a modified copy.
+Components are immutable. Every method returns a modified copy.
 
 ## Units
 
-Lengths are typed values created by helper functions: `pt()`, `px()`, `mm()`, `cm()`, `in()`. Also
-`percent()` and `fr()` where a track or size accepts them. A bare number is never a length, so there is
-no ambiguity about the unit. Strings are accepted where noted (`'1fr 20mm'`, `'slate-500'`).
+A length is a typed value, and you make one with a helper function: `pt()`, `px()`, `mm()`, `cm()` or `in()`. There's also `percent()` and `fr()`, for the places where a track or a size accepts them. A bare number is never a length, so you can't be unsure about the unit. Some methods also take strings, such as `'1fr 20mm'` or `'slate-500'`, and they say so where they do.
 
 ```php
 use Quoin\{Column, Document, Page, Row, Text};
@@ -95,16 +95,15 @@ $document = Document::make(
 
 ## Styles
 
-Style methods are available on every component and cascade to descendants where it makes sense (font, size,
-color, alignment). Layout: `width height minWidth maxWidth minHeight maxHeight padding margin border borderWidth
-borderColor radius background opacity grow shrink basis alignSelf gap justify`. Text: `font size weight bold italic
-color lineHeight letterSpacing left center right justify underline strike`. Pagination: `keepTogether keepWithNext
-breakBefore breakAfter minLines`.
+Every component has the style methods. Some of them pass down to the component's descendants where that makes sense: font, size, color and alignment.
 
-Colors are `Color` values or strings: hex (`'#336699'`) or the bundled Tailwind palette (`'slate-900'`,
-`'indigo-500'`).
+- **Layout:** `width height minWidth maxWidth minHeight maxHeight padding margin border borderWidth borderColor radius background opacity grow shrink basis alignSelf gap justify`.
+- **Text:** `font size weight bold italic color lineHeight letterSpacing left center right justify underline strike`.
+- **Pagination:** `keepTogether keepWithNext breakBefore breakAfter minLines`.
 
-Named styles live in the `Theme`; apply one by name:
+A color is a `Color` value or a string. The string can be a hex code (`'#336699'`) or a name from the bundled Tailwind palette (`'slate-900'`, `'indigo-500'`).
+
+Named styles live in the `Theme`. You apply one by its name:
 
 ```php
 use Quoin\{Column, Document, Page, Text};
@@ -130,9 +129,11 @@ Pass `PdfOptions` to `toPdf()`.
 
 ## Text and inline markup
 
-`Text::make()` draws plain text. `Text::markup()` parses a small inline vocabulary (never HTML):
-bold, italic, underline, strike, `<mark>` (a `yellow-200` background), `<code>` (monospace, in the `code` style), `<badge type variant>` (a small pill in the line), `<span>` with style attributes, `<a href>` and `<br>`. Unknown tags are errors.
-For full control build spans yourself, including `Span::code($text)`, `Span::badge($text, $tone, $variant)` and `Span::math(...)` (an inline equation), none of which read markup.
+`Text::make()` draws plain text.
+
+`Text::markup()` reads a small set of inline tags. It never reads HTML. The tags are bold, italic, underline, strike, `<mark>` (a `yellow-200` background), `<code>` (monospace, in the `code` style), `<badge type variant>` (a small pill in the line), `<span>` with style attributes, `<a href>` and `<br>`. An unknown tag is an error.
+
+For full control, build the spans yourself. That includes `Span::code($text)`, `Span::badge($text, $tone, $variant)` and `Span::math(...)` (an inline equation). None of these read markup.
 
 ```php
 use Quoin\{Column, Document, Page, Span, Text};
@@ -156,20 +157,21 @@ $document = Document::make(
 
 ## Lists
 
-`ListNode::ordered(...)` and `ListNode::unordered(...)` take `ListItem`s (strings and nodes are wrapped for you).
-An item holds any block content, including another list. `start(int)` sets the first number, `marker(ListMarker)`
-picks the style, and `ListItem::withValue(int)` sets one item's number.
+`ListNode::ordered(...)` and `ListNode::unordered(...)` take `ListItem`s. Strings and nodes are wrapped for you. An item holds any block content, including another list.
 
-Without a marker, the style follows the nesting depth (counting only lists of the same kind): ordered lists use
-`1.`, `a.`, `i.` and then repeat; unordered lists use `•`, `◦`, `▪` and then repeat. Markers sit in a right-aligned
-gutter sized to the list's widest marker (so `9.` and `10.` line up) and align with the baseline of the item's first
-line. An item can split across pages; its marker stays with its first line. HTML export writes real `<ol>`/`<ul>`/`<li>`.
+- `start(int)` sets the first number.
+- `marker(ListMarker)` picks the marker style.
+- `ListItem::withValue(int)` sets one item's number.
+
+If you don't set a marker, the style follows how deeply the list is nested, counting only lists of the same kind. Ordered lists use `1.`, `a.`, `i.` and then repeat. Unordered lists use `•`, `◦`, `▪` and then repeat.
+
+Markers sit in a right-aligned gutter that's as wide as the list's widest marker, so `9.` and `10.` line up. Each marker lines up with the baseline of its item's first line. An item can split across pages, and its marker stays with its first line. HTML export writes real `<ol>`/`<ul>`/`<li>`.
 
 | `ListMarker` | Shows |
 |---|---|
 | `Decimal`, `LowerAlpha`, `UpperAlpha`, `LowerRoman`, `UpperRoman` | `1.` `a.` `A.` `i.` `I.` |
 | `Disc`, `Circle`, `Square` | `•` `◦` `▪` |
-| `None` | No marker (the gutter stays) |
+| `None` | No marker. The gutter stays. |
 
 ```php
 use Quoin\{Document, ListItem, ListNode, Page};
@@ -189,8 +191,7 @@ $document = Document::make(
 
 ## Markup input
 
-`Markup` turns text that came from elsewhere (a database column, an editor, an LLM prompt) into nodes. It is not a
-browser: it maps a small, useful subset of HTML and reports the rest.
+`Markup` turns text that came from somewhere else (a database column, an editor, an LLM prompt) into nodes. It isn't a browser. It converts a small, useful subset of HTML and reports the rest.
 
 ```php
 use Quoin\{Column, Document, Page, Text};
@@ -210,45 +211,51 @@ $document = Document::make(
 );
 ```
 
-- `Markup::html(?string, MarkupOptions)` converts an HTML fragment (parsed with `ext-dom`; no network, no external entities).
-- `Markup::text(?string)` decodes entities, turns newlines into line breaks and a blank line into a paragraph break. `<` is an ordinary character.
-- `Markup::flatten($converted)` joins the result into one `Text` so it can sit inside a line. Block content is flattened with a report; images and other non-text nodes are removed with a `dropped` report. Like `Text::append(Text)`, it keeps each part's spans (with their styles) and notes, but not a part's own Text-level style, such as a paragraph's `style="…"` in `Original` mode.
-- Both entry points return a `Text` (a single paragraph of inline content) or a `View`, and accept `null` and `''`, which produce nothing.
+- `Markup::html(?string, MarkupOptions)` converts an HTML fragment. It's parsed with `ext-dom`, with no network access and no external entities.
+- `Markup::text(?string)` decodes entities, turns each newline into a line break and each blank line into a paragraph break. `<` is an ordinary character.
+- `Markup::flatten($converted)` joins the result into one `Text` so it can sit inside a line. Block content is flattened with a report. Images and other non-text nodes are removed with a `dropped` report. Like `Text::append(Text)`, it keeps each part's spans (with their styles) and notes. It doesn't keep a part's own Text-level style, such as a paragraph's `style="…"` in `Original` mode.
+- Both entry points return a `Text` (a single paragraph of inline content) or a `View`. They accept `null` and `''`, which produce nothing.
 
-`MarkupOptions`: `styles` (`StyleMode::Theme` default or `Original`), `images` (a `Closure(string $src): ?string`
-returning image bytes), `blankParagraphs` (`BlankParagraphs::Drop` default, or `Keep`) and `toc` (`true` default;
-`false` leaves every converted heading out of tables of contents, keeping its look and bookmark).
+`MarkupOptions` has four settings:
+
+| Setting | What it does |
+|---|---|
+| `styles` | `StyleMode::Theme` (the default) or `Original`. See [Style modes](#style-modes). |
+| `images` | A `Closure(string $src): ?string` that returns image bytes. |
+| `blankParagraphs` | `BlankParagraphs::Drop` (the default) or `Keep`. |
+| `toc` | `true` by default. `false` leaves every converted heading out of tables of contents. The headings keep their look and their bookmarks. |
 
 ### What is converted
 
 | HTML | Becomes |
 |---|---|
-| `p`, `div` | A paragraph |
-| `h1`-`h4`; `h5`, `h6` | The theme's heading presets; `h5` and `h6` use `h4` |
-| `b`/`strong`, `i`/`em`, `u`, `s`/`strike`/`del`, `span`, `br` | Inline spans |
-| `a href` | A link around its content; other links are removed, content kept (see below) |
-| `ol`, `ul`, `li` | A `ListNode`; `start` and `type` (`1 a A i I`) on `ol` only, `value` on `li` |
-| `img` | An image through the resolver |
-| `figure`, `figcaption` | A block; the caption becomes a paragraph below |
-| `iframe`, `video`, `audio` | A paragraph linking to `src` (its `title` as text, else the URL) |
-| other block-level tags (`blockquote`, `pre`, `section`, `table`/`tr`/`td`, `dl`/`dt`/`dd`, `hr`, …) | The tag is removed and its content kept as paragraphs of its own; `pre` keeps its line breaks |
-| anything else, including `code`, `mark`, `sup` | The tag is removed and its content kept inline |
+| `p`, `div` | A paragraph. |
+| `h1`-`h4`; `h5`, `h6` | The theme's heading presets; `h5` and `h6` use `h4`. |
+| `b`/`strong`, `i`/`em`, `u`, `s`/`strike`/`del`, `span`, `br` | Inline spans. |
+| `a href` | A link around its content. Other links are removed and their content is kept (see below). |
+| `ol`, `ul`, `li` | A `ListNode`. `start` and `type` (`1 a A i I`) work on `ol` only, and `value` works on `li`. |
+| `img` | An image, through the resolver. |
+| `figure`, `figcaption` | A block. The caption becomes a paragraph below it. |
+| `iframe`, `video`, `audio` | A paragraph that links to `src`. The text is its `title`, or the URL if it has none. |
+| other block-level tags (`blockquote`, `pre`, `section`, `table`/`tr`/`td`, `dl`/`dt`/`dd`, `hr`, …) | The tag is removed and its content is kept as paragraphs of its own. `pre` keeps its line breaks. |
+| anything else, including `code`, `mark`, `sup` | The tag is removed and its content is kept inline. |
 
-`script`, `style`, `template`, `head`, `noscript`, `object` and `embed` are removed with their content. Classes,
-`id`, `data-*`, `target`, `rel`, blank paragraphs and zero-width characters are ignored without a report. Source
-whitespace collapses as in a browser; `&nbsp;` is kept. Blank paragraphs (`<p></p>`, `<p><br></p>`,
-`<p><i>&nbsp;</i></p>`) are dropped unless `BlankParagraphs::Keep`, which keeps those holding only `&nbsp;` or `<br>`
-as one blank line each. A truly empty `<p></p>` is dropped in both modes.
+Some things are removed or ignored:
+
+- `script`, `style`, `template`, `head`, `noscript`, `object` and `embed` are removed with their content.
+- Classes, `id`, `data-*`, `target`, `rel`, blank paragraphs and zero-width characters are ignored without a report.
+- Whitespace in the source collapses as it does in a browser. `&nbsp;` is kept.
+- Blank paragraphs (`<p></p>`, `<p><br></p>`, `<p><i>&nbsp;</i></p>`) are dropped. With `BlankParagraphs::Keep`, the ones that hold only `&nbsp;` or `<br>` are kept as one blank line each. A truly empty `<p></p>` is dropped in both modes.
 
 ### Images
 
-Markup conversion never reads an `<img src>` itself. The `images` closure gets the raw decoded `src` and returns the image
-bytes, or `null` for a missing image (a throw counts as missing). Bytes that are not a recognized image format
-(PNG, JPEG, and with `ext-gd` WebP, GIF, BMP, AVIF; sniffed at conversion time) are treated as missing too. A missing
-image shows its `alt` text in italics, or nothing without `alt`. `width` and `height` attributes apply in both style
-modes (CSS pixels at 0.75pt) as a width only: with both, the `width` wins; with only a `height`, the width follows
-from the image's own aspect ratio. The image keeps the aspect of its bytes, so a tall screenshot still shrinks to fit
-an empty page. An `img` inside `a href` becomes a linked image.
+Markup conversion never reads an `<img src>` itself. You give it an `images` closure. The closure gets the raw decoded `src` and returns the image bytes, or `null` for a missing image. A closure that throws counts as a missing image too.
+
+Bytes that aren't a recognized image format are also treated as missing. The formats are PNG and JPEG, plus WebP, GIF, BMP and AVIF with `ext-gd`, and the bytes are checked at conversion time. A missing image shows its `alt` text in italics, or nothing if it has no `alt`.
+
+`width` and `height` attributes apply in both style modes, as CSS pixels at 0.75pt. They only ever set a width. With both, the `width` wins. With only a `height`, the width follows from the image's own aspect ratio. The image keeps the aspect of its bytes, so a tall screenshot still shrinks to fit an empty page.
+
+An `img` inside `a href` becomes a linked image.
 
 ```php
 use Quoin\{Document, Page};
@@ -267,27 +274,28 @@ $document = Document::make(
 
 ### Style modes
 
-- `Theme` (default): the HTML supplies structure only. `style="…"` attributes are ignored silently; `img width/height`, `ol start/type` and `li value` still apply.
+- `Theme` (the default): the HTML supplies structure only. `style="…"` attributes are ignored silently. `img width/height`, `ol start/type` and `li value` still apply.
 - `Original`: each element's inline `style="…"` is applied on top of the theme.
 
-In `Original` mode these properties are understood; `px` converts at 0.75pt.
+In `Original` mode these properties are understood, and `px` converts at 0.75pt:
 
 | CSS | Applies to |
 |---|---|
-| `color`, `font-size`, `font-weight`, `font-style`, `text-decoration` (`underline`, `line-through`, `none`) | All elements, including spans |
-| `background-color`, `text-align`, `margin`, `padding` | Blocks |
-| `width`, `height`, `min-*`, `max-*` | Blocks and images |
-| `list-style-type` | Lists |
+| `color`, `font-size`, `font-weight`, `font-style`, `text-decoration` (`underline`, `line-through`, `none`) | All elements, including spans. |
+| `background-color`, `text-align`, `margin`, `padding` | Blocks. |
+| `width`, `height`, `min-*`, `max-*` | Blocks and images. |
+| `list-style-type` | Lists. |
 
-Every other declaration, and any value the parsers refuse, is dropped and reported by declaration. A trailing
-`!important` is ignored and units are case-insensitive (`12PX`). Known gap: CSS color keywords such as `red` and
-`hsl()` are not recognized yet.
-`float: left|right` renders a normal block (reported); floats set through classes are invisible and not reported.
+Every other declaration is dropped, and so is any value the parsers refuse. Each one is reported by declaration. A few details:
+
+- A trailing `!important` is ignored.
+- Units are case-insensitive (`12PX`).
+- Known gap: CSS color keywords such as `red`, and `hsl()`, aren't recognized yet.
+- `float: left|right` renders a normal block, and that's reported. Floats set through classes are invisible to the converter, so they aren't reported.
 
 ### What gets reported
 
-Conversion notes travel with the converted nodes and reach `onWarning` and the fidelity report of every export
-(once per export, with the node path). Strict mode throws only for the `dropped` ones, as everywhere else.
+Conversion notes travel with the converted nodes. They reach `onWarning` and the fidelity report of every export, once per export, with the node path. Strict mode throws only for the `dropped` ones, as it does everywhere else.
 
 | Case | Level | Fails a strict export |
 |---|---|---|
@@ -304,14 +312,11 @@ Conversion notes travel with the converted nodes and reach `onWarning` and the f
 | Unsupported link (another scheme, or a relative URL): link removed, content kept | dropped | yes |
 | Unsupported inline CSS declaration | dropped | yes |
 
-Only `http:`, `https:`, `mailto:` and `tel:` URLs and `#fragment` links survive; any other `href` (including a
-relative one) is removed with its content kept, and the same rule decides an `iframe`/`video`/`audio` `src`.
+Only `http:`, `https:`, `mailto:` and `tel:` URLs and `#fragment` links survive. Any other `href`, including a relative one, is removed and its content is kept. The same rule decides whether an `iframe`/`video`/`audio` `src` is usable.
 
 ## Tables
 
-Tables take a column track list (`'3fr 25mm 20mm'`, `'1fr 1fr'`, ...), header rows, and body rows. A table breaks
-between rows, never through one (unless a single row is taller than a page), and the header repeats on every page
-the table crosses (`repeatHeader(false)` turns that off).
+A table takes a list of column tracks (`'3fr 25mm 20mm'`, `'1fr 1fr'`, ...), header rows and body rows. It breaks between rows, and never through one unless a single row is taller than a page. The header repeats on every page the table crosses. `repeatHeader(false)` turns that off.
 
 ```php
 use Quoin\{Document, Page, Table, TableRow, Text};
@@ -336,8 +341,7 @@ $document = Document::make(Page::a4()->margin(mm(20))->body($table));
 
 ## Headers, footers and page numbers
 
-`Page::header()`, `footer()` and `background()` repeat on every page the body fills.
-`PageNumber::make('Page {page} of {total}')` fills in both numbers, even though `{total}` is only known after layout.
+`Page::header()`, `footer()` and `background()` repeat on every page the body fills. `PageNumber::make('Page {page} of {total}')` fills in both numbers, even though `{total}` is only known once the layout is done.
 
 ```php
 use Quoin\{Column, Document, Page, PageNumber, Row, Spacer, Text};
@@ -358,10 +362,10 @@ $document = Document::make(
 
 ## Pagination controls
 
-- `keepTogether()`: do not split this block across pages; move it whole to the next page.
-- `keepWithNext()`: keep this block on the same page as its next sibling (headings use this by default).
+- `keepTogether()`: don't split this block across pages. Move it whole to the next page.
+- `keepWithNext()`: keep this block on the same page as its next sibling. Headings do this by default.
 - `breakBefore()` / `breakAfter()` and `PageBreak::make()`: force a new page.
-- `minLines(n)`: minimum lines left at the bottom (and carried to the top) when a paragraph splits.
+- `minLines(n)`: when a paragraph splits, leave at least this many lines at the bottom of one page and carry at least this many to the top of the next.
 
 ```php
 use Quoin\{Column, Document, Page, PageBreak, Text};
@@ -396,11 +400,21 @@ $document = Document::make(Page::a4()->body(Column::make(
 
 ## Encryption
 
-`new PdfOptions(encryption: Encryption::password('secret'))` encrypts the PDF with AES-256 so it opens only with that password; readers may print and copy but not edit. `new Encryption($userPassword, $ownerPassword, print:, copy:, modify:, annotate:, assemble:)` sets the permissions. An empty user password lets anyone open the document while the permissions apply. Without an owner password a random one is generated, so the permissions cannot be lifted. Screen-reader access is always allowed. Signing and merging are left to php-pdf's `PdfSigner` and `PdfMerger`, which work on the generated PDF.
+`new PdfOptions(encryption: Encryption::password('secret'))` encrypts the PDF with AES-256, so it only opens with that password. Readers can print and copy, but not edit.
+
+To set the permissions yourself, use `new Encryption($userPassword, $ownerPassword, print:, copy:, modify:, annotate:, assemble:)`. A few things to know:
+
+- With an empty user password, anyone can open the document, and the permissions still apply.
+- Without an owner password, a random one is generated, so the permissions can't be lifted.
+- Screen-reader access is always allowed.
+
+Signing and merging are left to php-pdf's `PdfSigner` and `PdfMerger`, which work on the generated PDF.
 
 ## QR codes
 
-`QrCode::make($value, ErrorCorrection $level = Medium)` draws a QR code as vector squares in the text color. It is square: `width()` (or `height()`) sets the side, 25mm by default, quiet zone included (`quietZone(n)`, 4 modules by default). php-pdf's encoder holds up to 213 bytes at Medium; implement `Quoin\Barcode\QrEncoder` to use another, or pass a grid to `QrCode::fromModules()`. HTML exports draw it as an inline SVG.
+`QrCode::make($value, ErrorCorrection $level = Medium)` draws a QR code as vector squares in the text color. The code is square, so `width()` (or `height()`) sets the side. The side is 25mm by default, and that includes the quiet zone. `quietZone(n)` sets the quiet zone, which is 4 modules by default.
+
+php-pdf's encoder holds up to 213 bytes at Medium. To use another encoder, implement `Quoin\Barcode\QrEncoder`, or pass a grid to `QrCode::fromModules()`. HTML exports draw the code as an inline SVG.
 
 ```php
 use Quoin\{Document, Page, QrCode};
@@ -409,7 +423,13 @@ use function Quoin\mm;
 $document = Document::make(Page::a4()->body(QrCode::make('https://acme.test/pay/INV-142')->width(mm(30))));
 ```
 
-With the optional `bacon/bacon-qr-code` package installed, you can style a code: `shape(QrShape::Rounded|Dots)`, `eyes(QrEyes::Dot|Pointy)`, `eyeColor($color)` and `gradient($from, $to, QrGradientType $type = Diagonal)`. Encoding stays built in; Bacon only draws the modules as an SVG. Without the package, styling throws `MissingPackage` with the `composer require` command. Dots and rounded modules are harder to scan, so they raise the error correction to `Quartile` (up to 151 bytes), re-encoding the text, unless it is already `High`; `errorCorrection()` won't take such a code lower. `new BaconQrEncoder()` (in `Quoin\Barcode\Bacon`) encodes up to 2,953 bytes when passed as the third argument to `make()`. HTML exports show a styled code as an SVG image.
+With the optional `bacon/bacon-qr-code` package installed, you can style a code with `shape(QrShape::Rounded|Dots)`, `eyes(QrEyes::Dot|Pointy)`, `eyeColor($color)` and `gradient($from, $to, QrGradientType $type = Diagonal)`. A few things to know:
+
+- Encoding stays built in. Bacon only draws the modules as an SVG.
+- Without the package, styling throws `MissingPackage` with the `composer require` command.
+- Dots and rounded modules are harder to scan. So they raise the error correction to `Quartile` (up to 151 bytes) and re-encode the text, unless the level is already `High`. `errorCorrection()` won't take such a code lower.
+- `new BaconQrEncoder()` (in `Quoin\Barcode\Bacon`) encodes up to 2,953 bytes when you pass it as the third argument to `make()`.
+- HTML exports show a styled code as an SVG image.
 
 ```php
 use Quoin\{Document, Page, QrCode};
@@ -427,11 +447,24 @@ $document = Document::make(Page::a4()->body($qr));
 
 ## SVG
 
-`Svg::file($path)` and `Svg::fromString($markup)` draw an SVG as vector paths, so it stays sharp at any size. It is sized like an image: the SVG's `width` and `height` (or its `viewBox`, one unit to a pixel) give the natural size, setting one side keeps the aspect ratio, and it shrinks to fit the page width. With both sides set, the SVG's `preserveAspectRatio` places the drawing in the box, and anything outside the box is cut off. An SVG never splits across pages.
+`Svg::file($path)` and `Svg::fromString($markup)` draw an SVG as vector paths, so it stays sharp at any size.
 
-Paths (arcs included), basic shapes, groups with nested transforms and inherited fill and stroke, `<use>`, `<style>` rules, opacity, `fill-rule="evenodd"`, and linear and radial gradients on any shape are drawn. `<clipPath>`, `<mask>`, `<filter>`, `<pattern>`, `<image>`, `<marker>`, `<symbol>`, `<textPath>` and `<tspan>` are not drawn yet, and a warning names any the SVG uses. `<text>` is set in the document's embedded fonts: a `font-family` you registered is used, otherwise the SVG element's own family.
+An SVG is sized like an image. Its `width` and `height` (or its `viewBox`, at one unit to a pixel) give the natural size. Setting one side keeps the aspect ratio, and the SVG shrinks to fit the page width. With both sides set, the SVG's `preserveAspectRatio` places the drawing in the box, and anything outside the box is cut off. An SVG never splits across pages.
 
-Untrusted SVG is safe to draw. Drawing an SVG never loads files, DTDs or URLs it names; it refuses one that declares entities, removes scripts and event handlers, and refuses one over 10 MB or over a million units of drawing work, with each `<use>` counted (one per path point, 15 per circle or ellipse, 5 per other element; `ImageUnreadable`). HTML exports show it as an `<img>` with a `data:` URI, never inline, with the SVG's `<title>` as the alt text.
+**What's drawn.** Paths (arcs included), basic shapes, groups with nested transforms and inherited fill and stroke, `<use>`, `<style>` rules, opacity, `fill-rule="evenodd"`, and linear and radial gradients on any shape.
+
+**What isn't drawn yet.** `<clipPath>`, `<mask>`, `<filter>`, `<pattern>`, `<image>`, `<marker>`, `<symbol>`, `<textPath>` and `<tspan>`. A warning names any of these that the SVG uses.
+
+**Text.** `<text>` is set in the document's embedded fonts. If the `font-family` is one you registered, that family is used. Otherwise the SVG element's own family is used.
+
+**Untrusted SVG is safe to draw.**
+
+- Drawing an SVG never loads the files, DTDs or URLs it names.
+- An SVG that declares entities is refused.
+- Scripts and event handlers are removed.
+- An SVG over 10 MB is refused. So is one that needs more than a million units of drawing work, with each `<use>` counted. A path point is one unit, a circle or ellipse is 15, and any other element is 5. The error is `ImageUnreadable`.
+
+HTML exports show an SVG as an `<img>` with a `data:` URI, never inline, with the SVG's `<title>` as the alt text.
 
 ```php
 use Quoin\{Document, Page, Svg};
@@ -446,11 +479,22 @@ $document = Document::make(Page::a4()->body(Svg::fromString($ring)->width(mm(30)
 
 ## PDF templates
 
-`Page::template(PdfPage::file($path))` makes a page the size of a page of an existing PDF and draws that page behind everything else on it, so you can fill in a certificate or a letterhead. `PdfPage::file()` and `PdfPage::bytes()` take a `page` number, from 1, and a `password` for a protected PDF. The PDF is read when you call `Page::template()`, and a missing file, a file that isn't a PDF, a wrong password or a missing page throws `PdfUnreadable`. The template is drawn as it is, with its text and vector artwork kept sharp, and it's stored once however many pages use it. An encrypted document encrypts the template too.
+`Page::template(PdfPage::file($path))` makes a page the same size as a page of an existing PDF, and draws that page behind everything else on it. That's how you fill in a certificate or a letterhead.
 
-`Page::overlay(Place ...)` puts content at points on the page, over everything else. `Place::at($x, $y, ...$nodes)` takes lengths from the page's top-left corner or percentages of its width and height, and `anchor()` picks which point of the content sits there, from `Anchor::TopLeft` (the default) to `Anchor::BottomRight`. Without `width()`, a place is as wide as its content, up to the page width; with one, a length or a percentage of the page width, percentages inside the place are of its width. The overlay repeats on every page the page template makes. A `Place` anywhere else throws `InvalidStructure`.
+- `PdfPage::file()` and `PdfPage::bytes()` take a `page` number, counted from 1, and a `password` for a protected PDF.
+- The PDF is read when you call `Page::template()`. A missing file, a file that isn't a PDF, a wrong password or a missing page throws `PdfUnreadable`.
+- The template is drawn as it is, so its text and vector artwork stay sharp. It's stored once, however many pages use it.
+- An encrypted document encrypts the template too.
 
-`PdfPage` also works anywhere in your content, like an image. HTML exports leave PDF pages and templates out and report them as dropped, and position places with CSS.
+`Page::overlay(Place ...)` puts content at points on the page, over everything else.
+
+- `Place::at($x, $y, ...$nodes)` takes lengths measured from the page's top-left corner, or percentages of its width and height.
+- `anchor()` picks which point of the content sits there, from `Anchor::TopLeft` (the default) to `Anchor::BottomRight`.
+- Without `width()`, a place is as wide as its content, up to the page width. With a `width()`, which is a length or a percentage of the page width, percentages inside the place are of the place's width.
+- The overlay repeats on every page the page template makes.
+- A `Place` anywhere else throws `InvalidStructure`.
+
+`PdfPage` also works anywhere in your content, like an image. HTML exports leave PDF pages and templates out and report them as dropped. They position places with CSS.
 
 ```php
 use Quoin\{Column, Document, Page, PdfPage, Place, QrCode, Text};
@@ -494,9 +538,9 @@ $document = Document::make(
 
 ## Fonts
 
-Inter and Cousine (Regular, Bold, Italic, BoldItalic; Cousine is the monospace family, licensed under the SIL Open Font License 1.1 like Inter) are bundled, subset and embedded; the 14 standard PDF fonts are never
-used. Add your own families with a `FontSet` of `FontFace`s, pick them with `font()`, and list fallback families for glyphs
-the primary font lacks.
+Inter and Cousine are bundled, each in Regular, Bold, Italic and BoldItalic. Cousine is the monospace family, and like Inter it's licensed under the SIL Open Font License 1.1. Fonts are subset and embedded, and the 14 standard PDF fonts are never used.
+
+To add your own families, build a `FontSet` of `FontFace`s and pick a family with `font()`. You can also list fallback families for glyphs the primary font lacks.
 
 ```php
 use Quoin\{Column, Document, Page, Text};
@@ -525,18 +569,16 @@ $options = new PdfOptions(fonts: $fonts);
 // $document->toPdf($options)->save('out.pdf');
 ```
 
-The backend shapes and reorders text within a single drawn run (kerning, ligatures). Right-to-left and bidirectional
-paragraph layout (direction, reordering across line breaks, direction-aware alignment) is not supported yet, and
-neither is HarfBuzz shaping.
+The backend shapes and reorders text within a single drawn run, which covers kerning and ligatures. Right-to-left and bidirectional paragraph layout (direction, reordering across line breaks, direction-aware alignment) isn't supported yet, and neither is HarfBuzz shaping.
 
 ## Fonts in HTML
 
 `HtmlOptions::fontMode` decides how a browser gets the fonts of an HTML export:
 
-- `FontMode::None` (default): only the `font-family` stack is written. The browser uses what it has.
+- `FontMode::None` (the default): only the `font-family` stack is written. The browser uses what it has.
 - `FontMode::Embed`: the registered files are embedded as `data:` URIs in `@font-face` rules.
-- `FontMode::Link`: the registered files are linked; the `fontUrl` callback returns each face's URL.
-- `FontMode::Sources`: an ordered stack of font sources decides, family by family, where the browser gets the font. Pass the stack as `fontSources`. A source is a `FontSource` object or a closure `fn (FontRequest $r): ?FontAnswer`; return `null` to pass a family to the next source.
+- `FontMode::Link`: the registered files are linked. The `fontUrl` callback returns each face's URL.
+- `FontMode::Sources`: an ordered stack of font sources decides, family by family, where the browser gets the font. Pass the stack as `fontSources`. A source is a `FontSource` object or a closure `fn (FontRequest $r): ?FontAnswer`. Return `null` to pass a family to the next source.
 
 ```php
 use Quoin\{Document, Page, Text};
@@ -561,33 +603,34 @@ $mixed = new HtmlOptions(
 $html = $document->toHtml($google)->bytes();
 ```
 
-A full page gets one `<link rel="stylesheet">` per stylesheet in `<head>`. A fragment has no head, so the same stylesheets are written as `@import` rules at the very start of its `<style>` block (a browser ignores an `@import` that follows another rule).
+A full page gets one `<link rel="stylesheet">` per stylesheet in `<head>`. A fragment has no head, so the same stylesheets are written as `@import` rules at the very start of its `<style>` block. They have to come first, because a browser ignores an `@import` that follows another rule.
 
-**Order matters.** Each family goes to the first source that answers for it, so put specific sources first and catch-all hosts last. `GoogleFonts` accepts every family unless you give it an allowlist, so a catch-all `GoogleFonts` placed above `LocalFonts` would take your own families. For the same reason Bunny above Google only makes sense when Bunny has an allowlist (`new GoogleFonts(host: 'https://fonts.bunny.net', families: ['Inter'])`).
+**Order matters.** Each family goes to the first source that answers for it, so put specific sources first and catch-all hosts last. `GoogleFonts` accepts every family unless you give it an allowlist. That means a catch-all `GoogleFonts` placed above `LocalFonts` would take your own families. For the same reason, Bunny above Google only makes sense when Bunny has an allowlist (`new GoogleFonts(host: 'https://fonts.bunny.net', families: ['Inter'])`).
 
-A source that answers with an unsafe URL (a scheme other than http or https, a protocol-relative `//host`, control characters, an empty face list) is skipped, a warning is sent to `onWarning`, and the next source is asked. A family no source answers for is reported as `font not linked` (an approximation) and the browser falls back to the `font-family` stack.
+**Unsafe and unanswered.** A source might answer with an unsafe URL: a scheme other than http or https, a protocol-relative `//host`, control characters, or an empty face list. That source is skipped, a warning is sent to `onWarning`, and the next source is asked. A family that no source answers for is reported as `font not linked` (an approximation), and the browser falls back to the `font-family` stack.
 
-**Privacy.** With a third-party host the visitor's browser sends its IP address to that host. LG München I (3 O 17493/20, January 2022) held that this can breach data protection law without consent. Bunny Fonts is a host that states it does not log IP addresses, but the request still reaches a third party: moving to it changes the host, not the question, and is no compliance guarantee. The fully private routes are `LocalFonts`, `FontMode::Embed` and `FontMode::Link`, which serve fonts you control.
+**Privacy.** With a third-party host, the visitor's browser sends its IP address to that host. LG München I (3 O 17493/20, January 2022) held that this can breach data protection law without consent. Bunny Fonts is a host that states it doesn't log IP addresses, but the request still reaches a third party. Moving to it changes the host, not the question, and it's no compliance guarantee. The fully private routes are `LocalFonts`, `FontMode::Embed` and `FontMode::Link`, which serve fonts you control.
 
-**Content Security Policy.** Three directives are involved: `style-src` for the stylesheet host; `font-src` for the font domain (Google: `fonts.googleapis.com` for styles, `fonts.gstatic.com` for fonts; Bunny: `fonts.bunny.net` for both); and `font-src data:` for embedded faces (`LocalFonts::embed`, and `FontMode::Embed`).
+**Content Security Policy.** Three directives are involved:
 
-**Limits.** The font stylesheets are built from the families and weights the document uses. Google rejects the stylesheet of a family it does not have, or of a weight it does not offer, and the browser then falls back silently. The library cannot see that, because it never fetches the stylesheet.
+- `style-src` for the stylesheet host.
+- `font-src` for the font domain. Google uses `fonts.googleapis.com` for styles and `fonts.gstatic.com` for fonts. Bunny uses `fonts.bunny.net` for both.
+- `font-src data:` for embedded faces (`LocalFonts::embed`, and `FontMode::Embed`).
+
+**Limits.** The font stylesheets are built from the families and weights the document uses. Google rejects the stylesheet of a family it doesn't have, or of a weight it doesn't offer, and the browser then falls back silently. The library can't see that, because it never fetches the stylesheet.
 
 ## Word export
 
-The optional [`quoin/docx`](../docx/README.md) package exports any document as a Word file:
-`$document->export(new \Quoin\Docx\DocxExporter())->save('invoice.docx')`. Word, LibreOffice and Google Docs
-paginate it themselves; what Word can't show is reported, as with HTML export.
+The optional [`quoin/docx`](../docx/README.md) package exports any document as a Word file: `$document->export(new \Quoin\Docx\DocxExporter())->save('invoice.docx')`. Word, LibreOffice and Google Docs work out the page breaks themselves. Anything Word can't show is reported, as with HTML export.
 
 ## Font cache
 
-Where every request is a new process (PHP-FPM), each font face would be parsed again on every request. The default
-backend keeps each parsed face in a file instead, and later processes restore it in a fraction of the time (Inter:
-1.7 ms parsed, 0.2 ms restored). Each face gets one file of a few hundred KB in
-`sys_get_temp_dir()/quoin-cache-<uid>`. The key covers the font's path, mtime and size plus the php-pdf version,
-so an updated font or library simply gets a new entry. Entries unused for 30 days are pruned. Any problem (an
-unwritable directory, a symlinked or foreign-owned one, a damaged file) falls back silently to parsing; output is
-identical either way.
+Under PHP-FPM every request is a new process, so each font face would be parsed again on every request. The default backend avoids that. It keeps each parsed face in a file, and later processes restore it in a fraction of the time. For Inter, parsing takes 1.7 ms and restoring takes 0.2 ms.
+
+- Each face gets one file of a few hundred KB in `sys_get_temp_dir()/quoin-cache-<uid>`.
+- The key covers the font's path, mtime and size, plus the php-pdf version. An updated font or library simply gets a new entry.
+- Entries that haven't been used for 30 days are pruned.
+- If anything goes wrong (an unwritable directory, a symlinked or foreign-owned one, a damaged file), the backend quietly falls back to parsing. The output is identical either way.
 
 ```php
 use Quoin\{Document, Page, Text};
@@ -598,8 +641,7 @@ $options = new PdfOptions(cacheDir: '/var/cache/myapp/quoin'); // your own direc
 $options = new PdfOptions(cacheDir: false);                       // no disk cache
 ```
 
-A service that renders PDFs all day can let opcache hold the parsed fonts in shared memory, at the cost of opcache
-memory for every face ever cached:
+A service that renders PDFs all day can let opcache hold the parsed fonts in shared memory. The cost is opcache memory for every face that's ever cached:
 
 ```php
 use Quoin\{Document, Page, Text};
@@ -612,18 +654,17 @@ $options = new PdfOptions(backend: new PhpPdfBackend(fontCacheFormat: FontCacheF
 
 ## Errors
 
-Every error implements `Quoin\Exception\QuoinException` and says what is wrong and where.
+Every error implements `Quoin\Exception\QuoinException`, and says what's wrong and where.
 
 | Exception | Cause |
 |---|---|
-| `UnknownAttribute` | A style attribute that does not exist; the message suggests the closest valid name. |
-| `InvalidValue` | A value that cannot be parsed (`'12 parsecs'`, a bad color, a bad track list). |
-| `FontNotFound` | A family/weight/style that is not registered. |
-| `ImageUnreadable` | A file or bytes that are not a supported image. |
-| `LayoutOverflow` | Content that cannot fit on an empty page, such as an image with an explicit `height` taller than the page body. |
+| `UnknownAttribute` | A style attribute that doesn't exist. The message suggests the closest valid name. |
+| `InvalidValue` | A value that can't be parsed (`'12 parsecs'`, a bad color, a bad track list). |
+| `FontNotFound` | A family, weight or style that isn't registered. |
+| `ImageUnreadable` | A file or bytes that aren't a supported image. |
+| `LayoutOverflow` | Content that can't fit on an empty page, such as an image with an explicit `height` taller than the page body. |
 
-By default overflow throws. `new PdfOptions(overflow: OverflowMode::Clip)` clips instead and reports through
-`onWarning`.
+By default, overflow throws. `new PdfOptions(overflow: OverflowMode::Clip)` clips instead and reports through `onWarning`.
 
 ```php
 use Quoin\Exception\QuoinException;
@@ -641,16 +682,12 @@ $document = Document::make(Page::a4()->margin(mm(20))->body(Column::make($text)-
 
 ## Examples
 
-Runnable scripts in [`examples/core`](../../examples/core): an invoice, a multi-page transcript and a report.
+There are runnable scripts in [`examples/core`](../../examples/core): an invoice, a multi-page transcript and a report.
 
 ## Credits
 
-Every PDF is written by [`dskripchenko/php-pdf`](https://github.com/dskripchenko/php-pdf), by Denis Skripchenko. The layout engine lays out and paginates the
-document; php-pdf parses, subsets and embeds the fonts, applies kerning, embeds images, draws SVG, encodes QR codes,
-encrypts, and reads the PDFs used as page templates. When more was needed, the maintainer added it upstream.
-Thank you.
+Every PDF is written by [`dskripchenko/php-pdf`](https://github.com/dskripchenko/php-pdf), by Denis Skripchenko. The layout engine lays out the document and works out its page breaks. php-pdf does the rest: it parses, subsets and embeds the fonts, applies kerning, embeds images, draws SVG, encodes QR codes, encrypts, and reads the PDFs used as page templates. When more was needed, the maintainer added it upstream. Thank you.
 
 ## License
 
-MIT. Bundled Inter and Cousine fonts: SIL Open Font License 1.1 (`resources/fonts/Inter/LICENSE.txt`, `resources/fonts/Cousine/OFL.txt`).
-Color palette derived from Tailwind CSS (MIT). php-pdf: MIT. See [`NOTICE.md`](../../NOTICE.md).
+MIT. The bundled Inter and Cousine fonts are under the SIL Open Font License 1.1 (`resources/fonts/Inter/LICENSE.txt`, `resources/fonts/Cousine/OFL.txt`). The color palette is derived from Tailwind CSS (MIT). php-pdf is MIT. See [`NOTICE.md`](../../NOTICE.md).

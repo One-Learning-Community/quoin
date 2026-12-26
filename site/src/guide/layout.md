@@ -1,16 +1,16 @@
 # Layout
 
-Layout works like a simplified flexbox. Each box measures its children against the width it has, then divides the space left over.
+Layout works like a simplified flexbox. Each box measures its children against the width it has, then divides up the space that's left over.
 
 ## Rows, columns and views
 
-| PHP | Blade | Arranges children |
+| PHP | Blade | How it arranges its children |
 |---|---|---|
-| `Row::make(...)` | `<x-doc::row>` | side by side |
-| `Column::make(...)` | `<x-doc::column>` | top to bottom |
-| `View::make(...)` | `<x-doc::view>` | top to bottom, or set `direction` to change it |
+| `Row::make(...)` | `<x-doc::row>` | Side by side. |
+| `Column::make(...)` | `<x-doc::column>` | Top to bottom. |
+| `View::make(...)` | `<x-doc::view>` | Top to bottom, unless you set `direction` to change it. |
 
-Rows and columns are views with the direction preset. Use whichever reads best.
+Rows and columns are views with the direction already set. Use whichever reads best.
 
 ::: code-tabs#style
 @tab Blade
@@ -36,11 +36,11 @@ $document = Document::make(Page::letter()->body(
 ```
 :::
 
-The spacer takes the row's free space and pushes the two texts to opposite edges.
+The spacer takes the row's free space, which pushes the two texts to opposite edges.
 
 ## Dividing up the space
 
-These work like their flexbox namesakes:
+If you know flexbox, you know these. They work like the CSS properties with the same names:
 
 | Method | Blade | What it does |
 |---|---|---|
@@ -48,20 +48,39 @@ These work like their flexbox namesakes:
 | `justify()` | `justify="space-between"` | Positions children along the main axis: `start`, `end`, `center`, `space-between`, `space-around` or `space-evenly`. |
 | `align()` | `align="center"` | Positions children on the cross axis: `start`, `end`, `center` or `stretch`. |
 | `alignSelf()` | `align-self="end"` | Overrides `align` for a single child. |
-| `grow()` | `grow="1"` | How much of the free space a child takes. |
-| `shrink()` | `shrink="0"` | How much a child gives up when there isn't enough room. |
-| `basis()` | `basis="40%"` | A child's starting size, before growing or shrinking. |
+| `grow()` | `grow="1"` | Sets how much of the free space a child takes. |
+| `shrink()` | `shrink="0"` | Sets how much a child gives up when there isn't enough room. |
+| `basis()` | `basis="40%"` | Sets a child's starting size, before it grows or shrinks. |
 | `wrap()` | `wrap` | Lets a row wrap onto more than one line. |
 
-`Spacer::flex()` grows to fill the available space, and `Spacer::fixed(in(0.4))` adds a fixed gap. In Blade, both are `<x-doc::spacer>`: add a `gap` (or `size`, its alias) for a fixed gap, or leave it off for a flexible one.
+There are two kinds of spacer. `Spacer::flex()` grows to fill the available space, and `Spacer::fixed(in(0.4))` adds a fixed gap. In Blade, both are `<x-doc::spacer>`. Add a `gap` (or `size`, its alias) for a fixed gap, or leave it off for a flexible one.
 
-When the children of a row need more room than the line has, even at their narrowest, they share the line instead of running past the page edge: a child whose narrowest width fits an equal share keeps it, and the others narrow in proportion. Text breaks inside words and pictures scale down, with no note; tables narrow with theirs. A child with an explicit `min-width`, or a picture with `shrink(0)`, is not shrunk, so a row of those can still run past the edge; PDF and Word export report that once as `row content wider than the row`. In a wrapping row each child only has to fit a line of its own. The exact way the line is shared may change.
+Sometimes the children of a row need more room than the line has, even at their narrowest. They don't run past the page edge. They share the line instead:
+
+- A child whose narrowest width fits an equal share keeps that width. The others narrow in proportion.
+- Text breaks inside words and pictures scale down, with no note. Tables narrow too, with their own note.
+- A child with an explicit `min-width`, or a picture with `shrink(0)`, isn't shrunk. A row of those can still run past the edge. PDF and Word export report that once as `row content wider than the row`.
+- In a wrapping row, each child only has to fit a line of its own.
+
+The exact way the line is shared may change.
 
 ## Sizing boxes
 
-Every component accepts `width`, `height` and their `min-` and `max-` versions, plus `padding`, `margin`, `border`, `radius`, `background` and `opacity`. Padding and margin take one to four lengths in the same order as CSS: top, right, bottom, left.
+Every component accepts `width`, `height` and their `min-` and `max-` versions. Every component also accepts `padding`, `margin`, `border`, `radius`, `background` and `opacity`. Padding and margin take one to four lengths in the same order as CSS: top, right, bottom, left.
 
-The setters check what you give them. NaN or infinity, and a negative width, height, minimum, maximum, basis, padding, gap, border width, radius or table column width, an `opacity` outside 0 to 1, and a negative `grow`, `shrink` or `Spacer::flex()`, an image or QR code size of 0 or less, a `lineHeight` or font `size` that is not above 0, and a `minLines` below 1 throw `InvalidValue` straight away, naming the method, the value and what is allowed. The `Style` and `Theme` constructors check the same things. Zero is fine (except for an image or QR code size, a line height, a font size or `minLines`), and so are negative margins. In Blade the same checks apply to the attributes, and an attribute bound to `null` (`:width="$maybeNull"`) counts as not set.
+The setters check what you give them. Each of these throws `InvalidValue` straight away, and the error names the method, the value and what's allowed:
+
+- NaN or infinity.
+- A negative width, height, minimum, maximum, basis, padding, gap, border width, radius or table column width.
+- An `opacity` outside 0 to 1.
+- A negative `grow`, `shrink` or `Spacer::flex()`.
+- An image or QR code size of 0 or less.
+- A `lineHeight` or font `size` that isn't above 0.
+- A `minLines` below 1.
+
+The `Style` and `Theme` constructors check the same things. Zero is fine, except for an image or QR code size, a line height, a font size or `minLines`. Negative margins are fine too.
+
+In Blade the same checks apply to the attributes. An attribute bound to `null` (`:width="$maybeNull"`) counts as not set.
 
 ```php
 use Quoin\{Column, Document, Page, Text};
@@ -78,7 +97,7 @@ $document = Document::make(Page::letter()->margin(in(0.6))->body(
 
 ## Units
 
-Lengths always need a unit. A bare `12` isn't accepted: it could mean points, pixels or millimeters.
+Lengths always need a unit. A bare `12` isn't accepted, because it could mean points, pixels or millimeters.
 
 | Unit | PHP | Blade |
 |---|---|---|
@@ -90,13 +109,15 @@ Lengths always need a unit. A bare `12` isn't accepted: it could mean points, pi
 | a percentage of the parent | `percent(50)` | `50%` |
 | a share of a table's free width | `fr(1)` | `1fr` |
 
-`em` and `lh` scale with the theme. A box `4lh` tall stays four lines tall when the body font size changes.
+`em` and `lh` scale with the theme. A box that's `4lh` tall stays four lines tall when the body font size changes.
 
 Colors can be Tailwind palette names like `slate-500` or `indigo-600`, or hex codes like `#336699`.
 
 ## Column flow
 
-A column flow sets its content in newspaper columns, the way Word's columns work. Content fills the first column from top to bottom, continues at the top of the second, and moves to the next page after the last column. Nothing spans columns: for a full-width title above columns, or a note below them, end the flow and put the full-width content outside it.
+A column flow sets its content in newspaper columns, the way Word's columns work. Content fills the first column from top to bottom, continues at the top of the second, and moves to the next page after the last column.
+
+Nothing spans columns. If you want a full-width title above the columns, or a note below them, end the flow and put the full-width content outside it.
 
 | PHP | Blade |
 |---|---|
@@ -131,18 +152,18 @@ $document = Document::make(Page::letter()->body(
 ```
 :::
 
-`ColumnFlow::make()` returns a view with two equal columns and a 36pt gap, Word's half inch. The settings are the ones a Word section has:
+`ColumnFlow::make()` returns a view with two equal columns and a 36pt gap, which is Word's half inch. The settings are the ones a Word section has:
 
-| PHP | Blade | Sets |
+| PHP | Blade | What it sets |
 |---|---|---|
 | `columns(3)` | `columns="3"` | The number of equal columns, from 1 to 45. |
-| `columnWidths(2, 1)` | `widths="2 1"` | Unequal columns, as ratios of the space left after the gaps. The number of widths is the number of columns, so with `columns` too the two must agree. |
-| `columnGap(pt(24))` | `column-gap="24pt"` | The space between columns. Give one length for every gap, or one per space (`columnGap(pt(24), pt(12))`) when the gaps differ. |
-| `columnRule()` | `rule` | A thin line in each gap. `columnRule(pt(1), Color::parse('slate-400'))` and `rule="1pt slate-400"` set the width (default 0.5pt) and the color (default black). |
+| `columnWidths(2, 1)` | `widths="2 1"` | Unequal columns, as ratios of the space left after the gaps. The number of widths is the number of columns, so if you also set `columns`, the two must agree. |
+| `columnGap(pt(24))` | `column-gap="24pt"` | The space between columns. Give one length to use for every gap. When the gaps differ, give one length per gap, as in `columnGap(pt(24), pt(12))`. |
+| `columnRule()` | `rule` | A thin line in each gap. The width defaults to 0.5pt and the color to black. `columnRule(pt(1), Color::parse('slate-400'))` and `rule="1pt slate-400"` set both. |
 
-Gaps can't be negative and a rule needs a width above zero. If the gaps leave no room for the columns (four columns with 36pt gaps in a 100pt box), it's a layout overflow like any other: an error by default, a warning and a single column when clipping.
+Gaps can't be negative, and a rule needs a width above zero. If the gaps leave no room for the columns, such as four columns with 36pt gaps in a 100pt box, that's a layout overflow like any other. You get an error by default. When clipping is on, you get a warning and a single column.
 
-`gap` is the ordinary style gap, as on any box: it spaces the flow's children, and `columnGap()` / `column-gap` is the space between columns. The flow itself can't have its own border, background, padding or size. To draw a box around columns, wrap the flow in a `View`:
+`gap` is the ordinary style gap, as on any box. It spaces the flow's children. The space between columns is `columnGap()` / `column-gap`. The flow itself can't have its own border, background, padding or size. To draw a box around columns, wrap the flow in a `View`:
 
 ```php
 View::make(
@@ -152,29 +173,43 @@ View::make(
 
 ### How content flows
 
-- Content fills column 1, then column 2 and so on, then column 1 of the next page, under that page's header and above its footer. Text splits between lines across columns as it does across pages, and tables and lists split as they do across pages.
-- `keepTogether` and `keepWithNext` work at column breaks as they do at page breaks, so a heading stays with its first paragraph at the bottom of a column.
+- Content fills column 1, then column 2 and so on. After the last column it goes to column 1 of the next page, under that page's header and above its footer. Text splits between lines across columns as it does across pages. Tables and lists also split as they do across pages.
+- `keepTogether` and `keepWithNext` work at column breaks as they do at page breaks. A heading stays with its first paragraph at the bottom of a column.
 - A `PageBreak` ends the page. What follows starts in column 1 of the next page, still in the same flow.
-- A `ColumnBreak` sends what follows to the top of the next column. In the last column it goes to the next page. Outside a flow it's an error. A `ColumnBreak` right before a `PageBreak` doesn't add a page. Two `ColumnBreak`s in a row, or a flow that opens with a `ColumnBreak`, advance one column only when the flow starts at the top of a page. In a flow that starts lower on the page, the second break of a pair sends what follows to the next page and leaves the second column empty, and a leading `ColumnBreak` moves the whole flow to the next page.
-- Content too wide for its column is handled like content too wide anywhere else, and an error names the path through the flow, for example `page > body > column-flow[0] > image[1]`.
+- A `ColumnBreak` sends what follows to the top of the next column. In the last column it goes to the next page. Outside a flow it's an error. A `ColumnBreak` right before a `PageBreak` doesn't add a page.
+- Two `ColumnBreak`s in a row, or a flow that opens with a `ColumnBreak`, advance one column only when the flow starts at the top of a page. A flow that starts lower on the page behaves differently. There, the second break of a pair sends what follows to the next page and leaves the second column empty, and a leading `ColumnBreak` moves the whole flow to the next page.
+- Content too wide for its column is handled like content too wide anywhere else. The error names the path through the flow, for example `page > body > column-flow[0] > image[1]`.
 
 ### Ending level
 
-The flow's last page is balanced: its columns end as level as the content allows, and whatever follows the flow starts below the tallest column. Pages the flow fills completely aren't balanced, and neither are pages cut short by a forced break (a `PageBreak`, or a `ColumnBreak` in the last column): their columns fill in order, as in Word. Keep rules and unsplittable content can leave columns uneven. Lines are placed greedily, so seven lines in three columns come out as 3, 3 and 1.
+The flow's last page is balanced. Its columns end as level as the content allows, and whatever follows the flow starts below the tallest column.
+
+Other pages aren't balanced. That covers pages the flow fills completely, and pages cut short by a forced break (a `PageBreak`, or a `ColumnBreak` in the last column). Their columns fill in order, as in Word.
+
+Keep rules and content that can't be split can leave columns uneven. Lines are placed greedily, so seven lines in three columns come out as 3, 3 and 1.
 
 ### Where a flow can go
 
-A flow can sit on the page or inside any box: a bordered or padded `View`, a card, a list item. It takes the width its container gives it and splits across pages with that container. It can't go in a table cell, a row (a `Row`, or a `View` with a row direction), another flow, or a header, footer, background or overlay. From PHP or Blade that throws `InvalidStructure`, naming the flow and the container. Flows made from [HTML markup](./rich-text.md#columns) never throw: they lay out as one column, with a note.
+A flow can sit on the page or inside any box: a bordered or padded `View`, a card, a list item. It takes the width its container gives it and splits across pages with that container.
 
-Several flows can follow one another on a page, with full-width content between them and a different column count each time.
+There are places a flow can't go:
+
+- a table cell
+- a row (a `Row`, or a `View` with a row direction)
+- another flow
+- a header, footer, background or overlay
+
+From PHP or Blade, putting one there throws `InvalidStructure`, and the error names the flow and the container. Flows made from [HTML markup](./rich-text.md#columns) never throw. They're laid out as one column, with a note.
+
+Several flows can follow one another on a page, with full-width content between them. Each one can have a different column count.
 
 ### Tables of contents
 
-A `Toc` inside a flow works. Its entries are laid out in the flow like any other content, one column wide, so leaders and page numbers are set to the column's width. It lists the headings anywhere in the document, including those inside flows.
+A `Toc` inside a flow works. Its entries are laid out in the flow like any other content, one column wide, so the leaders and page numbers are set to the column's width. It lists the headings anywhere in the document, including the ones inside flows.
 
 ### In HTML and Word
 
-HTML uses CSS columns, and Word gets real section columns that stay editable. [HTML export](./html-export.md#columns) and [Word export](./word-export.md#columns) list what differs.
+HTML uses CSS columns. Word gets real section columns that stay editable. [HTML export](./html-export.md#columns) and [Word export](./word-export.md#columns) list what differs.
 
 ## Next
 
