@@ -29,7 +29,11 @@ jobs:
       fail-fast: false
       matrix:
         laravel: ['13', '12']
-        php: ['8.4', '8.5']
+        php: ['8.4', '8.5', '8.6']
+        exclude:
+          # Laravel 12 itself calls functions PHP 8.6 deprecates, and its test kit turns those into errors.
+          - laravel: '12'
+            php: '8.6'
     defaults:
       run:
         working-directory: packages/laravel

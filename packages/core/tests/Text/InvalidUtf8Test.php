@@ -18,7 +18,11 @@ final class InvalidUtf8Test extends TestCase
 
     protected function setUp(): void
     {
-        set_error_handler(static function (int $no, string $msg, string $file, int $line): never {
+        set_error_handler(static function (int $no, string $msg, string $file, int $line): bool {
+            // A dependency calling a function PHP has since deprecated is its own business.
+            if (($no & (E_DEPRECATED | E_USER_DEPRECATED)) !== 0 && str_contains($file, '/vendor/')) {
+                return false;
+            }
             throw new \ErrorException($msg, 0, $no, $file, $line);
         });
     }
