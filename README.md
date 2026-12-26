@@ -10,7 +10,7 @@
 
 **Page-aware PDF, Word, and HTML for modern PHP.**
 
-*Quoin* (said "coin") is the wedge a printer drove in to lock type into the page.
+*Quoin* (pronounced "coin") is the wedge a printer drove in to lock type into the page.
 
 You write a document as a Blade view, or build it with a fluent PHP API, and get a PDF back. The layout happens page by page, so the things that are usually hard are already taken care of:
 
