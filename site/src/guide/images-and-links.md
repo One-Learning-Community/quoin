@@ -30,7 +30,7 @@ $document = Document::make(Page::letter()->body(
 
 `fit` can be `contain`, `cover` or `fill`, and works like CSS `object-fit`. Images are scaled down to fit the page width, and an image taller than a page is scaled down to fit on one. The exception is an image with an explicit `height`: that height is kept, and if it can't fit on an empty page you'll get a `LayoutOverflow` error (see [Content that doesn't fit](./pages.md#content-that-doesn-t-fit)).
 
-A file that isn't a supported image throws `ImageUnreadable`.
+A file that's missing, or isn't a supported image, throws `ImageUnreadable`.
 
 Give an image alternative text with `alt` (`->alt('A chart')` in PHP, `alt="A chart"` in Blade). It becomes the `alt` attribute in HTML exports, the description in Word, and the `/Alt` of the figure in a tagged PDF. `Svg`, `QrCode` and `Equation` take `alt` too, and one rule covers them all. Without alt text, an image has no description (a tagged PDF warns about that), an SVG uses its `<title>`, a QR code is described as `QR code: <value>`, and an equation as its linear text. An empty string marks the node decorative: `->alt('')` in PHP, `alt=""` in Blade. A decorative node is kept out of a tagged PDF's structure, HTML writes an empty `alt` (or `aria-hidden`), and Word gets an empty description. `->alt(null)` goes back to never having set it. Give every image alt text, and mark the purely decorative ones on purpose. In markup, an `<img>`'s `alt` is used the same way: no `alt` attribute is missing, `alt=""` is decorative. See [Accessible PDFs](./accessibility.md).
 

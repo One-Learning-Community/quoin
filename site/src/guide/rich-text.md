@@ -119,7 +119,7 @@ In PHP, `Markup::flatten()` does the same, merging the converted content into a 
 ## Style modes
 
 - **`theme`** (the default): the HTML provides the structure, and your theme decides how it looks. Inline `style="…"` attributes are ignored.
-- **`original`**: inline styles are applied on top of the theme. Color, font size, weight, italic and text decoration work everywhere. `background-color` works on spans too. Alignment, margin, padding and sizes work on block elements only. Column properties on a `div` make a [column flow](#columns). Anything else is dropped and reported.
+- **`original`**: inline styles are applied on top of the theme. Color, font size, weight, italic and text decoration work everywhere. `background-color` works on spans too. Alignment, margin, padding and sizes work on block elements only. Column properties on a `div` make a [column flow](#columns). Anything else is dropped and reported. Colors written as a CSS keyword such as `red`, or with `hsl()`, aren't recognized yet, so those declarations are dropped and reported too. `!important` is ignored, and the value still applies.
 
 Pasted CSS is never rejected, but it is limited to what a page can hold. A `font-size` is clamped to 1 to 400pt and every other length to plus or minus 2000pt, and each clamp is reported as an approximation. A value that isn't a finite number is dropped. A `height` smaller than its content acts as a `min-height`, so nothing is cut off, and a `max-height` is not applied; both are reported. Negative margins are kept.
 
@@ -143,7 +143,7 @@ In `theme` mode, the default, author styles are ignored, so the content stays in
 
 ## Images
 
-The conversion never downloads an `<img src>` itself. You give it a resolver: a function that receives the trimmed `src` and returns the image data, or `null` if the image can't be found.
+The conversion never downloads an `<img src>` itself. You give it a resolver: a function that receives the `src` and returns the image data, or `null` if the image can't be found. The `src` it receives is trimmed, and its HTML entities are already decoded.
 
 ```php
 use Quoin\{Document, Page};
@@ -157,7 +157,7 @@ $document = Document::make(Page::letter()->body(
 ));
 ```
 
-The resolver is called once per distinct `src` in a conversion and its answer is reused, `null` included. When an image is missing, its `alt` text is shown in italics. Bytes that aren't a readable image, such as a cut-off download, are treated the same as `null`: the `alt` text, or a `dropped` note when there is none, and the rest of the document is made. In Laravel, set `quoin.markup.images` to a resolver class. The [Laravel configuration page](/laravel/configuration.md#markup-images) has a full example.
+The resolver is called once per distinct `src` in a conversion and its answer is reused, `null` included. When an image is missing, its `alt` text is shown in italics. A resolver that throws, and bytes that aren't a readable image, such as a cut-off download, are treated the same as `null`: the `alt` text, or a `dropped` note when there is none, and the rest of the document is made. In Laravel, set `quoin.markup.images` to a resolver class. The [Laravel configuration page](/laravel/configuration.md#markup-images) has a full example.
 
 ::: danger Treat src as user input
 Your resolver decides which files can be read. Don't pass `src` straight to the filesystem or a storage disk. Check it against the paths you expect, and reject anything containing `..`.
@@ -169,6 +169,8 @@ Markup records everything it couldn't convert exactly and passes the notes to ea
 
 - **Approximated:** the content is there but looks different. For example, an iframe shown as a link, a missing image shown as its alt text, an unknown tag removed with its content kept, or invalid UTF-8 replaced with U+FFFD.
 - **Dropped:** the content is gone. For example, a missing image with no alt text, a link with an unsupported URL, or an unsupported CSS property.
+
+HTML nested more than 256 levels deep is flattened to text. That's reported once, as an approximation.
 
 `onWarning` gets the message. If the callback takes a second parameter, it also gets a `FidelityReport` with `level` (`FidelityLevel::Approximated` or `Dropped`), `format`, `feature` and `path`.
 

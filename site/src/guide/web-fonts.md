@@ -185,6 +185,24 @@ To return font files instead of a stylesheet, use `FontAnswer::faces()` with a `
 
 In Laravel, sources must be classes, because closures can't survive `php artisan config:cache`. Implement `Quoin\Html\FontSource` and add the class name to `font_sources`. The container builds each class, so you can inject dependencies.
 
+```php
+use Quoin\Html\{FontAnswer, FontRequest, FontSource};
+
+final class BrandFonts implements FontSource
+{
+    public function __invoke(FontRequest $request): ?FontAnswer
+    {
+        return $request->family === 'Acme'
+            ? FontAnswer::stylesheet('https://brand.example/fonts.css')
+            : null; // null passes the family to the next source
+    }
+}
+```
+
+```php
+'font_sources' => [\App\Pdf\BrandFonts::class, \Quoin\Html\GoogleFonts::class],
+```
+
 ## Privacy
 
 With Google Fonts or Bunny Fonts, every visitor's browser connects to that host, which sees their IP address. A German court has ruled that doing this without consent can breach data protection law (LG München I, 3 O 17493/20). Bunny says it doesn't log IP addresses, but the request still goes to a third party.

@@ -20,7 +20,7 @@ That creates `config/quoin.php`. The tables below list every key in it.
 | `fonts` | `[]` | Extra font families. See [Fonts](/guide/fonts.md). |
 | `fallback_fonts` | `[]` | Families to try, in order, for characters the main font doesn't have. |
 | `math_font` | `null` | Path to the OpenType math font for [equations](/guide/equations.md#the-math-font). `null` is the bundled STIX Two Math. Relative paths start at `base_path()`. A CFF font is embedded whole, which can add a few hundred KB to each PDF. |
-| `font_word_names` | `[]` | The name Word uses for a family, as `'Family' => 'Word name'`. Cousine is `Courier New` unless set here. See [Word font names](/guide/fonts.md#word-font-names). |
+| `font_word_names` | `[]` | The name Word uses for a family, as `'Family' => 'Word name'`. The family must be bundled or listed in `fonts`. Cousine is `Courier New` unless set here. See [Word font names](/guide/fonts.md#word-font-names). |
 | `bookmarks` | `true` | Builds the PDF's [bookmarks panel](/guide/pages.md#bookmarks) from headings. `false` leaves it empty. |
 | `tagged` | `false` | Writes [accessible (tagged) PDFs](/guide/accessibility.md), which need a document title and language. `->tagged()` or `->tagged(false)` overrides it for one document. |
 | `pdfa` | `null` | Writes [archival PDF/A files](/guide/pdfa.md) at a level: `'1b'`, `'2b'`, `'2u'` (the usual choice), `'2a'`, `'3b'`, `'3u'` or `'3a'`. `null` is a regular PDF. The "a" levels also tag the PDF. It can't be combined with `encrypt()`. `->pdfA()` overrides it for one document, and `->pdfA(null)` opts out. |
@@ -44,7 +44,7 @@ These are the keys you can set. If you use a key that isn't in this list, you ge
 | Key | What it sets |
 |---|---|
 | `font_family` | The font for body text. |
-| `mono_family` | The font for code and for anything set in `monospace`. The default is `Cousine`. |
+| `mono_family` | The font for code and for anything set in `monospace`. It must be bundled or listed in `fonts`. The default is `Cousine`. |
 | `font_size` | The size of body text, in points. |
 | `color` | The text color. |
 | `line_height` | The line height. |
@@ -107,7 +107,7 @@ final class CdnImageUrl implements ImageUrlResolver
 |---|---|---|
 | `markup.images` | `null` | An `ImageResolver` class. `null` treats every `<img>` as missing. |
 | `markup.styles` | `'theme'` | `'theme'` or `'original'`. See [Rich text](/guide/rich-text.md#style-modes). |
-| `markup.blank_paragraphs` | `'drop'` | `'drop'` or `'keep'`. |
+| `markup.blank_paragraphs` | `'drop'` | What to do with a paragraph that holds only `&nbsp;` or `<br>`: `'drop'` it or `'keep'` it. |
 | `markup.toc` | `true` | `false` keeps the headings markup converts out of tables of contents. See [Rich text](/guide/rich-text.md#headings-and-the-table-of-contents). |
 | `markup.highlight` | `true` | `false` keeps `<pre><code class="language-x">` as plain `pre` blocks instead of [code blocks](/guide/text.md#code-blocks). |
 
@@ -177,4 +177,4 @@ A path that can't be read, or a grammar or theme that isn't valid, throws an err
 | `preview.enabled` | `env('QUOIN_PREVIEW', false)` | Turns on the [preview routes](./preview.md). |
 | `preview.path` | `'_quoin'` | The URL prefix for the preview routes. |
 
-Mistakes in the `html.*`, `markup.*` and `code.*` settings are reported the first time they're used, not when the app boots.
+Mistakes in the `html.*`, `markup.*` and `code.*` settings are reported the first time they're used, not when the app boots. For fonts in HTML, that means `html.font_sources` is only read when `html.fonts` is `'sources'`, and `html.google_fonts` and `html.local_fonts` are only read when their class is in that list. A closure in `html.font_sources` is rejected with an error that names the key and the position, such as `quoin.html.font_sources.1`.

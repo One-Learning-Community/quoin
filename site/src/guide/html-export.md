@@ -27,7 +27,9 @@ $fragment = $document->toHtml()->bytes();   // one .quoin element, no <html>
 ```
 :::
 
-In Laravel, `->html()->page()` and `->html()->fragment()` both return a `PendingOutput`, with the same `toString()`, `save()`, `download()` and `inline()` methods as a PDF. Returned from a route, `->html()` gives the full page; echoed in a view, it gives the fragment.
+In Laravel, `->html()->page()` and `->html()->fragment()` both return a `PendingOutput`, with the same `toString()`, `save()`, `download()` and `inline()` methods as a PDF. Returned from a route, `->html()` gives the full page, sent as `text/html; charset=UTF-8`. Echoed in a view, it gives the fragment. `{{ $invoice->html() }}`, `{!! $invoice->html() !!}` and `(string) $invoice->html()` all give the same unescaped fragment.
+
+`->html()` on its own has no `toString()`, `save()` or `download()`. Call `->page()` or `->fragment()` first, so it's always clear which of the two you're getting. The default filename is `document.html`.
 
 ## What's different in HTML
 

@@ -532,7 +532,7 @@ A custom decorator gets no structure role of its own in a tagged PDF. Its parts 
 
 #### Clearing text
 
-On the built-in decorators, an empty string clears text you set earlier: `title('')`, `label('')`, `cite('')`, `name('')` and `placeholder('')` all leave the part out. `heading(null)` clears a heading level. Follow the same rule in your own setters.
+On the built-in decorators, an empty string clears text you set earlier: `title('')`, `label('')`, `cite('')`, `name('')` and `placeholder('')` all leave the part out. An empty section number counts as unset too. `heading(null)` clears a heading level. Follow the same rule in your own setters.
 
 ## A full example
 

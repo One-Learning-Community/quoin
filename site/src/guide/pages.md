@@ -307,6 +307,8 @@ By default content splits wherever it needs to. These options control where the 
 | `breakBefore()`, `breakAfter()` | `break-before`, `break-after` | Starts a new page before or after the block. |
 | `PageBreak::make()` | `<x-doc::page-break />` | Starts a new page at this point. |
 
+A box with a `min-height` that doesn't fit in the space left on a page also moves to the next page as a whole.
+
 ```php
 use Quoin\{Column, Document, Page, PageBreak, Text};
 use function Quoin\{in, pt};

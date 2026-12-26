@@ -38,7 +38,7 @@ Some things are easier to build in PHP than in Blade, such as a table put togeth
 <x-doc::node :node="$table" />
 ```
 
-You can also put a `Text` node inside a text tag, and it becomes part of the line. One thing to know: an inline tag like `<b>` can't wrap an embedded node. Close the tag before the node and open it again after:
+You can also put a `Text` node inside a text tag, and it becomes part of the line. A `View` inside a text tag is flattened into the line instead. Its block content is approximated, its images and other nodes are dropped, and each of those is reported as a warning. One more thing to know: an inline tag like `<b>` can't wrap an embedded node. Close the tag before the node and open it again after:
 
 ```blade
 <x-doc::text><b>x </b><x-doc::node :node="$t" /><b> y</b></x-doc::text>
@@ -75,7 +75,9 @@ Output formats:
 | `->html()` | Gives you the HTML. See [HTML export](/guide/html-export.md). |
 | `->document()` | Gives you the core `Document` object the view built, if you want to work with it in PHP. |
 
-On a PDF or Word file you can then call `download()`, `streamDownload()`, `inline()`, `save()`, `store()`, `toString()` or `attachment()`. The [quick start](./README.md#a-route) says what each one does.
+On a PDF or Word file you can then call `download()`, `streamDownload()`, `inline()`, `save()`, `store()`, `toString()` or `attachment()`. The [quick start](./README.md#a-route) says what each one does. There's also `output()`, which gives you the core `Output` object if you need it in PHP.
+
+If you don't pass a filename, you get `document.pdf`, `document.docx` or `document.html`, depending on the format.
 
 ## Attaching to mail
 
@@ -183,6 +185,22 @@ If you give a tag an attribute it doesn't know, you get an `UnknownAttribute` er
 Unknown attribute "colour" on <x-doc::text>. Did you mean "color"?
 ```
 
-If a tag is in the wrong place, you get an `InvalidStructure` error. A table row outside a table is one example. A view that doesn't start with `<x-doc::document>` is another.
+If a tag is in the wrong place, you get an `InvalidStructure` error. A table row outside a table is one example. A view that doesn't start with `<x-doc::document>` is another, and so is a slot name that `<x-doc::page>` doesn't have.
+
+These are the errors you're most likely to see. They're all in the `Quoin\Exception` namespace:
+
+| Error | When you get it |
+|---|---|
+| `UnknownAttribute` | A tag has an attribute it doesn't know. The message names the tag and the attribute, and suggests a fix when it can. |
+| `InvalidValue` | An attribute has a value it can't take. |
+| `InvalidStructure` | Something is in the wrong place, the `<x-doc::document>` root is missing, or a page slot name is unknown. |
+| `ImageUnreadable` | An image's `src` file is missing or can't be read as an image. |
+| `LayoutOverflow` | A block doesn't fit on a page even after every split that's allowed. The [`overflow` setting](./configuration.md) decides whether this throws or clips. |
 
 When you catch these in your own code, remember that Laravel wraps any exception thrown inside a view in an `Illuminate\View\ViewException`. Call `getPrevious()` on it to get the original error.
+
+### Warnings
+
+Some things aren't errors. A font might not have a character, or an export might have to approximate something or leave it out. The render carries on, and a warning goes to your Laravel log. Every message starts with `[quoin]`, so you can search for it.
+
+Approximations are logged at the `debug` level, and everything else at `warning`. If you'd like a render to fail instead of leaving content out, turn on [strict mode](/guide/rich-text.md#strict-mode).

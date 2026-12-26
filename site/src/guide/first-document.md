@@ -66,7 +66,7 @@ In Laravel, `Quoin::view($view, $data)` returns a pending document, and `->pdf()
 | `store($path, $disk)` | Writes the PDF to a [storage disk](https://laravel.com/docs/filesystem). Leave out `$disk` to use the default one. |
 | `toString()` | Returns the PDF as a string. |
 
-The filename defaults to `document.pdf`. If you return a `PendingOutput` straight from a route, the PDF opens inline.
+The filename defaults to `document.pdf`, or to `document.docx` and `document.html` for those formats. If you return a `PendingOutput` straight from a route, the PDF opens inline.
 
 You can mix the two styles. To send a document you built in PHP as a Laravel response, wrap it with `Quoin::make($document)->pdf()`. The other way, `Quoin::view(...)->document()` returns the core `Document` that a Blade view built.
 

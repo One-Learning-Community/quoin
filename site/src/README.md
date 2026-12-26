@@ -123,7 +123,7 @@ The 60 courses run over three pages. The header row repeats at the top of each o
 
 :::::
 
-A Laravel route sends it to the browser as a PDF or as a Word file:
+In Laravel, a route sends it to the browser as a PDF or as a Word file:
 
 ```php
 $transcript = Quoin::view('transcript', compact('student', 'courses', 'credits', 'points', 'gpa'));
@@ -132,8 +132,15 @@ return $transcript->pdf()->download('transcript.pdf');
 // or, with quoin/docx installed: $transcript->docx()->download('transcript.docx');
 ```
 
-Without Laravel, `$document->toPdf()->save('transcript.pdf')` writes the PHP version to a file, and `->stream()` sends it to the browser. See [more examples](/examples.md).
+If you're not using Laravel, `$document->toPdf()->save('transcript.pdf')` writes the PHP version to a file, and `->stream()` sends it to the browser.
+
+There are [more examples](/examples.md) to look at, each with its source.
 
 ## Built on php-pdf and php-docx
 
-The layout engine decides where everything goes on the page. Writing the file is the work of two libraries by [Denis Skripchenko](https://github.com/dskripchenko): [php-pdf](https://github.com/dskripchenko/php-pdf) writes every PDF, with its fonts, images, SVG, QR codes and encryption, and [php-docx](https://github.com/dskripchenko/php-docx) writes the Word files. Both are pure PHP and MIT licensed, and this project wouldn't exist without them.
+The layout engine decides where everything goes on the page. Writing the file is the work of two libraries by [Denis Skripchenko](https://github.com/dskripchenko):
+
+- [php-pdf](https://github.com/dskripchenko/php-pdf) writes every PDF, with its fonts, images, SVG, QR codes and encryption.
+- [php-docx](https://github.com/dskripchenko/php-docx) writes the Word files.
+
+Both are pure PHP and MIT licensed, and this project wouldn't exist without them.
