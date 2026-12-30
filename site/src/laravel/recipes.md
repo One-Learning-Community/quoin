@@ -25,7 +25,7 @@ $url = Storage::disk('s3')->temporaryUrl($path, now()->addHour());
 return Storage::disk('s3')->download($path, "invoice-{$invoice->number}.pdf");
 ```
 
-Word and HTML work the same way: `->docx()->store(...)` and `->html()->page()->store(...)`.
+Word, PowerPoint, and HTML work the same way: `->docx()->store(...)`, `->pptx()->store(...)`, and `->html()->page()->store(...)`.
 
 ## Make documents in a queued job
 

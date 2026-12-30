@@ -2,13 +2,14 @@
 
 Quoin (pronounced "coin") is a document library for PHP 8.4+. The name comes from printing: a quoin is the wedge a printer drove in to lock type into the page.
 
-You describe a document as a tree of components: pages, rows, columns, text and tables. The library lays the document out, splits it into pages, and writes it as a PDF, a Word file or HTML.
+You describe a document as a tree of components: pages, rows, columns, text and tables. The library lays the document out, splits it into pages, and writes it as a PDF, a Word file, a PowerPoint file, or HTML.
 
-It comes as three packages. It also uses [Phactorial](https://one-learning-community.github.io/phactorial/) for equations, which [Equations](./equations.md) covers.
+It comes as four packages. It also uses [Phactorial](https://one-learning-community.github.io/phactorial/) for equations, which [Equations](./equations.md) covers.
 
 - **`quoin/core`** is the layout engine and a fluent PHP API. It doesn't need a framework.
 - **`quoin/laravel`** adds Blade components on top. Every `<x-doc::*>` tag builds a core component, so a Blade view and the PHP API describe exactly the same document.
 - **`quoin/docx`** writes Word (`.docx`) files. It needs `ext-zip`. See [Word export](./word-export.md).
+- **`quoin/pptx`** writes PowerPoint (`.pptx`) files. It needs `ext-zip`. See [PowerPoint export](./powerpoint-export.md).
 
 ## Why another PDF library?
 
@@ -59,3 +60,4 @@ Signing and merging aren't built in, but php-pdf can do both to a PDF you've gen
 - [Layout](./layout.md#column-flow) covers rows, columns and text set in several columns.
 - [Equations](./equations.md) covers formulas, on their own line and inside text.
 - [Word export](./word-export.md) turns the same document into an editable Word file.
+- [PowerPoint export](./powerpoint-export.md) turns each page into a slide.

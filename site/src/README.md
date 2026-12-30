@@ -130,6 +130,7 @@ $transcript = Quoin::view('transcript', compact('student', 'courses', 'credits',
 
 return $transcript->pdf()->download('transcript.pdf');
 // or, with quoin/docx installed: $transcript->docx()->download('transcript.docx');
+// or, with quoin/pptx installed: $transcript->pptx()->download('transcript.pptx');
 ```
 
 If you're not using Laravel, `$document->toPdf()->save('transcript.pdf')` writes the PHP version to a file, and `->stream()` sends it to the browser.

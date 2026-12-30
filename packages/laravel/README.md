@@ -110,6 +110,8 @@ return Quoin::view('pdf.invoice', ['invoice' => $invoice])
 
 The headings, lists, tables and page numbers in the Word file are real Word features, so it behaves like a document someone typed. Word lays out the pages itself, so a page break can land a line or two away from where it is in the PDF.
 
+For PowerPoint, run `composer require quoin/pptx` and call `pptx()`. Each page becomes a slide.
+
 There's also `html()`, which gives you the document as a full web page or as a fragment to put inside one of your own pages.
 
 ## Mail

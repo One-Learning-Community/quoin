@@ -5,6 +5,15 @@ and the project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- PowerPoint export, in a new package, `quoin/pptx`: `$document->export(new PptxExporter())` writes a `.pptx` with a slide for each page. Text, lists, tables and equations can be edited, SVG stays SVG, boxes are grouped with their content, and the entries of a table of contents jump to their slides. See [PowerPoint export](https://one-learning-community.github.io/quoin/guide/powerpoint-export.html).
+- Laravel: `->pptx()` on a pending document, `?format=pptx` on preview routes, and the config key `pptx.rsvg_convert`, which reads `QUOIN_RSVG_CONVERT`. All of it needs `quoin/pptx`.
+
+### Changed
+
+- `quoin/docx` and `quoin/laravel` require `quoin/core` `~1.1.0`. The picture and zip code the Word package shares with the PowerPoint package moved into core as internal classes. Word files are unchanged.
+
 ## [1.0.0] - 2026-12-24
 
 The first stable release. The public API is the one 0.23 froze; a breaking change to it now waits for 2.0. Upgrading from 0.23.1 needs no code changes; raise the Composer requirement to `^1.0`. [Versions and compatibility](https://one-learning-community.github.io/quoin/guide/compatibility.html) says what the promise covers.

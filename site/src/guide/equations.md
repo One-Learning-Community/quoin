@@ -404,6 +404,8 @@ In a [tagged PDF](./accessibility.md) each equation is a Formula element. Its al
 
 **Word.** Equations are live Word equations (OMML), always in Cambria Math. A block equation is a paragraph of its own, with its alignment written out. An inline one sits among the runs of its line. Either way, a reader can click into it and edit it. See [Word export](./word-export.md#equations-in-word) for what the editors do with them.
 
+**PowerPoint.** Equations are PowerPoint equations you can click into and edit, in Cambria Math. Programs that can't show them get a picture, or text for an inline one.
+
 **HTML.** Equations are written as MathML Core, `<math display="block">` or `<math display="inline">`, and the browser lays them out. Which math font the browser uses depends on the [font mode](./web-fonts.md):
 
 - With `none`, the default, the browser uses its own math font.

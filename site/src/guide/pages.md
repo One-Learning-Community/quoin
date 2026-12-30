@@ -447,7 +447,7 @@ Its look comes from named styles, and you can change them like any other (see [S
 
 The table of contents also takes the normal style attributes, such as `margin` or `color`. It takes no content inside the tag.
 
-In [Word](./word-export.md#table-of-contents) it's a real table of contents field, and in [HTML](./html-export.md#what-s-different-in-html) it's a list of links.
+In [Word](./word-export.md#table-of-contents) it's a real table of contents field, in [PowerPoint](./powerpoint-export.md#links-and-tables-of-contents) its entries jump to their slides, and in [HTML](./html-export.md#what-s-different-in-html) it's a list of links.
 
 ## Content that doesn't fit
 

@@ -49,7 +49,7 @@ If you leave out the user password, anyone can open the document, but the restri
 
 The encryption itself doesn't enforce permissions. Well-behaved PDF readers honor them, so treat them as a deterrent. The password needed to open the document is real protection. Screen readers can always read the text, whatever the permissions are.
 
-Only PDFs are encrypted. Calling `encrypt()` doesn't affect `->html()` or `->docx()`.
+Only PDFs are encrypted. Calling `encrypt()` doesn't affect `->html()`, `->docx()`, or `->pptx()`.
 
 ## Digital signatures
 

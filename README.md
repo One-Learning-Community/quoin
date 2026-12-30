@@ -89,6 +89,7 @@ return $invoice->pdf()->download('invoice.pdf');   // PDF
 return $invoice->html();                           // full HTML page
 // {!! $invoice->html() !!}                        // fragment inside another Blade view
 return $invoice->docx()->download('invoice.docx'); // Word, with quoin/docx installed
+return $invoice->pptx()->download('invoice.pptx'); // PowerPoint, with quoin/pptx installed
 ```
 
 ## In a Laravel app
@@ -148,6 +149,7 @@ While you're writing a document, preview routes show it with sample data at a fi
 - AES-256 encryption with permissions.
 - HTML export from the same template.
 - Word export with `quoin/docx`. It writes real Word headings, lists and tables, and a table of contents field.
+- PowerPoint export with `quoin/pptx`. Each page becomes a slide with text, lists, tables and equations people can edit.
 
 **Errors**
 
@@ -160,7 +162,7 @@ While you're writing a document, preview routes show it with sample data at a fi
 3. The core engine measures that tree and places it page by page. This is where rows and columns get their sizes, and where tables and text are split across pages. The result is a list of drawing instructions that doesn't depend on any PDF library.
 4. A thin adapter turns those instructions into a PDF with [`dskripchenko/php-pdf`](https://github.com/dskripchenko/php-pdf).
 
-HTML and Word exports work from the same tree, not from the page layout. That lets them keep the document's structure (headings, lists, tables) and leave the flow to the browser or to Word.
+HTML and Word exports work from the same tree, not from the page layout. That lets them keep the document's structure (headings, lists, tables) and leave the flow to the browser or to Word. PowerPoint export uses both: the layout says where things go on the slide, and the tree says what they are.
 
 ## Built on
 
@@ -194,7 +196,7 @@ To render the Blade examples, run `cd packages/laravel && composer install` once
 
 ## Documentation
 
-The docs are at [one-learning-community.github.io/quoin](https://one-learning-community.github.io/quoin/), and their source is in [`site/`](site). Each package also has a README: [`packages/core`](packages/core/README.md), [`packages/laravel`](packages/laravel/README.md) and [`packages/docx`](packages/docx/README.md).
+The docs are at [one-learning-community.github.io/quoin](https://one-learning-community.github.io/quoin/), and their source is in [`site/`](site). Each package also has a README: [`packages/core`](packages/core/README.md), [`packages/laravel`](packages/laravel/README.md), [`packages/docx`](packages/docx/README.md) and [`packages/pptx`](packages/pptx/README.md).
 
 ## Status
 

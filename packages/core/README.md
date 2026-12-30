@@ -623,6 +623,8 @@ A full page gets one `<link rel="stylesheet">` per stylesheet in `<head>`. A fra
 
 The optional [`quoin/docx`](../docx/README.md) package exports any document as a Word file: `$document->export(new \Quoin\Docx\DocxExporter())->save('invoice.docx')`. Word, LibreOffice and Google Docs work out the page breaks themselves. Anything Word can't show is reported, as with HTML export.
 
+The optional [`quoin/pptx`](../pptx/README.md) package exports it as PowerPoint slides, one per page: `$document->export(new \Quoin\Pptx\PptxExporter())->save('lesson.pptx')`.
+
 ## Font cache
 
 Under PHP-FPM every request is a new process, so each font face would be parsed again on every request. The default backend avoids that. It keeps each parsed face in a file, and later processes restore it in a fraction of the time. For Inter, parsing takes 1.7 ms and restoring takes 0.2 ms.
