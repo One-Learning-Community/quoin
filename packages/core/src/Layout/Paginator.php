@@ -6,9 +6,11 @@ namespace Quoin\Layout;
 
 use Quoin\{Column, Component, Document, Node, OverflowMode, Page, PageVariant, View};
 use Quoin\Value\{Length, Percent};
-use Quoin\Exception\LayoutOverflow;
+use Quoin\Exception\{InvalidStructure, LayoutOverflow};
+use Quoin\Export\PageResult;
 use Quoin\Paint\Tag;
 use Quoin\Style\ComputedStyle;
+use Quoin\Support\Fit;
 use Quoin\Tree\Region;
 
 /**
@@ -24,6 +26,13 @@ final class Paginator
 
     /** @var (\Closure(PlacedPage, int): mixed)|null */
     private ?\Closure $each = null;
+
+    /** The scale of the body being laid out. */
+    private float $scale = 1.0;
+    private bool $fitsPage = false;
+
+    /** @var list<PageResult> what became of each page of the document, once paginate() is done */
+    public private(set) array $results = [];
 
     public function __construct(private readonly LayoutEngine $engine, private readonly LayoutContext $ctx)
     {
@@ -41,22 +50,34 @@ final class Paginator
     {
         $out = [];
         $this->each = $each;
+        $this->results = [];
         $templates = $doc->pages();
         foreach ($templates as $i => $page) {
             // Overflow paths start at the template: "page > body > image[1]", or "page[2] > ..." with several.
             $name = count($templates) > 1 ? sprintf('page[%d]', $i) : 'page';
             $this->ctx->pushPath($name);
+            $first = count($out) + 1;
             try {
-                $this->paginatePage($page, $name, $out);
+                [$scale, $minimum] = $this->paginatePage($page, $name, $out);
+                $result = new PageResult($i + 1, $first, count($out) + 1 - $first, $scale, $minimum);
+                $this->results[] = $result;
+                if ($minimum) {
+                    $this->ctx->approximated(sprintf('content taller than its page at the smallest scale Page::fitContent() may use (%s), %s', round($scale, 3), $result->spilled() ? "which became {$result->count} pages" : 'cut off'));
+                }
             } finally {
+                $this->scale = 1.0;
+                $this->fitsPage = false;
                 $this->ctx->popPath();
             }
         }
         return $out;
     }
 
-    /** @param list<mixed> $out */
-    private function paginatePage(Page $page, string $name, array &$out): void
+    /**
+     * @param list<mixed> $out
+     * @return array{float, bool} the body's scale, and whether it is the smallest one allowed and still too large
+     */
+    private function paginatePage(Page $page, string $name, array &$out): array
     {
         $page->checkMargins($name);
         $this->ctx->usePage($page);
@@ -102,6 +123,8 @@ final class Paginator
         $body = Column::make(...$page->bodyNodes());
         $this->ctx->styles->wrapper($body);
         $token = null;
+        $scale = 1.0;
+        $minimum = false;
         while (true) {
             $number = count($out) + 1;
             $firstOfRun = count($out) === $runStart;
@@ -121,6 +144,12 @@ final class Paginator
                 $out[] = $this->each === null ? $placed : ($this->each)($placed, count($out) + 1);
                 $this->engine->pageDone();
             };
+
+            if ($firstOfRun && $page->contentFit() !== null && $this->ctx->fitContent) {
+                $this->fitsPage = true;
+                [$scale, $minimum] = $this->scaleFor($page, $page->contentFit(), $body, $root, $contentWidth, $bodyHeight, $name);
+                $this->scale = $scale;
+            }
 
             // A page shorter than a later one (a tall first-page or even-page header) may be what is in the way
             // of a block. Look at the next two pages, which cover the odd/even cycle, without reporting: they
@@ -149,11 +178,14 @@ final class Paginator
                 }
             }
             if ($res->status === Status::Complete && $res->fragment !== null) {
-                $emit($res->fragment);
-                return;
+                $emit(Scaled::fragment($res->fragment, $scale));
+                return [$scale, $minimum];
             }
             if ($res->status === Status::Partial && $res->fragment !== null && $res->token != $token) {
-                $emit($res->fragment);
+                if ($res->token !== null && $page->contentFit() !== null && $this->ctx->fitContent) {
+                    self::refuseBreak($res->token, $name);
+                }
+                $emit(Scaled::fragment($res->fragment, $scale));
                 $token = $res->token;
                 continue;
             }
@@ -165,15 +197,15 @@ final class Paginator
             }
             // Last resort: the engine clips single overflowing nodes, so this is only reached when the body
             // itself cannot progress.
-            $res = $this->inRegion(Region::Body, fn (): LayoutResult => $this->engine->layout($body, $root, new Constraints($contentWidth, null, true), $token, pathName: 'body'));
+            $res = $this->ctx->scaledBy($scale, fn (): LayoutResult => $this->inRegion(Region::Body, fn (): LayoutResult => $this->engine->layout($body, $root, new Constraints($contentWidth / $scale, null, true), $token, pathName: 'body')));
             if ($res->fragment !== null) {
                 $clip = new Fragment($contentWidth, $bodyHeight);
                 $clip->clip = [0.0, 0.0, $contentWidth, $bodyHeight];
-                $clip->addChild(0.0, 0.0, $res->fragment);
+                $clip->addChild(0.0, 0.0, Scaled::fragment($res->fragment, $scale));
                 $emit($clip);
             }
             $this->ctx->warn(sprintf('Content clipped: "%s" made no progress; the rest of this page template was clipped and any remaining content dropped.', $path), withPath: false);
-            return;
+            return [$scale, $minimum];
         }
     }
 
@@ -239,15 +271,63 @@ final class Paginator
         return $band;
     }
 
+    /**
+     * The largest scale at which the whole body fits this page, and false; or the smallest one allowed, and true.
+     * At each scale the body is laid out on a page larger by as much, which is the same as making everything in it
+     * smaller.
+     *
+     * @return array{float, bool}
+     */
+    private function scaleFor(Page $page, Fit $fit, Node|Component $body, ComputedStyle $root, float $contentWidth, float $bodyHeight, string $name): array
+    {
+        $least = $fit->minText === null ? null : TextSizes::least($page, $fit->minText->points, $this->ctx->themes ?? $this->ctx->styles, $this->ctx->theme);
+        $fallback = null;
+        $last = 1.0;
+        foreach ($fit->scales($least) as $scale) {
+            $this->scale = $scale;
+            $res = $this->ctx->trial(fn (): LayoutResult => $this->layoutBody($body, $root, $contentWidth, $bodyHeight, null, clipInPlace: false), $clean);
+            // Each scale breaks the lines anew.
+            $this->engine->pageDone();
+            if ($res->token !== null) {
+                self::refuseBreak($res->token, $name);
+            }
+            if ($fit->minText !== null && $res->fragment !== null && TextSizes::tooSmall($res->fragment, $fit->minText->points, $scale)) {
+                break; // text that TextSizes::least() can't tell the size of, such as in a box with a fitContent() of its own
+            }
+            $last = $scale;
+            if ($res->status === Status::Complete && $res->fragment !== null && $res->fragment->height <= $bodyHeight / $scale + 0.01) {
+                if ($clean) {
+                    return [$scale, false];
+                }
+                // Something in it is too large for its own box, such as a table wider than the page: smaller may help.
+                $fallback ??= $scale;
+            }
+        }
+
+        return $fallback === null ? [$last, true] : [$fallback, false];
+    }
+
+    /** @throws InvalidStructure when the body stopped at a page break, which one page has no place for */
+    private static function refuseBreak(BreakToken $token, string $name): void
+    {
+        for ($at = $token; $at !== null; $at = $at->child) {
+            if ($at->forced === ForcedBreak::Page) {
+                throw new InvalidStructure(sprintf('Page::fitContent() keeps the body on one page, so it can\'t have a page break in it (at %s > body). Put what follows the break in a Page of its own.', $name));
+            }
+        }
+    }
+
     private function layoutBody(Node|Component $body, ComputedStyle $root, float $contentWidth, float $bodyHeight, ?BreakToken $token, bool $clipInPlace): LayoutResult
     {
         $this->ctx->setLastFailurePath(null);
         $was = $this->ctx->clipInPlace;
         $this->ctx->clipInPlace = $clipInPlace;
+        $this->ctx->fitsPage = $this->fitsPage;
         try {
-            return $this->inRegion(Region::Body, fn (): LayoutResult => $this->engine->layout($body, $root, new Constraints($contentWidth, $bodyHeight, true), $token, pathName: 'body'));
+            return $this->ctx->scaledBy($this->scale, fn (): LayoutResult => $this->inRegion(Region::Body, fn (): LayoutResult => $this->engine->layout($body, $root, new Constraints($contentWidth / $this->scale, $bodyHeight / $this->scale, true), $token, pathName: 'body')));
         } finally {
             $this->ctx->clipInPlace = $was;
+            $this->ctx->fitsPage = false;
         }
     }
 

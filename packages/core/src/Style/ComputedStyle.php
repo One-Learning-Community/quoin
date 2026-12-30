@@ -15,6 +15,9 @@ use Quoin\Value\{Auto, Color, Edges, Length, Percent};
  */
 final readonly class ComputedStyle
 {
+    /** The thinnest a line gets by scaling. */
+    private const float HAIRLINE = 0.5;
+
     public function __construct(
         public Length|Percent|Auto $width,
         public Length|Percent|Auto $height,
@@ -180,6 +183,46 @@ final readonly class ComputedStyle
             monoFamily: $this->monoFamily,
             whiteSpace: $style->whiteSpace ?? $this->whiteSpace,
         );
+    }
+
+    /** A line's width at another scale: at least a hairline, unless it was thinner to begin with. */
+    public static function lineWidth(float $width, float $by): float
+    {
+        return max($width * $by, min($width, self::HAIRLINE));
+    }
+
+    /** This style with every size $by times as large; a border keeps at least a hairline. */
+    public function scaled(float $by): self
+    {
+        return $this->framed($by)->filled($by);
+    }
+
+    /** This style with what is in the box $by times as large, the text and the gaps, but not the box itself. */
+    public function filled(float $by): self
+    {
+        return new self(...[
+            ...get_object_vars($this),
+            'gap' => $this->gap * $by,
+            'fontSize' => $this->fontSize * $by,
+            'letterSpacing' => $this->letterSpacing * $by,
+        ]);
+    }
+
+    /** This style with its box $by times as large, but not what is in it: the text and the gaps keep their size. */
+    public function framed(float $by): self
+    {
+        $size = static fn (Length|Percent|Auto|null $v): Length|Percent|Auto|null => $v instanceof Length ? $v->scale($by) : $v;
+        $line = static fn (Length $v): Length => Length::points(self::lineWidth($v->points, $by));
+        $b = $this->borderWidth;
+
+        return new self(...[
+            ...get_object_vars($this),
+            ...array_map($size, ['width' => $this->width, 'height' => $this->height, 'minWidth' => $this->minWidth, 'maxWidth' => $this->maxWidth, 'minHeight' => $this->minHeight, 'maxHeight' => $this->maxHeight, 'basis' => $this->basis]),
+            'padding' => $this->padding->scale($by),
+            'margin' => $this->margin->scale($by),
+            'borderWidth' => Edges::of($line($b->top), $line($b->right), $line($b->bottom), $line($b->left)),
+            'radius' => $this->radius * $by,
+        ]);
     }
 
     public function withMargin(Edges $margin): self

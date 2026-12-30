@@ -7,7 +7,7 @@ namespace Quoin\Layout;
 use Quoin\{ColumnBreak, Node, PageBreak, Spacer, View};
 use Quoin\Tree\{ColumnFlows, NodePath};
 use Quoin\Style\{Align, ComputedStyle};
-use Quoin\Value\{Auto, Length};
+use Quoin\Value\{Auto, Length, Percent};
 
 /**
  * Row-direction Views: CSS flexbox (simplified) along the x axis, with
@@ -182,7 +182,7 @@ final class FlexLayouter implements Layouter
      * Flex lines for a row whose border box is offered $available, without
      * pagination: the same items and line resolution layout() uses.
      *
-     * @return list<list<array{node: Node, style: ComputedStyle, index: int, x: float, main: float}>>
+     * @return list<list<array{node: Node, style: ComputedStyle, index: int, x: float, main: float, from: WidthFrom}>>
      */
     public function lines(Node $node, ComputedStyle $style, float $available, LayoutEngine $engine, bool $report = false): array
     {
@@ -198,7 +198,7 @@ final class FlexLayouter implements Layouter
      * Items that cannot shrink (an explicit minimum, a picture that may not shrink) can leave a line wider than
      * the row; the overflow is real, so say so once for the row, at its path.
      *
-     * @param list<list<array{node: Node, style: ComputedStyle, index: int, x: float, main: float}>> $lines
+     * @param list<list<array{node: Node, style: ComputedStyle, index: int, x: float, main: float, from: WidthFrom}>> $lines
      */
     private static function noteOverflow(array $lines, ComputedStyle $style, float $width, LayoutEngine $engine): void
     {
@@ -340,7 +340,7 @@ final class FlexLayouter implements Layouter
      * Breaks items into lines, resolves flexible lengths and justifies.
      *
      * @param list<array{node: Node, style: ComputedStyle, index: int, base: float, hyp: float, min: float, max: float, margin: float}> $items
-     * @return list<list<array{node: Node, style: ComputedStyle, index: int, x: float, main: float}>>
+     * @return list<list<array{node: Node, style: ComputedStyle, index: int, x: float, main: float, from: WidthFrom}>>
      */
     private static function resolveLines(array $items, ComputedStyle $style, float $width): array
     {
@@ -381,6 +381,7 @@ final class FlexLayouter implements Layouter
                     'index' => $item['index'],
                     'x' => $x + $item['style']->margin->left->points,
                     'main' => $sizes[$j],
+                    'from' => self::widthFrom($item, $sizes[$j]),
                 ];
                 $x += $sizes[$j] + $item['margin'] + $style->gap + $between;
             }
@@ -451,7 +452,7 @@ final class FlexLayouter implements Layouter
      * Lays out a line at unbounded height, then stretches Auto-height items
      * to the line's cross size and aligns the rest.
      *
-     * @param list<array{node: Node, style: ComputedStyle, index: int, x: float, main: float}> $line
+     * @param list<array{node: Node, style: ComputedStyle, index: int, x: float, main: float, from: WidthFrom}> $line
      * @return array{height: float, cells: list<array{x: float, y: float, fragment: Fragment}>}
      */
     private function measureLine(array $line, ComputedStyle $style, bool $fresh, ?float $crossFill, LayoutEngine $engine): array
@@ -482,7 +483,7 @@ final class FlexLayouter implements Layouter
      * Parallel split of one line in $height (see ParallelSplit::split); items
      * keep their margins, the trailing one truncated at $height.
      *
-     * @param list<array{node: Node, style: ComputedStyle, index: int, x: float, main: float}> $line
+     * @param list<array{node: Node, style: ComputedStyle, index: int, x: float, main: float, from: WidthFrom}> $line
      * @param ?array<int, ?BreakToken> $tokens
      * @return ?array{height: float, tokens: array<int, ?BreakToken>, cells: list<array{x: float, y: float, fragment: Fragment}>}
      */
@@ -501,14 +502,26 @@ final class FlexLayouter implements Layouter
         );
     }
 
+    /** @param array{style: ComputedStyle, base: float, hyp: float} $item */
+    private static function widthFrom(array $item, float $main): WidthFrom
+    {
+        $own = $item['style']->basis instanceof Auto ? $item['style']->width : $item['style']->basis;
+
+        return match (true) {
+            $own instanceof Percent, $main < $item['hyp'] - self::EPSILON => WidthFrom::Space,
+            $main > $item['hyp'] + self::EPSILON => $item['base'] > 0.0 ? WidthFrom::Both : WidthFrom::Space,
+            default => WidthFrom::Content,
+        };
+    }
+
     /**
      * Lays an item out at exactly its resolved main size.
      *
-     * @param array{node: Node, style: ComputedStyle, index: int, x: float, main: float} $item
+     * @param array{node: Node, style: ComputedStyle, index: int, x: float, main: float, from: WidthFrom} $item
      */
     private function layoutItem(array $item, ComputedStyle $style, Constraints $c, ?BreakToken $token, LayoutEngine $engine): LayoutResult
     {
-        return ExactWidth::layout($item['node'], $item['main'], $style, $c, $token, $engine, $item['index'], $item['style']);
+        return ExactWidth::layout($item['node'], $item['main'], $style, $c->widthFrom($item['from']), $token, $engine, $item['index'], $item['style']);
     }
 
     private static function alignY(Align $align, float $slot, float $height): float

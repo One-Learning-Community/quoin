@@ -49,7 +49,7 @@ These are the pieces you build a document from.
 | Element | Purpose |
 |---|---|
 | `Document::make(Page ...)` | The root. It holds the metadata: `title`, `author`, `subject`, `keywords`, `lang` and `createdAt`. |
-| `Page::a4()` (also `a3 a5 a6 letter legal`, `size($w, $h)`, and `named()` for those plus `a0 a1 a2 b4 b5 tabloid executive`) | A page. Its methods are `landscape()`, `margin()`, `header()`, `footer()`, `background()`, `overlay()` and `body()`. `Page::template($pdfPage)` sizes a page from a [PDF template](#pdf-templates). |
+| `Page::a4()` (also `a3 a5 a6 letter legal`, `size($w, $h)`, and `named()` for those plus `a0 a1 a2 b4 b5 tabloid executive`) | A page. Its methods are `landscape()`, `margin()`, `header()`, `footer()`, `background()`, `overlay()` and `body()`. `fitContent()` shrinks a body that is too long until it fits on one page. `Page::template($pdfPage)` sizes a page from a [PDF template](#pdf-templates). |
 | `Row::make(...)`, `Column::make(...)` | Flex containers. A row is horizontal and a column is vertical. |
 | `Spacer::flex()`, `Spacer::fixed($length)` | A flexible or a fixed gap. |
 | `Text::make()`, `h1`-`h4`, `p`, `markup()`, `spans()` | Text, with inline spans. |

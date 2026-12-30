@@ -68,6 +68,7 @@ In the table, ≈ means the feature is approximated and ✗ means it's left out:
 |---|---|
 | Font weights other than regular and bold | ≈ bold from 600, regular below |
 | Fixed heights, flexible spacers in a column, wrapping rows | ≈ |
+| [`fitContent()`](./pages.md#fitting-content-on-one-page) | ≈ on a page, a text, or a box: the content keeps its full size |
 | `min-lines` above 2 | ≈ Word keeps 2 lines together |
 | Table cell `justify` other than start, center or end | ≈ top |
 | Table row or cell `height` or `min-height` | the row's minimum height, so Word grows the row if its text needs more room. A fixed `height` on a cell is reported as ≈ |

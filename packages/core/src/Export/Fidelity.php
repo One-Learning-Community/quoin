@@ -23,7 +23,7 @@ final class Fidelity
     private readonly bool $messageOnly;
 
     public function __construct(
-        private readonly string $format,
+        public readonly string $format,
         private readonly ExportOptions $options,
     ) {
         $onWarning = $options->onWarning();

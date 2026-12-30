@@ -61,7 +61,8 @@ final class PptxExporter implements Exporter
         /** @var array<string, int> $anchors the slide of each heading a table of contents lists */
         $anchors = [];
         $engine = new LayoutEngine($ctx);
-        $slides = (new Paginator($engine, $ctx))->paginate($doc, static function (PlacedPage $page, int $number) use (&$size, &$anchors, $template, $engine, $ctx, $text, $presentation, $fidelity, $pictures): Slide {
+        $paginator = new Paginator($engine, $ctx);
+        $slides = $paginator->paginate($doc, static function (PlacedPage $page, int $number) use (&$size, &$anchors, $template, $engine, $ctx, $text, $presentation, $fidelity, $pictures): Slide {
             $size ??= [$page->width, $page->height];
             if (abs($size[0] - $page->width) > 0.01 || abs($size[1] - $page->height) > 0.01) {
                 $fidelity->approximated('page size different from the first (a presentation has one slide size)', "slide $number");
@@ -98,14 +99,16 @@ final class PptxExporter implements Exporter
         if ($slides === [] || $size === null) {
             throw new InvalidStructure('A document needs at least one page.');
         }
-        if (count($slides) > count($doc->pages())) {
-            $fidelity->approximated(sprintf('content taller than its slide: %s became %d slides', count($doc->pages()) === 1 ? '1 page' : count($doc->pages()) . ' pages', count($slides)), 'document');
+        foreach ($paginator->results as $result) {
+            if ($result->spilled() && !$result->minimumReached) {
+                $fidelity->approximated("content taller than its slide, which became $result->count slides", count($doc->pages()) > 1 ? sprintf('page[%d]', $result->page - 1) : 'page');
+            }
         }
         if ($size[0] < Presentation::MIN_SIDE || $size[1] < Presentation::MIN_SIDE || $size[0] > Presentation::MAX_SIDE || $size[1] > Presentation::MAX_SIDE) {
             $fidelity->approximated('slide size outside what PowerPoint allows (1 to 56 in), clamped', 'document');
         }
 
-        return new Output($presentation->bytes($template ?? Template::plain($font, self::side($size[0]), self::side($size[1])), $doc->meta(), $anchors), self::MIME, 'pptx');
+        return new Output($presentation->bytes($template ?? Template::plain($font, self::side($size[0]), self::side($size[1])), $doc->meta(), $anchors), self::MIME, 'pptx', $paginator->results);
     }
 
     /** Within what PowerPoint takes. */

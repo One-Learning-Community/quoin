@@ -25,7 +25,7 @@ final class Page extends QuoinComponent
 
     protected function ownAttributes(): array
     {
-        return ['size', 'orientation', 'margin', 'header-gap', 'footer-gap', 'template', 'template-data', 'template-page', 'template-password', 'mirror', 'theme', 'slide-layout'];
+        return ['size', 'orientation', 'margin', 'header-gap', 'footer-gap', 'template', 'template-data', 'template-page', 'template-password', 'mirror', 'theme', 'slide-layout', 'fit-content', 'min-text'];
     }
 
     protected function settlesEarlyChecks(): ?bool
@@ -75,6 +75,8 @@ final class Page extends QuoinComponent
                 throw $e->withContext('slide-layout')->within($location);
             }
         }
+        $fit = $this->fitOwn($own);
+        $page = $fit === null ? $page : $page->fitContent($fit->min, $fit->minText);
         $registry = app(NodeRegistry::class);
         foreach (self::SLOTS as $name) {
             if (!isset($slots[$name])) {

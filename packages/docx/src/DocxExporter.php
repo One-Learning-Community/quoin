@@ -48,6 +48,9 @@ final class DocxExporter implements Exporter
             if ($page->templatePage() !== null) {
                 $fidelity->dropped('PDF page template', self::pagePath($i, count($pages)));
             }
+            if ($page->contentFit() !== null) {
+                $fidelity->approximated('content to fit on one page, kept at full size (Word breaks the pages itself)', self::pagePath($i, count($pages)));
+            }
         }
 
         foreach ($pages as $i => $page) {
@@ -159,6 +162,7 @@ final class DocxExporter implements Exporter
             $ctx->themes = $themes;
             $ctx->toc = $index;
             $ctx->measureOnly = true;
+            $ctx->fitContent = false;
 
             // Only each heading's page is kept as the pages are laid out, and layout stops once every listed heading has one.
             $wanted = count($index->entries(1, 4));

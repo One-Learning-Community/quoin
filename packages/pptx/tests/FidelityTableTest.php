@@ -25,7 +25,7 @@ final class FidelityTableTest extends TestCase
         $pdf = static fn (): string => Document::make(Page::size(in(10), in(6))->body('t'))->toPdf()->bytes();
         $about = FidelityLevel::Approximated;
         $lost = FidelityLevel::Dropped;
-        yield 'overflow' => [static fn () => $on(Text::make(str_repeat('word ', 2000))->size(pt(14))), $about, 'content taller than its slide', 'document'];
+        yield 'overflow' => [static fn () => $on(Text::make(str_repeat('word ', 2000))->size(pt(14))), $about, 'content taller than its slide', 'page'];
         yield 'page sizes' => [static fn () => Document::make(Page::a4()->body('a'), Page::a5()->body('b')), $about, 'page size different from the first', 'slide 2'];
         yield 'huge page' => [static fn () => Document::make(Page::size(in(60), in(5))->body('a')), $about, 'slide size outside', 'document'];
         yield 'font weight' => [static fn () => $on(Text::make('a')->weight(500)), $about, 'font weight 500', 'page > body > text[0]'];

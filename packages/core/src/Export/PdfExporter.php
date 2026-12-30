@@ -49,7 +49,8 @@ final class PdfExporter implements Exporter
         $ctx->strict = $options->strict();
         $ctx->toc = TocIndex::collect($doc, $themes);
         // Each page is painted as soon as it is laid out, so its layout is freed before the next page's.
-        $pages = Painter::resolve((new Paginator(new LayoutEngine($ctx), $ctx))->paginate($doc, Painter::paintPage(...)));
+        $paginator = new Paginator(new LayoutEngine($ctx), $ctx);
+        $pages = Painter::resolve($paginator->paginate($doc, Painter::paintPage(...)));
         $ctx->flushGlyphNotes();
         if ($options->strict()) {
             self::requireGlyphs($pages);
@@ -64,7 +65,7 @@ final class PdfExporter implements Exporter
             self::checkContent($backend->structureHasContent(), $options);
         }
 
-        return new Output($bytes, 'application/pdf', 'pdf');
+        return new Output($bytes, 'application/pdf', 'pdf', $paginator->results);
     }
 
     /**

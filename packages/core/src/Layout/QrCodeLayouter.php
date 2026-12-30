@@ -29,7 +29,7 @@ final class QrCodeLayouter implements Layouter
         if (!$node instanceof QrCode) {
             throw new \LogicException(sprintf('QrCodeLayouter cannot lay out %s.', $node::class));
         }
-        $side = self::side($style, $c);
+        $side = self::side($style, $c->withWidth($engine->context()->pictureWidth($c->width, $style)));
         if ($c->height !== null && $side > $c->height + 1e-9) {
             $explicit = BoxGeometry::resolve($style->width, $c->width) !== null || BoxGeometry::resolve($style->height, $c->definiteHeight) !== null;
             if (!$c->fresh || $explicit) {

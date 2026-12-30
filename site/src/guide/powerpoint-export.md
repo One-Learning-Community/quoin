@@ -55,7 +55,7 @@ A PowerPoint file has one slide size for all its slides. It comes from the first
 
 Text sizes made for paper are small on a slide. Set larger ones in your [theme](./styles.md).
 
-If a page's content doesn't fit on its slide, it continues on another slide, as it continues on another page in a PDF. The export reports how many slides that made.
+If a page's content doesn't fit on its slide, it continues on another slide, as it continues on another page in a PDF. The export reports which page it was and how many slides it became. To keep a page on one slide, add [`fitContent()`](./pages.md#fitting-content-on-one-page), `fit-content` in Blade: it makes the content smaller until it fits. A single text or box [can have it too](./pages.md#fitting-one-text-or-one-box). The sizes in the file are the final ones, so nothing changes when someone edits the text.
 
 ## What's on the slides
 

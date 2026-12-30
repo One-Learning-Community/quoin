@@ -259,7 +259,7 @@ final class PptxExporterTest extends TestCase
                 }
             }
         }
-        self::assertSame([sprintf('pptx: approximated content taller than its slide: 1 page became %d slides at document', count($slides))], $this->notes);
+        self::assertSame([sprintf('pptx: approximated content taller than its slide, which became %d slides at page', count($slides))], $this->notes);
     }
 
     public function testATableCellKeepsTheTextOfABoxInIt(): void
@@ -399,6 +399,74 @@ final class PptxExporterTest extends TestCase
         preg_match_all('~<a:off x="(\d+)" y="\d+"/>(?:(?!<a:off).)*?<a:t>[12]\.</a:t>~s', $slide, $m);
         self::assertCount(2, $m[1]);
         self::assertCount(1, array_unique($m[1]));
+    }
+
+    /** The slide of the feature request: nothing in it is too large, but together it is. */
+    private function crowded(): Page
+    {
+        $table = Table::make();
+        foreach (range(1, 10) as $i) {
+            $table = $table->row(Text::make("row $i")->size(pt(20)), Text::make('what it says')->size(pt(20)));
+        }
+
+        return Page::size(in(13.333), in(7.5))->margin(in(1))->body(
+            Text::h1('A slide with too much on it'),
+            Text::spans(Span::text('One large sentence that '), Span::text('says', Style::make(fontSize: pt(40))), Span::text(' what is in the table.'))->size(pt(30)),
+            ListNode::ordered('one', 'two'),
+            $table,
+        )->footer(Text::make('footer')->size(pt(10)))->notes(Text::make('a note')->size(pt(12)));
+    }
+
+    public function testAPageIsScaledToFitItsSlide(): void
+    {
+        self::assertGreaterThan(1, count($this->slides(Document::make($this->crowded()))));
+        $this->notes = [];
+
+        $doc = Document::make(Page::size(in(13.333), in(7.5))->body('short')->fitContent(), $this->crowded()->fitContent(0.3));
+        $output = $doc->export(new PptxExporter());
+        [$short, $long] = $output->pages();
+        self::assertSame([1, 1, 1, 1.0], [$short->page, $short->first, $short->count, $short->scale]);
+        self::assertSame([2, 2, 1, false, false], [$long->page, $long->first, $long->count, $long->spilled(), $long->minimumReached]);
+        self::assertLessThan(1.0, $long->scale);
+
+        $slide = $this->slides($doc)[1];
+        self::assertSame([], $this->notes);
+        self::assertSame(10, substr_count($slide, '<a:tr '));
+        // Every size is in the file: the sentence, a word in it with a size of its own, and the table's text.
+        foreach ([30, 40, 20] as $size) {
+            self::assertStringContainsString(' sz="' . (int) round($size * $long->scale * 100) . '"', $slide);
+            self::assertStringNotContainsString(' sz="' . $size * 100 . '"', $slide);
+        }
+        self::assertStringContainsString(' sz="1000"', $slide, 'the footer keeps its size');
+        preg_match_all('~marL="(\d+)" indent="(-?\d+)"[^>]*lvl~', $slide, $m);
+        self::assertSame([$m[1][0], $m[1][0]], $m[1]);
+        self::assertSame(0, (int) $m[1][0] + (int) $m[2][0], 'list numbers start at the edge');
+        self::assertEquals($output->pages(), $doc->export(new PptxExporter())->pages());
+    }
+
+    public function testATextAndABoxAreScaledToFit(): void
+    {
+        $name = Text::spans(Span::text('Maximiliana Featherstonehaugh-Cholmondeley '), Span::text('de la Fontaine', Style::make(fontSize: pt(60))))->size(pt(48));
+        $box = Column::make(...array_fill(0, 8, 'line'))->size(pt(20))->padding(pt(10))->background('#eeeeee')->height(in(1.5));
+        $slide = $this->slides($this->page(Text::h1('Certificate'), $name->fitContent(0.2), $box->fitContent(0.2)))[0];
+
+        self::assertSame([], $this->notes);
+        preg_match_all('~<a:rPr[^>]* sz="(\d+)"[^>]*>(?:(?!</a:rPr>).)*</a:rPr><a:t>([^<]*)~s', $slide, $m);
+        $sizes = array_combine($m[2], array_map(intval(...), $m[1]));
+        self::assertLessThan(4800, $sizes['Maximiliana Featherstonehaugh-Cholmondeley ']);
+        self::assertEqualsWithDelta(1.25, $sizes['de la Fontaine'] / $sizes['Maximiliana Featherstonehaugh-Cholmondeley '], 0.001);
+        self::assertLessThan(2000, $sizes['line']);
+        self::assertStringContainsString('cy="1371600"', $slide, 'the box keeps its height');
+    }
+
+    public function testASlideThatCannotBeScaledEnoughIsReportedByPage(): void
+    {
+        $doc = Document::make(Page::size(in(13.333), in(7.5))->body('short'), $this->crowded()->fitContent(0.95));
+        self::assertGreaterThan(2, count($this->slides($doc)));
+        self::assertCount(1, $this->notes);
+        self::assertStringContainsString('smallest scale Page::fitContent() may use (0.95), which became 2 pages at page[1]', $this->notes[0]);
+        $result = $doc->export(new PptxExporter())->pages()[1];
+        self::assertSame([2, 0.95, true, true], [$result->count, $result->scale, $result->spilled(), $result->minimumReached]);
     }
 
     public function testRowPaddingKeepsTheTablesWidthAndItsTextsPlace(): void

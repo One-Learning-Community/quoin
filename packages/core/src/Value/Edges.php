@@ -92,6 +92,12 @@ final readonly class Edges
     }
 
     /** @internal */
+    public function scale(float $by): self
+    {
+        return new self($this->top->scale($by), $this->right->scale($by), $this->bottom->scale($by), $this->left->scale($by));
+    }
+
+    /** @internal */
     public function horizontal(): float
     {
         return $this->left->points + $this->right->points;

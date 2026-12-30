@@ -190,7 +190,7 @@ final class SlideWriter
             $item = $f->source?->node;
             foreach ($f->children() as $child) {
                 $label = $item instanceof MarkedItem && $item->marker !== null && $child['fragment']->source?->node === $item->marker;
-                $this->fragment($child['fragment'], $x + $child['x'] - ($label ? $item->gutter - $item->gap - $child['fragment']->width : 0.0), $y + $child['y']);
+                $this->fragment($child['fragment'], $x + $child['x'] - ($label ? ($item->gutter - $item->gap) * $f->source->scale - $child['fragment']->width : 0.0), $y + $child['y']);
             }
         });
     }
@@ -505,7 +505,7 @@ final class SlideWriter
                 $part = new Fragment($f->width, min($f->height, $room));
                 array_map($part->addOp(...), $shown);
 
-                return $shown === [] ? [null, null] : [$part, new Source($source->node, $source->style, $source->path, $source->resumed, true)];
+                return $shown === [] ? [null, null] : [$part, new Source($source->node, $source->style, $source->path, $source->resumed, true, $source->place, $source->scale)];
             }
         } elseif ($source !== null && $source->node instanceof Equation && $f->height > $room + 0.5) {
             $this->fidelity->approximated($source->node->debugName() . ' cut off by its box, shown whole', $source->path);
@@ -588,7 +588,7 @@ final class SlideWriter
             $depth++;
         }
         if ($node instanceof MarkedItem) {
-            $marker = self::marker($node, $list, $kinds[(int) $list?->isOrdered()], $source->path ?? 'list');
+            $marker = self::marker($node, $list, $kinds[(int) $list?->isOrdered()], $source->path ?? 'list', $source->scale ?? 1.0);
         }
         $outer = $this->href;
         $this->href = $node instanceof Link ? $node->uri() : $outer;
@@ -609,7 +609,7 @@ final class SlideWriter
         return true;
     }
 
-    private static function marker(MarkedItem $item, ?ListNode $list, int $depth, string $path): \stdClass
+    private static function marker(MarkedItem $item, ?ListNode $list, int $depth, string $path, float $scale): \stdClass
     {
         $scheme = match ($list?->markerStyle() ?? ListMarker::forDepth($list?->isOrdered() ?? false, $depth)) {
             ListMarker::Decimal => 'arabicPeriod',
@@ -621,7 +621,7 @@ final class SlideWriter
         };
         $bullet = $item->label === '' ? '<a:buNone/>' : '<a:buFont typeface="Arial"/><a:buChar char="' . Xml::esc($item->label) . '"/>';
 
-        return (object) ['x' => null, 'room' => $item->gutter - $item->gap, 'text' => $item->marker, 'bullet' => $bullet, 'scheme' => $scheme, 'number' => $item->number, 'path' => $path];
+        return (object) ['x' => null, 'room' => ($item->gutter - $item->gap) * $scale, 'text' => $item->marker, 'bullet' => $bullet, 'scheme' => $scheme, 'number' => $item->number, 'path' => $path];
     }
 
     /** The bullet for the next paragraph, which uses the marker up; none when the item's first paragraph has it already. */

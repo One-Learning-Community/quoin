@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Quoin\Layout;
 
-use Quoin\{ColumnBreak, Link, Node, PageBreak, Spacer, View};
+use Quoin\{ColumnBreak, Link, Node, PageBreak, Spacer, Text, View};
 use Quoin\Tree\{ColumnFlows, NodePath};
 use Quoin\Style\{Align, ComputedStyle, Direction};
 use Quoin\Value\{Length, Percent};
@@ -110,10 +110,13 @@ final class BlockLayouter implements Layouter
             $slot = max(0.0, $contentWidth - $cs->margin->horizontal());
             $align = $cs->alignSelf ?? $style->alignItems;
             $width = $slot;
+            $from = null;
             if ($align !== Align::Stretch && !$child instanceof Spacer && !$cs->width instanceof Percent) {
                 // Shrink to the content. A percentage width is a share of this box instead, so that child
                 // keeps the whole slot to resolve it against; alignment then uses the width it ends up with.
-                $width = min($engine->intrinsic($child, $style, $i)['max'], $slot);
+                $natural = $engine->intrinsic($child, $style, $i)['max'];
+                $width = $natural > $slot && $child instanceof Text ? $engine->fittedWidth($child, $style, $cs, $natural, $slot, $i) : min($natural, $slot);
+                $from = WidthFrom::Content;
                 if ($cs->minWidth instanceof Percent || $cs->maxWidth instanceof Percent) {
                     // Percentage limits are shares of this box too: clamp against the slot, then pin the child to
                     // that width so it doesn't resolve them again against its shrunk width.
@@ -122,14 +125,19 @@ final class BlockLayouter implements Layouter
                     // A fixed width is kept even when it's wider than the slot, as it would be without the limits.
                     $base = $cs->width instanceof Length ? $cs->width->points : $width;
                     $width = max($min ?? 0.0, min($base, $max ?? \INF));
-                    $child = ExactWidth::pin($child, $width, $cs);
+                    $from = abs($width - $base) < self::EPSILON ? $from : WidthFrom::Space;
+                    $pinned = ExactWidth::pin($child, $width, $cs);
+                    if ($pinned instanceof Text && $child instanceof Text) {
+                        $engine->keepFit($child, $pinned, $width);
+                    }
+                    $child = $pinned;
                 }
             }
             // Inside a monolithic box every child is laid out as if on a fresh page, so leading forced breaks are ignored.
             $fresh = $monolithic || ($c->fresh && $placed === []);
             $height = $available === null ? null : max(0.0, $available - $cursor - $gap - $mt);
 
-            $res = $engine->layout($child, $style, new Constraints($width, $height, $fresh), $resuming ? $resumeToken : null, $i);
+            $res = $engine->layout($child, $style, new Constraints($width, $height, $fresh, from: $from), $resuming ? $resumeToken : null, $i);
             if ($monolithic && $res->status === Status::Partial && $res->fragment !== null && $res->token !== null) {
                 $res = LayoutResult::complete(self::continueInPlace($res->fragment, $res->token, $child, $width, $i, $style, $engine));
             }

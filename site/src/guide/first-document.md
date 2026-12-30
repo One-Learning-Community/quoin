@@ -52,6 +52,7 @@ In plain PHP, `toPdf()` returns an `Output`. These are its methods:
 | `stream()` | Writes the PDF to the output buffer and returns the number of bytes. |
 | `mime()` | Returns the MIME type, such as `application/pdf`. |
 | `extension()` | Returns the file extension, such as `pdf`. |
+| `pages()` | Says how many pages each `Page` became, and [how much it was scaled](./pages.md#fitting-content-on-one-page). |
 
 You can write the same document as Word or HTML. `export(new DocxExporter())` and `toHtml()` return the same kind of `Output`. See [Word export](./word-export.md) and [HTML export](./html-export.md).
 

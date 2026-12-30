@@ -61,7 +61,7 @@ final class TextWriter
             $this->fidelity->approximated('font weight ' . $weight, $source->path);
         }
         if (!$source->resumed && !$source->unfinished) {
-            return $this->paragraph($t, $source->style, $slide, $source->path, $attrs, $before, $bullet, $href, highlight: $highlight);
+            return $this->paragraph($t, $source, $slide, $attrs, $before, $bullet, $href, highlight: $highlight);
         }
         // Lines are matched to the text by counting the characters they draw, so each part keeps its spans and links.
         $from = $source->resumed ? $this->written[$t] ?? 0 : 0;
@@ -74,7 +74,7 @@ final class TextWriter
             $this->written[$t] = $to;
         }
 
-        return $this->paragraph($t, $source->style, $slide, $source->path, $attrs, $before, $bullet, $href, $from, $to, $highlight);
+        return $this->paragraph($t, $source, $slide, $attrs, $before, $bullet, $href, $from, $to, $highlight);
     }
 
     private static function drawn(string $text): int
@@ -108,15 +108,16 @@ final class TextWriter
     }
 
     /** @param ?int $to the drawn character to stop before; null for the rest of the text */
-    private function paragraph(Text $t, ComputedStyle $s, Slide $slide, string $path, string $attrs = '', float $before = 0.0, string $bullet = '<a:buNone/>', ?string $href = null, int $from = 0, ?int $to = null, ?Color $highlight = null): string
+    private function paragraph(Text $t, Source $source, Slide $slide, string $attrs = '', float $before = 0.0, string $bullet = '<a:buNone/>', ?string $href = null, int $from = 0, ?int $to = null, ?Color $highlight = null): string
     {
+        $s = $source->style;
         $runs = '';
         $at = 0;
         $sliced = $from > 0 || $to !== null;
         // Whitespace collapses as in the PDF: one space for a run of them, none at a line's start.
         $open = false;
         foreach ($t->spanList() as $span) {
-            $cs = $s->child($this->theme->spanStyle($span));
+            $cs = $source->span($this->theme->spanStyle($span));
             $here = $at >= $from && ($to === null || $at < $to);
             if ($span->lineBreak) {
                 if (!$here || ($sliced && $runs === '')) {
@@ -136,7 +137,7 @@ final class TextWriter
                 continue;
             }
             if ($cs->isInlineBox() && !$this->notes) {
-                $this->fidelity->approximated('badge in a line, written as highlighted text', $path);
+                $this->fidelity->approximated('badge in a line, written as highlighted text', $source->path);
             }
             if ($cs->whiteSpace !== WhiteSpace::PreWrap) {
                 $text = preg_replace('/[' . self::SPACES . ']+/', ' ', $text) ?? $text;

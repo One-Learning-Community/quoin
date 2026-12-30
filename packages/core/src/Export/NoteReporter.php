@@ -40,6 +40,9 @@ final class NoteReporter implements TreeVisitor
         if ($node instanceof Table && TableGrid::of($node)->clampedWide !== []) {
             $this->fidelity->approximated(self::COLSPAN_CLAMPED, $at->path());
         }
+        if (($node instanceof Text || $node instanceof View) && $node->contentFit() !== null && in_array($this->fidelity->format, ['docx', 'html'], true)) {
+            $this->fidelity->approximated('fitContent(), content kept at its full size', $at->path());
+        }
         if ($node instanceof Equation) {
             $this->reportAll(MathNotes::of($node->math()), $at);
         }

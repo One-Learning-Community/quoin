@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Quoin\Layout;
 
-use Quoin\{Image, Node, OverflowMode, PdfPage};
+use Quoin\{Image, Node, OverflowMode, PdfPage, View};
 use Quoin\Backend\{Backend, ImageHandle, PdfPageHandle, PdfPageLoader};
 use Quoin\Exception\UnsupportedFeature;
 use Quoin\Export\{FidelityLevel, FidelityReport};
@@ -12,6 +12,7 @@ use Quoin\Page;
 use Quoin\Style\{ComputedStyle, PageThemes, StyleResolver, Theme};
 use Quoin\Text\{FontRegistry, Itemizer, SvgFonts};
 use Quoin\Toc\TocIndex;
+use Quoin\Value\{Length, Percent};
 use Quoin\Tree\{NodePath, Region};
 
 /**
@@ -50,7 +51,7 @@ final class LayoutContext
     public bool $tagOverlay = false;
     /** True while a table header row's cells are laid out; read only when tagging. */
     public bool $inHeaderRow = false;
-    /** @var list<array{node: Node, style: ComputedStyle}> every node being laid out, outermost first, the current one last */
+    /** @var list<array{node: Node, style: ComputedStyle, width: ?float, from: ?WidthFrom}> every node being laid out, outermost first, the current one last */
     private array $stack = [];
     /** @var \SplObjectStorage<Node, mixed>|null */
     private ?\SplObjectStorage $captions = null;
@@ -64,6 +65,17 @@ final class LayoutContext
     public TocIndex $toc;
     /** Off for a trial layout that must not clip a too-tall node in place (Clip mode), so the paginator can try the next page instead. */
     public bool $clipInPlace = true;
+    /** Whether the page being laid out has a fitContent(). */
+    public bool $fitsPage = false;
+    /**
+     * What fitContent() scales the content being laid out by afterwards, the page's first, each with how many nodes were
+     * open around it.
+     *
+     * @var list<array{float, int}>
+     */
+    private array $scales = [];
+    /** Off for Word, which lays the content out itself and keeps it at full size. */
+    public bool $fitContent = true;
     /**
      * On for a layout that only needs to know where blocks land, such as Word export's table of contents page numbers.
      * Text runs are placed without re-measuring merged runs for kerning across words, and highlights, underlines and
@@ -170,15 +182,17 @@ final class LayoutContext
      *
      * @template T
      * @param \Closure(): T $fn
+     * @param ?bool $clean set to false when a report or throw was held back
      * @return T
      */
-    public function trial(\Closure $fn): mixed
+    public function trial(\Closure $fn, ?bool &$clean = null): mixed
     {
         [$muted, $clip] = [$this->muted, $this->clipInPlace];
         $this->muted = true;
         $this->clipInPlace = false;
         try {
-            return $this->quietly($fn)[0];
+            [$result, $clean] = $this->quietly($fn);
+            return $result;
         } finally {
             $this->muted = $muted;
             $this->clipInPlace = $clip;
@@ -322,9 +336,9 @@ final class LayoutContext
     }
 
     /** @internal LayoutEngine only: the node being laid out, after its style is resolved. */
-    public function pushNode(Node $node, ComputedStyle $style): void
+    public function pushNode(Node $node, ComputedStyle $style, ?Constraints $c = null): void
     {
-        $this->stack[] = ['node' => $node, 'style' => $style];
+        $this->stack[] = ['node' => $node, 'style' => $style, 'width' => $c?->width, 'from' => $c?->from];
     }
 
     /** @internal */
@@ -362,6 +376,75 @@ final class LayoutContext
     public function ancestors(): array
     {
         return array_slice($this->lineage(), 0, -1);
+    }
+
+    /**
+     * Runs $fn for content laid out in a space larger by 1/$by, to be scaled by $by afterwards.
+     *
+     * @template T
+     * @param \Closure(): T $fn
+     * @return T
+     */
+    public function scaledBy(float $by, \Closure $fn): mixed
+    {
+        if ($by === 1.0) {
+            return $fn();
+        }
+        $was = $this->scales;
+        $this->scales[] = [$by, count($this->stack)];
+        try {
+            return $fn();
+        } finally {
+            $this->scales = $was;
+        }
+    }
+
+    /** What a size in the content being laid out is multiplied by in the end. */
+    public function scale(): float
+    {
+        return (float) array_product(array_column($this->scales, 0));
+    }
+
+    /**
+     * The width a picture may take in a box this wide, and is a percentage of. While fitContent() scales the content
+     * around it, a box that takes its width from the page is wider by as much, so a picture filling it would come out as
+     * large as before: it gets the box's width at full size. A width that comes from the content is the same at any scale.
+     */
+    public function pictureWidth(float $available, ComputedStyle $style): float
+    {
+        if ($this->scales === []) {
+            return $available;
+        }
+        $last = count($this->stack) - 1;
+        // What a width here is at full size: $by of a share, $all of a width that is a share in part; no more than $most.
+        [$by, $all, $most, $room] = [1.0, 1.0, \INF, \INF];
+        foreach ($this->stack as $i => ['style' => $s, 'width' => $width, 'from' => $from]) {
+            foreach ($this->scales as [$scale, $depth]) {
+                if ($depth === $i) {
+                    $by *= $scale;
+                    $all *= $scale;
+                }
+            }
+            if ($from === WidthFrom::Content || $from === WidthFrom::Both) {
+                $most = min($most, $room);
+                $all = $from === WidthFrom::Both ? $all : 1.0;
+                $by = 1.0;
+            } elseif ($from === null && $i < $last && $width !== null && ($s->width instanceof Length || ($s->maxWidth instanceof Length && $s->maxWidth->points < $width))) {
+                [$by, $all, $most] = [1.0, 1.0, \INF];
+            }
+            $room = $width === null ? $room : BoxGeometry::contentWidth($s, $width) * $by;
+        }
+        $share = $style->width instanceof Percent || $style->maxWidth instanceof Percent;
+
+        return min($available * ($share ? $all : $by), $most);
+    }
+
+    /** How many fitContent()s there are around the box being laid out, the page's included. */
+    public function fitsAround(): int
+    {
+        $around = array_filter(array_slice($this->stack, 0, -1), static fn (array $at): bool => $at['node'] instanceof View && $at['node']->contentFit() !== null);
+
+        return count($around) + ($this->fitsPage ? 1 : 0);
     }
 
     /**

@@ -31,7 +31,7 @@ final class ImageLayouter implements Layouter
         $edgesH = $style->padding->horizontal() + $style->borderWidth->horizontal();
         $edgesV = $style->padding->vertical() + $style->borderWidth->vertical();
 
-        $size = ReplacedBox::size($style, $c, $iw, $ih);
+        $size = ReplacedBox::size($style, $c, $iw, $ih, $engine);
         if ($size === null) {
             return LayoutResult::doesNotFit();
         }

@@ -135,4 +135,50 @@ final class PptxTest extends TestCase
     {
         return new QuoinManager(app(NodeRegistry::class), app(PreviewRegistry::class), pptxExporterClass: 'Missing\\Exporter');
     }
+
+    public function testAPageTakesFitContent(): void
+    {
+        $this->assertSame(0.7, $this->page('<x-doc::page fit-content>Body</x-doc::page>')->contentFit()?->min);
+        $page = $this->page('<x-doc::page fit-content="0.5" min-text="9pt">Body</x-doc::page>');
+        $this->assertSame([0.5, 9.0], [$page->contentFit()?->min, $page->contentFit()?->minText?->points]);
+        $this->assertNull($this->page('<x-doc::page :fit-content="false">Body</x-doc::page>')->contentFit()?->min);
+        $this->assertNull($this->page('<x-doc::page>Body</x-doc::page>')->contentFit()?->min);
+    }
+
+    public function testTextAndBoxTagsTakeFitContent(): void
+    {
+        $fits = function (string $tag): ?\Quoin\Support\Fit {
+            $node = $this->page("<x-doc::page>$tag</x-doc::page>")->bodyNodes()[0];
+
+            return $node instanceof \Quoin\Text || $node instanceof \Quoin\View ? $node->contentFit() : null;
+        };
+        foreach (['text', 'p', 'h1', 'h2', 'h3', 'h4'] as $tag) {
+            $fit = $fits("<x-doc::$tag fit-content=\"0.5\" lines=\"2\" min-text=\"9pt\">a</x-doc::$tag>");
+            $this->assertSame([0.5, 2, 9.0], [$fit?->min, $fit?->lines, $fit?->minText?->points], $tag);
+        }
+        foreach (['column', 'row', 'view'] as $tag) {
+            $this->assertSame(0.7, $fits("<x-doc::$tag height=\"2in\" fit-content>a</x-doc::$tag>")?->min, $tag);
+            $this->assertNull($fits("<x-doc::$tag>a</x-doc::$tag>"));
+            $this->assertNull($fits("<x-doc::$tag :fit-content=\"false\" min-text=\"9pt\">a</x-doc::$tag>"));
+        }
+        $this->expectExceptionMessageMatches('~lines on <x-doc::p> only works with fit-content~');
+        $fits('<x-doc::p lines="2">a</x-doc::p>');
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('badFits')]
+    public function testABadFitContentIsRefused(string $attributes, string $message): void
+    {
+        $this->expectExceptionMessageMatches($message);
+        $this->page("<x-doc::page $attributes>Body</x-doc::page>");
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function badFits(): iterable
+    {
+        yield 'too small' => ['fit-content="0"', '~"0" for fit-content on <x-doc::page>: expected a number from 0.1 to 1~'];
+        yield 'not a number' => ['fit-content="small"', '~fit-content on <x-doc::page>~'];
+        yield 'a percentage' => ['fit-content="70%"', '~"70%" for fit-content on <x-doc::page>: expected a number from 0.1 to 1~'];
+        yield 'bad size' => ['fit-content min-text="big"', '~min-text on <x-doc::page>~'];
+        yield 'alone' => ['min-text="9pt"', '~min-text on <x-doc::page> only works with fit-content~'];
+    }
 }
