@@ -2,9 +2,8 @@
 
 declare(strict_types=1);
 
-namespace Quoin\Docx\Map;
+namespace Quoin\Office;
 
-use Dskripchenko\PhpDocx\Element\ImageFormat;
 use Quoin\Backend\PhpPdf\GdImageConverter;
 use Quoin\Barcode\Bacon\BaconQrSvg;
 use Quoin\Exception\InvalidValue;
@@ -13,7 +12,7 @@ use Quoin\Value\Color;
 use Quoin\Vector\SvgDocument;
 
 /**
- * Pictures for Word, which takes only PNG, JPEG, GIF and BMP and draws them as they are: other formats are
+ * Pictures for Word and PowerPoint, which take only PNG, JPEG, GIF and BMP and draw them as they are: other formats are
  * converted, and what the PDF does to an image (cropping, opacity), along with QR codes
  * and SVG, is baked into the pixels. GD does the bitmap work; Imagick draws styled QR codes, and SVG unless
  * rsvg-convert is configured: that draws SVG properly whatever the ImageMagick build, which Imagick itself may not.
@@ -74,11 +73,11 @@ final readonly class Raster
     }
 
     /**
-     * The image as Word can take it: its own bytes for PNG, JPEG, GIF and BMP, else converted to PNG.
+     * The image as Office can take it: its own bytes for PNG, JPEG, GIF and BMP, else converted to PNG.
      *
-     * @return ?array{string, ImageFormat} null when it can't be converted
+     * @return ?array{string, PictureFormat} null when it can't be converted
      */
-    public function forWord(string $bytes, string $mime): ?array
+    public function forOffice(string $bytes, string $mime): ?array
     {
         $format = self::format($mime);
         if ($format !== null) {
@@ -89,7 +88,7 @@ final readonly class Raster
             return null;
         }
         try {
-            return [$gd->toPng($bytes, $mime), ImageFormat::Png];
+            return [$gd->toPng($bytes, $mime), PictureFormat::Png];
         } catch (\RuntimeException) {
             return null;
         }
@@ -100,7 +99,7 @@ final readonly class Raster
      * middle (cover), $opacity fades it. Null when there is nothing to do, or no GD to do it with. (Corner
      * radius shapes only the background and border in the PDF, never the picture, so it isn't applied.)
      *
-     * @return ?array{string, ImageFormat}
+     * @return ?array{string, PictureFormat}
      */
     public function finish(string $bytes, string $mime, float $width, float $height, bool $crop, float $opacity): ?array
     {
@@ -133,10 +132,10 @@ final readonly class Raster
             imagefilter($im, IMG_FILTER_COLORIZE, 0, 0, 0, (int) round(127 * (1 - max(0.0, $opacity))));
         }
         if ($mime === 'image/jpeg' && $opacity >= 1.0) {
-            return [self::encode(static fn () => imagejpeg($im, null, 92)), ImageFormat::Jpeg];
+            return [self::encode(static fn () => imagejpeg($im, null, 92)), PictureFormat::Jpeg];
         }
 
-        return [self::encode(static fn () => imagepng($im)), ImageFormat::Png];
+        return [self::encode(static fn () => imagepng($im)), PictureFormat::Png];
     }
 
     /**
@@ -174,7 +173,7 @@ final readonly class Raster
     public function styledQr(QrCode $qr, Color $color, int $pixels): ?string
     {
         $design = $qr->design();
-        if (!$this->imagick || $design === null || !class_exists(\BaconQrCode\Renderer\ImageRenderer::class)) {
+        if (!$this->imagick || $design === null || !BaconQrSvg::available()) {
             return null;
         }
 
@@ -342,7 +341,7 @@ final readonly class Raster
     }
 
     /** The SVG with nothing external left in it, sized $width x $height px around its view box. */
-    private static function contained(string $xml, int $width, int $height): ?string
+    public static function contained(string $xml, int $width, int $height): ?string
     {
         $dom = new \DOMDocument();
         if (!@$dom->loadXML($xml, LIBXML_NONET)) {
@@ -392,13 +391,13 @@ final readonly class Raster
         return $out === false ? null : $out;
     }
 
-    private static function format(string $mime): ?ImageFormat
+    private static function format(string $mime): ?PictureFormat
     {
         return match ($mime) {
-            'image/png' => ImageFormat::Png,
-            'image/jpeg' => ImageFormat::Jpeg,
-            'image/gif' => ImageFormat::Gif,
-            'image/bmp' => ImageFormat::Bmp,
+            'image/png' => PictureFormat::Png,
+            'image/jpeg' => PictureFormat::Jpeg,
+            'image/gif' => PictureFormat::Gif,
+            'image/bmp' => PictureFormat::Bmp,
             default => null,
         };
     }

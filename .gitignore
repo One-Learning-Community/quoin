@@ -12,3 +12,4 @@
 /examples/docx/*.docx
 !site/src/.vuepress/public/**/*.pdf
 !examples/assets/*.pdf
+/examples/pptx/*.pptx

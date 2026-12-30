@@ -42,6 +42,8 @@ final class LayoutContext
     public private(set) ?string $lastFailurePath = null;
     /** The region being laid out; the paginator sets it around each call. Body unless it says otherwise. */
     public Region $region = Region::Body;
+    /** On to link each fragment to the node it came from (PowerPoint export). */
+    public bool $traceSources = false;
     /** On to give fragments structure roles (tagged PDF). */
     public bool $tagged = false;
     /** True while the first page's overlay is laid out when tagging: its content is tagged like the body's, not an artifact. */

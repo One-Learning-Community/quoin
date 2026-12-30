@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Quoin\Docx\Tests\Map;
+namespace Quoin\Tests\Office;
 
-use Quoin\Docx\Map\PngTimestamps;
+use Quoin\Office\PngTimestamps;
 use PHPUnit\Framework\TestCase;
 
 final class PngTimestampsTest extends TestCase

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Quoin\Docx\Map;
+namespace Quoin\Office;
 
 /**
  * Takes the time of drawing out of a PNG. Imagick writes it into every PNG it encodes (a tIME chunk, and
  * date:create, date:modify and date:timestamp text), so the same picture made twice would differ, and with
- * it the Word file.
+ * it the file.
  *
  * @internal Engine detail, not public API. It may change in any release.
  */

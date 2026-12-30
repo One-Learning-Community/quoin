@@ -118,6 +118,10 @@ final class LayoutEngine
             $layouter = $this->layouterFor($node, $style);
             $result = $layouter->layout($node, $style, $c, $token, $this);
             $this->tag($result, $node, $pathName, $index);
+            if ($this->ctx->traceSources && $result->fragment !== null) {
+                // A layouter that hands on its child's fragment keeps the child as the source.
+                $result->fragment->source ??= new Source($node, $style, $this->ctx->path(), $token !== null, $result->status === Status::Partial);
+            }
             if ($token === null && $this->ctx->bookmarks && $result->fragment !== null) {
                 $bookmark = self::bookmark($node, $style);
                 if ($bookmark !== null) {

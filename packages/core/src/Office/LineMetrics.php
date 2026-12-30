@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Quoin\Docx\Map;
+namespace Quoin\Office;
 
 use Quoin\Text\{FontSet, TrueTypeTables};
 

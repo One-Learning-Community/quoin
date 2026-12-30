@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Quoin\Docx\Package;
+namespace Quoin\Office;
 
 use Quoin\Exception\WriteFailed;
 
