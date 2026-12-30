@@ -12,6 +12,7 @@ updates:
       - /packages/core
       - /packages/docx
       - /packages/laravel
+      - /packages/pptx
     schedule:
       interval: weekly
     # The packages require each other through path repositories; there is nothing to update.

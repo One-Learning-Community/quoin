@@ -1,0 +1,79 @@
+name: pptx
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - 'packages/pptx/**'
+      - 'packages/core/**'
+      - 'examples/pptx/**'
+      - 'examples/core/documents/**'
+      - 'examples/assets/**'
+      - '.github/workflows/pptx.yml'
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pptx-${{ github.workflow_ref }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: test (PHP ${{ matrix.php }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.4', '8.5', '8.6']
+    defaults:
+      run:
+        working-directory: packages/pptx
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, zlib, dom, gd, zip, imagick
+          coverage: none
+          tools: composer:v2
+      # LibreOffice is the slow download, and the PHP version does not change what it renders, so only the leg that
+      # uploads the page images installs it. Its recommended packages are not needed headless; the fonts are named.
+      - name: Install poppler, rsvg-convert and, on PHP 8.4, LibreOffice Impress
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends poppler-utils librsvg2-bin \
+            ${{ matrix.php == '8.4' && 'libreoffice-impress fonts-liberation2 fonts-dejavu-core' || '' }}
+      - name: Cache Composer downloads
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/composer/files
+          key: composer-pptx-${{ matrix.php }}-${{ hashFiles('packages/*/composer.json') }}
+          restore-keys: composer-pptx-${{ matrix.php }}-
+      - run: composer install --no-interaction --no-progress
+      - run: vendor/bin/phpunit
+      - run: vendor/bin/phpstan analyse --memory-limit=1G
+      - name: Render the examples
+        working-directory: .
+        run: php examples/pptx/render.php
+      - name: Validate against the OOXML schemas
+        working-directory: examples/pptx
+        run: for f in *.pptx; do echo "$f"; npx --yes @xarsh/ooxml-validator@0.4.0 "$f"; done
+      - name: Convert with LibreOffice and render pages
+        if: matrix.php == '8.4'
+        working-directory: examples/pptx
+        run: |
+          soffice --headless --convert-to pdf --outdir lo *.pptx
+          for f in lo/*.pdf; do pdftoppm -r 60 -png "$f" "${f%.pdf}"; done
+      - uses: actions/upload-artifact@v7
+        if: always() && matrix.php == '8.4'
+        with:
+          name: pptx-examples
+          path: |
+            examples/pptx/*.pptx
+            examples/pptx/lo/*.png
+          if-no-files-found: ignore
