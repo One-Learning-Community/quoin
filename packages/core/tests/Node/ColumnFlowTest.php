@@ -78,7 +78,7 @@ final class ColumnFlowTest extends TestCase
         $rule = self::spec(ColumnFlow::make('a')->columnRule())->rule;
         self::assertNotNull($rule);
         self::assertSame(0.5, $rule->width);
-        self::assertEquals(Color::black(), $rule->color);
+        self::assertSame((string) Color::black(), (string) $rule->color);
     }
 
     #[Test]

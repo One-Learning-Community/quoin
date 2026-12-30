@@ -108,9 +108,11 @@ The family match is case-insensitive, and the last name set for a family wins.
 
 A family without a Word name uses its own name. Cousine is the one exception. It's `Courier New` unless you set another name. That holds for any family named "Cousine", including one you register yourself with your own faces. Call `withWordName` (`font_word_names` in Laravel) to give it a different Word name.
 
-The name only changes what Word is told. The PDF still embeds the real font, and HTML keeps the real family.
+[PowerPoint export](./powerpoint-export.md#fonts) uses the same names.
 
-Lines are still measured with the real font, and Word then lays them out in the named one. So use a Word name for a pair of fonts with matching metrics (Cousine and Courier New, for instance), not for an unrelated font.
+The name only changes what Word and PowerPoint are told. The PDF still embeds the real font, and HTML keeps the real family.
+
+Lines are still measured with the real font, and Word or PowerPoint then lays them out in the named one. So use a Word name for a pair of fonts with matching metrics (Cousine and Courier New, for instance), not for an unrelated font.
 
 `$fonts->info('Inter')` reports what a family's font file says about its kind. You get three things:
 
@@ -126,7 +128,7 @@ HTML export uses the class to end each font stack with `monospace`, `serif` or `
 
 When the main font doesn't have a character, each fallback family is tried in order.
 
-If none of them have it, the character prints as an empty box. You also get a `dropped` note that lists the missing characters and gives the text's place in the document. In [strict mode](./rich-text.md#strict-mode), the export throws instead. Only the PDF reports this, because Word and browsers pick another font themselves.
+If none of them have it, the character prints as an empty box. You also get a `dropped` note that lists the missing characters and gives the text's place in the document. In [strict mode](./rich-text.md#strict-mode), the export throws instead. Only the PDF reports this, because Word, PowerPoint, and browsers pick another font themselves.
 
 The replacement character U+FFFD (put in for invalid UTF-8) is drawn from the bundled math font when none of your fonts have it, so it never counts as missing.
 
@@ -173,7 +175,7 @@ $fonts = (new FontSet())->withMathFont('/fonts/MyMath-Regular.ttf');
 
 In Laravel, set `math_font` in `config/quoin.php`.
 
-The font must be an OpenType math font, with TrueType or CFF outlines. It applies to PDF and HTML. Word equations always use Cambria Math.
+The font must be an OpenType math font, with TrueType or CFF outlines. It applies to PDF and HTML. Word and PowerPoint equations always use Cambria Math.
 
 In plain PHP, `withMathFont()` only stores the path. The font is checked when a document is exported, and two things can go wrong then:
 

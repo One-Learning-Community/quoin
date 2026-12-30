@@ -18,11 +18,11 @@ features:
   - title: Layout you already know
     details: Rows, columns, gaps and grow factors. If you've used flexbox, you can lay out a page.
   - title: Pagination built in
-    details: Long tables repeat their header and never split a row. Headings stay with what follows them. "Page 3 of 12" is one tag.
+    details: Long tables repeat their header and never split a row. Headings stay with what follows them. "Page 3 of 12" is one tag. A page can also shrink its content to fit.
   - title: Blade or PHP
     details: Write documents as Blade views, or build them with a fluent PHP API. Both produce exactly the same thing.
-  - title: Word export
-    details: Export the same document as a Word file people can edit. Headings, lists, tables, headers and page numbers are real Word features, not a picture of the PDF.
+  - title: Word and PowerPoint
+    details: Export the same document as a Word file or as slides people can edit. Headings, lists, tables, equations and page numbers are the real thing, not a picture of the PDF.
   - title: PDF and HTML
     details: Render the same document as a PDF to download, or as HTML to show in the browser.
   - title: Fill in existing PDFs
@@ -36,7 +36,7 @@ features:
 footer: MIT licensed. PDFs are written by php-pdf and Word files by php-docx, both by Denis Skripchenko. Inter and Cousine are bundled under the SIL Open Font License.
 ---
 
-Quoin builds PDFs, Word files and HTML from Blade or plain PHP, with page breaks that just work.
+Quoin builds PDFs, Word files, PowerPoint slides, and HTML from Blade or plain PHP, with page breaks that just work.
 
 ## This code makes this PDF
 
@@ -130,6 +130,7 @@ $transcript = Quoin::view('transcript', compact('student', 'courses', 'credits',
 
 return $transcript->pdf()->download('transcript.pdf');
 // or, with quoin/docx installed: $transcript->docx()->download('transcript.docx');
+// or, with quoin/pptx installed: $transcript->pptx()->download('transcript.pptx');
 ```
 
 If you're not using Laravel, `$document->toPdf()->save('transcript.pdf')` writes the PHP version to a file, and `->stream()` sends it to the browser.

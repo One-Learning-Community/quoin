@@ -1,6 +1,6 @@
 # Laravel
 
-With `quoin/laravel` you write a document as a Blade view and return it from a route as a PDF. The layout is done in PHP, so you don't need Chrome, Node or any other binary on the server. The same view can also be exported as a Word file or as HTML.
+With `quoin/laravel` you write a document as a Blade view and return it from a route as a PDF. The layout is done in PHP, so you don't need Chrome, Node or any other binary on the server. The same view can also be exported as a Word file, as PowerPoint slides, or as HTML.
 
 ## Install
 
@@ -82,7 +82,7 @@ Route::get('/invoices/{invoice}/pdf', function (Invoice $invoice) {
 | `->store($path, 's3')` | Writes the file to one of your [filesystem disks](./recipes.md#keep-documents-on-s3-or-any-disk). |
 | `->toString()` | Returns the PDF as a string. |
 
-## Word and HTML
+## Word, PowerPoint, and HTML
 
 If people need to edit the document, you can give them a Word file made from the same view. Install the Word package:
 
@@ -99,6 +99,8 @@ return Quoin::view('pdf.invoice', ['invoice' => $invoice])
 ```
 
 The headings, lists, tables and page numbers in the Word file are real Word features, so it behaves like a document someone typed. Word lays out the pages itself, so a page break can land a line or two away from where it is in the PDF. [Word export](/guide/word-export.md) has the details.
+
+For PowerPoint, install `quoin/pptx` and call `pptx()`. Each page becomes a slide. See [PowerPoint export](/guide/powerpoint-export.md).
 
 There's also `html()`, which gives you the document as a full web page or as a fragment to put inside one of your own pages. See [HTML export](/guide/html-export.md).
 

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Quoin\Docx\Tests\Map;
+namespace Quoin\Tests\Office;
 
-use Quoin\Docx\Map\LineMetrics;
+use Quoin\Office\LineMetrics;
 use Quoin\Text\{FontFace, FontSet};
 use PHPUnit\Framework\TestCase;
 

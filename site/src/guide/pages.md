@@ -330,6 +330,10 @@ By default, content splits wherever it needs to. These options let you control w
 
 A box with a `min-height` that doesn't fit in the space left on a page also moves to the next page as a whole.
 
+A page break also works in a column of a `Row` and in a table cell. It ends the page for the whole row: the other columns finish on that page if they fit, and what follows the break goes on in its own column on the next page.
+
+Some content can't go on to a next page, and there a break is left out and reported as a fidelity note. That covers a row with a `height`, or with a `max-height` that fits on the page, table header rows, rows joined by a `rowspan`, page headers and footers, backgrounds, and overlays. A break directly in a `Row`, between its columns, is left out without a note. So is a break in a column with a `height`.
+
 ```php
 use Quoin\{Column, Document, Page, PageBreak, Text};
 use function Quoin\{in, pt};
@@ -447,7 +451,84 @@ Its look comes from named styles, and you can change them like any other (see [S
 
 The table of contents also takes the normal style attributes, such as `margin` or `color`. It takes no content inside the tag.
 
-In [Word](./word-export.md#table-of-contents) it's a real table of contents field, and in [HTML](./html-export.md#what-s-different-in-html) it's a list of links.
+In [Word](./word-export.md#table-of-contents) it's a real table of contents field, in [PowerPoint](./powerpoint-export.md#links-and-tables-of-contents) its entries jump to their slides, and in [HTML](./html-export.md#what-s-different-in-html) it's a list of links.
+
+## Fitting content on one page
+
+A slide, a certificate, or a one-page handout has to stay on one page, however long its text turns out. `fitContent()` makes the page's content smaller when it's too long:
+
+::: code-tabs#style
+@tab Laravel
+```blade
+<x-doc::page size="letter" orientation="landscape" fit-content="0.6">
+  <x-doc::h1>Certificate of Completion</x-doc::h1>
+  <x-doc::p>{{ $name }}</x-doc::p>
+</x-doc::page>
+```
+@tab PHP
+```php
+Page::letter()->landscape()->fitContent(0.6)->body(
+    Text::h1('Certificate of Completion'),
+    Text::p($name),
+);
+```
+:::
+
+- Text, spacing, boxes, and pictures all shrink by the same amount, as little as it takes. Text breaks into lines again at each size, so it still uses the full width.
+- Content that fits already is left alone, unless something in it is too tight, such as a table whose columns are narrower than their words. Then it shrinks to give that room.
+- The page size, margins, header, footer, background, overlay, and speaker notes keep their size.
+- Thin borders stay at least half a point wide.
+
+The number is the smallest scale allowed, from 0.1 to 1. Without one it's 0.7. To keep small text readable, set the smallest text size as well: `fitContent(0.5, minText: pt(9))`, or `min-text="9pt"` in Blade. No text then goes below 9pt. Text that's smaller to begin with doesn't count, and shrinks with the rest.
+
+Content that's still too long at the smallest scale goes on over another page, with a warning. To check for that in code, ask the output what became of each page:
+
+```php
+$output = $document->toPdf(); // in Laravel: Quoin::view(...)->pdf()->output()
+
+foreach ($output->pages() as $result) {
+    if ($result->spilled()) {
+        // Page $result->page of the document became $result->count pages, from page $result->first on.
+    }
+    if ($result->scale < 0.8) {
+        // It fits, but the text is small.
+    }
+}
+```
+
+`$result->minimumReached` is true when the content was too long even at the smallest scale. `pages()` also works for pages without `fitContent()`: their scale is 1. For Word and HTML it's empty, because Quoin doesn't lay out their pages.
+
+A page with `fitContent()` can't have a page break in its body, or a column break that moves to a new page, such as one in the last column of a column flow. Give what follows the break a page of its own.
+
+This works in PDF and PowerPoint. Word breaks pages itself, so a Word export keeps the full size and reports it. HTML has no pages to fit.
+
+### Fitting one text or one box
+
+A text and a box can have a `fitContent()` of their own. The rest of the page keeps its size.
+
+::: code-tabs#style
+@tab Laravel
+```blade
+<x-doc::text size="48pt" fit-content="0.5">{{ $name }}</x-doc::text>
+
+<x-doc::column height="2in" fit-content="0.6">
+  <x-doc::p>{{ $description }}</x-doc::p>
+</x-doc::column>
+```
+@tab PHP
+```php
+Text::make($name)->size(pt(48))->fitContent(0.5);
+
+Column::make(Text::p($description))->height(in(2))->fitContent(0.6);
+```
+:::
+
+- **A text** shrinks until it fits on one line. For more lines, use `fitContent(0.5, lines: 2)`, or `lines="2"` in Blade. Line breaks of its own are kept. If it's still too long at the smallest scale, it takes the lines it needs, with a warning.
+- **A box** (`Column`, `Row`, or `View`) needs a `height` or a `max-height`. A percentage only works inside a box with a height of its own. Everything in it shrinks until it fits. The box keeps its own size, padding, and border. If the content is still too tall at the smallest scale, it's treated like any other [content that doesn't fit](#content-that-doesn-t-fit).
+
+Both take a smallest text size too, as `minText:` or `min-text`. If the page also has `fitContent()`, its texts and boxes fit themselves first, and the page shrinks only if it's still too long. That can take their text below their own smallest size, so set one on the page as well: it then holds for them too.
+
+Word and HTML keep the full size and report it.
 
 ## Content that doesn't fit
 
@@ -459,6 +540,8 @@ Sometimes something can't fit even on a fresh, empty page. Here are three exampl
 
 By default you get a `LayoutOverflow` exception that names the component, so you find out straight away.
 
+If the content is text that's only a little too long, [`fitContent()`](#fitting-one-text-or-one-box) can make it smaller instead.
+
 If you'd rather get the rest of the document, you can clip the oversized content and log a warning instead. A box with a height keeps its size and hides what doesn't fit, so nothing draws over the content below it:
 
 ```php
@@ -468,4 +551,6 @@ use Quoin\Export\PdfOptions;
 $options = new PdfOptions(overflow: OverflowMode::Clip, onWarning: fn (string $message) => error_log($message));
 ```
 
-In Laravel, set `overflow` in the config to `'throw'` or `'clip'`. The default is `null`, which throws in the `local` and `testing` environments and clips everywhere else. That way you see problems during development without breaking documents in production.
+`PptxOptions` has the same `overflow` option for [PowerPoint](./powerpoint-export.md#options).
+
+In Laravel, set `overflow` in the config to `'throw'` or `'clip'`. It applies to both. The default is `null`, which throws in the `local` and `testing` environments and clips everywhere else. That way you see problems during development without breaking documents in production.

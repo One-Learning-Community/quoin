@@ -158,6 +158,14 @@ final class TextLayouter implements Layouter
         return $node;
     }
 
+    /** Whether the text takes no more than $most lines, or than its own line breaks make, none of them wider than $width. */
+    public function fitsLines(Text $node, ComputedStyle $style, float $width, int $most, LayoutEngine $engine): bool
+    {
+        $lines = $this->lines($node, $style, $width, $engine)['lines'];
+
+        return count($lines) <= max($most, 1 + count(array_filter($lines, static fn (Line $line): bool => $line->endsWithBreak))) && !array_any($lines, static fn (Line $line): bool => $line->width > $width + 0.01);
+    }
+
     /** Drops the cached lines (LayoutEngine::pageDone()). */
     public function forgetLines(): void
     {

@@ -5,6 +5,35 @@ and the project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-29
+
+PowerPoint export, in the new package `quoin/pptx`, and `fitContent()` for keeping content on one page or slide. Upgrading from 1.0 needs no code changes, and a `^1.0` requirement already allows 1.1. Update the Quoin packages together (`composer update 'quoin/*'`), since `quoin/docx` and `quoin/laravel` require the matching `quoin/core` minor. Add `quoin/pptx` for PowerPoint export.
+
+### Added
+
+- PowerPoint export, in a new package, `quoin/pptx`: `$document->export(new PptxExporter())` writes a `.pptx` with a slide for each page. Text, lists, tables and equations can be edited, SVG stays SVG, boxes are grouped with their content, and the entries of a table of contents jump to their slides. See [PowerPoint export](https://one-learning-community.github.io/quoin/guide/powerpoint-export.html).
+- Speaker notes: `Page::notes()`, or the `notes` slot of `<x-doc::page>`. Only PowerPoint files have them.
+- PowerPoint templates: `PptxOptions(template:)` gives the slides the masters, backgrounds and theme of a `.potx`, `.pptx` or `.thmx` file, and `Page::slideLayout()` (`slide-layout` in Blade) picks a layout by name. Text, grays and titles without a color of their own take the template's.
+- `PptxOptions(overflow:)`, which `quoin.overflow` sets in Laravel: content too tall for its box throws, or is cut off with a warning, as in a PDF.
+- `Page::fitContent()` (`fit-content` in Blade) keeps a page's content on one page or slide: when it's too long, text, spacing, boxes and pictures shrink together, by as little as it takes and down to a smallest scale you set. `minText:` (`min-text`) also sets a smallest text size. For PDF and PowerPoint. See [Fitting content on one page](https://one-learning-community.github.io/quoin/guide/pages.html#fitting-content-on-one-page).
+- `Text::fitContent()` shrinks a text until it fits on one line, or on as many as `lines:` says, and `View::fitContent()` shrinks what's in a box with a height until it fits. In Blade: `fit-content`, `lines` and `min-text` on the text tags, `fit-content` and `min-text` on `column`, `row` and `view`. See [Fitting one text or one box](https://one-learning-community.github.io/quoin/guide/pages.html#fitting-one-text-or-one-box).
+- `Output::pages()` says what became of each page of the document in a PDF or PowerPoint file: how many pages it takes up, from which one, and the scale `fitContent()` chose.
+- The colors `accent-1` to `accent-6`: a PowerPoint template's accent colors, and Quoin's own in every other format.
+- Laravel: `->pptx()` on a pending document, with an optional template, `?format=pptx` on preview routes, and the config keys `pptx.template` and `pptx.rsvg_convert`, which reads `QUOIN_RSVG_CONVERT`. All of it needs `quoin/pptx`.
+
+### Changed
+
+- `quoin/docx` and `quoin/laravel` require `quoin/core` `~1.1.0`. The picture and zip code the Word package shares with the PowerPoint package moved into core as internal classes. Word files are unchanged.
+
+### Fixed
+
+- A page break in a column of a row, or in a table cell, no longer loses what follows it. The PDF left that content out without a warning, and did the same for `breakBefore()` and `breakAfter()`; a break at the start of the column or cell lost all of it. Now the page ends there and the content goes on in its column on the next page, so documents with such a break can get more pages. In content that has to stay on one page, such as a row with a height, a table header, rows joined by a `rowspan`, or a page header, the break is left out with a fidelity note and everything stays.
+- The error for a `ColumnBreak` in a row or table cell of a column flow no longer says it needs to be inside a column flow. It says it must be directly in one.
+- A page break, or `breakBefore()`, at the start of a column inside a column flow now starts a new page, wherever it falls in the flow, including the top of the second or third column. It used to be ignored, and the content went to the next column.
+- A column flow that starts partway down a page no longer leaves its other columns empty when a column inside it opens with a break. A `ColumnBreak` at the start of such a column used to move its content to the next page. Now it moves on to the next column of the same page, as the same break does directly in the flow.
+- A box that holds only a page break or a column break no longer leaves a blank page at the top of a page. The break is skipped there, as it is directly in the page. This applies to a box with no padding, border, margin or minimum height of its own; a `Card` or a padded `View` that holds only a break lays out as it did in 1.0.0.
+- A table row whose cell holds only a page break now starts a new page, as the same break does directly in the page. It used to be ignored.
+
 ## [1.0.0] - 2026-12-24
 
 The first stable release. The public API is the one 0.23 froze; a breaking change to it now waits for 2.0. Upgrading from 0.23.1 needs no code changes; raise the Composer requirement to `^1.0`. [Versions and compatibility](https://one-learning-community.github.io/quoin/guide/compatibility.html) says what the promise covers.

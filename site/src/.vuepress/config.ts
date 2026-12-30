@@ -12,7 +12,7 @@ const base = (process.env.DOCS_BASE ?? '/quoin/') as `/${string}/`
 export default defineUserConfig({
   lang: 'en-US',
   title: 'Quoin',
-  description: 'Paperwork without the sting. Page-aware PDF, Word, and HTML layout for PHP and Laravel, written in Blade or plain PHP.',
+  description: 'Paperwork without the sting. Page-aware PDF, Word, PowerPoint, and HTML layout for PHP and Laravel, written in Blade or plain PHP.',
   base,
 
   head: [
@@ -76,7 +76,7 @@ export default defineUserConfig({
         },
         {
           text: 'Look and output',
-          children: ['/guide/styles.md', '/guide/fonts.md', '/guide/rich-text.md', '/guide/equations.md', '/guide/html-export.md', '/guide/web-fonts.md', '/guide/word-export.md', '/guide/accessibility.md', '/guide/pdfa.md', '/guide/passwords-and-signatures.md', '/guide/untrusted-input.md'],
+          children: ['/guide/styles.md', '/guide/fonts.md', '/guide/rich-text.md', '/guide/equations.md', '/guide/html-export.md', '/guide/web-fonts.md', '/guide/word-export.md', '/guide/powerpoint-export.md', '/guide/accessibility.md', '/guide/pdfa.md', '/guide/passwords-and-signatures.md', '/guide/untrusted-input.md'],
         },
       ],
       '/laravel/': [

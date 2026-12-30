@@ -7,7 +7,8 @@ namespace Quoin;
 use Quoin\Concerns\{HasNotes, HasStyle};
 use Quoin\Exception\InvalidArgument;
 use Quoin\Style\Style;
-use Quoin\Support\Utf8;
+use Quoin\Support\{Fit, Utf8};
+use Quoin\Value\Length;
 
 final class Text implements Styled, Annotated
 {
@@ -22,9 +23,30 @@ final class Text implements Styled, Annotated
     private ?int $headingLevel = null;
     private bool $htmlCode = false;
     private ?string $htmlCodeLanguage = null;
+    private ?Fit $fit = null;
 
     private function __construct()
     {
+    }
+
+    /**
+     * Keeps the text on $lines lines: when it is too long, its size goes down by as little as it takes, but not below
+     * $min times its size, nor below $minText. A text that is still too long then takes the lines it needs, with a
+     * warning. For PDF and PowerPoint; Word and HTML keep the full size, with a warning.
+     *
+     * @param float $min the smallest scale allowed, from 0.1 to 1
+     */
+    public function fitContent(float $min = 0.7, int $lines = 1, ?Length $minText = null): self
+    {
+        $clone = clone $this;
+        $clone->fit = Fit::of($min, $minText, $lines);
+        return $clone;
+    }
+
+    /** @internal */
+    public function contentFit(): ?Fit
+    {
+        return $this->fit;
     }
 
     public static function make(string $text = ''): self

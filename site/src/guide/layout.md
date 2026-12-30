@@ -95,6 +95,8 @@ $document = Document::make(Page::letter()->margin(in(0.6))->body(
 ));
 ```
 
+A box with a `height` or `max-height` doesn't grow with its content. Content that's too tall for it is an error by default. To make the content smaller until it fits, add `fitContent()`. See [Fitting one text or one box](./pages.md#fitting-one-text-or-one-box).
+
 ## Units
 
 Lengths always need a unit. A bare `12` isn't accepted, because it could mean points, pixels or millimeters.
@@ -111,7 +113,7 @@ Lengths always need a unit. A bare `12` isn't accepted, because it could mean po
 
 `em` and `lh` scale with the theme. A box that's `4lh` tall stays four lines tall when the body font size changes.
 
-Colors can be Tailwind palette names like `slate-500` or `indigo-600`, or hex codes like `#336699`.
+Colors can be Tailwind palette names like `slate-500` or `indigo-600`, or hex codes like `#336699`. `accent-1` to `accent-6` are six accent colors, which a [PowerPoint template](./powerpoint-export.md#colors) can replace with its own.
 
 ## Column flow
 
@@ -207,9 +209,9 @@ Several flows can follow one another on a page, with full-width content between 
 
 A `Toc` inside a flow works. Its entries are laid out in the flow like any other content, one column wide, so the leaders and page numbers are set to the column's width. It lists the headings anywhere in the document, including the ones inside flows.
 
-### In HTML and Word
+### In HTML, Word, and PowerPoint
 
-HTML uses CSS columns. Word gets real section columns that stay editable. [HTML export](./html-export.md#columns) and [Word export](./word-export.md#columns) list what differs.
+HTML uses CSS columns. Word gets real section columns that stay editable. PowerPoint puts the text where the PDF has it. [HTML export](./html-export.md#columns) and [Word export](./word-export.md#columns) list what differs.
 
 ## Next
 

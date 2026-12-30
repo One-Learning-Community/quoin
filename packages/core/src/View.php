@@ -7,7 +7,7 @@ namespace Quoin;
 use Quoin\Concerns\{HasNotes, HasStyle};
 use Quoin\Exception\InvalidValue;
 use Quoin\Style\{Align, Direction, Justify, Style};
-use Quoin\Support\{Check, EnumValue, StyleArgs, Suggest};
+use Quoin\Support\{Fit, Check, EnumValue, StyleArgs, Suggest};
 use Quoin\Value\{Color, ColumnRule, ColumnSpec, Length};
 
 final class View implements Styled, Annotated
@@ -19,6 +19,7 @@ final class View implements Styled, Annotated
     private array $children = [];
     private bool $explicitDirection = false;
     private bool $badge = false;
+    private ?Fit $fit = null;
     private string $htmlTag = 'div';
     private ?string $structRole = null;
     private ?string $structAlt = null;
@@ -253,11 +254,33 @@ final class View implements Styled, Annotated
     public function columnRule(?Length $width = null, Color|string|null $color = null): self
     {
         $spec = $this->columns ?? ColumnSpec::equal(2);
-        $rule = new ColumnRule($width?->absolute('column rule width')->points ?? 0.5, $color === null ? Color::black() : StyleArgs::color($color));
+        $rule = new ColumnRule($width?->absolute('column rule width')->points ?? 0.5, $color === null ? Color::unsetBorder() : StyleArgs::color($color));
         return $this->withColumnSpec(new ColumnSpec($spec->count, $spec->shares, $spec->gaps, $rule, $spec->fromMarkup));
     }
 
     /** @throws InvalidValue for a string that is not a direction */
+    /**
+     * Fits what is in the box to the box's height or max-height: when it is too long, all of it is made smaller, by as
+     * little as it takes, and laid out again at the box's full width. The box's own size, padding and border stay.
+     *
+     * Content that is still too long at $min follows the export's overflow mode. $minText stops earlier, before any
+     * text goes below that size. For PDF and PowerPoint; Word and HTML keep the full size, with a warning.
+     *
+     * @param float $min the smallest scale allowed, from 0.1 to 1
+     */
+    public function fitContent(float $min = 0.7, ?Length $minText = null): self
+    {
+        $clone = clone $this;
+        $clone->fit = Fit::of($min, $minText);
+        return $clone;
+    }
+
+    /** @internal */
+    public function contentFit(): ?Fit
+    {
+        return $this->fit;
+    }
+
     public function direction(Direction|string $d): self
     {
         $d = EnumValue::from(Direction::class, $d, 'View::direction()');

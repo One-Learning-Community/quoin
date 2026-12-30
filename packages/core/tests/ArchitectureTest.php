@@ -23,11 +23,11 @@ final class ArchitectureTest extends TestCase
             'Html/FontVariant.php', 'Html/GoogleFonts.php', 'Html/LocalFonts.php',
         ];
         $missing = [];
-        $dirs = ['Backend', 'Paint', 'Layout', 'Tree', 'Html', '../../docx/src/Map', '../../docx/src/Package', '../../docx/src/Walk',
+        $dirs = ['Backend', 'Paint', 'Layout', 'Tree', 'Html', 'Office', '../../docx/src/Map', '../../docx/src/Package', '../../docx/src/Walk', '../../pptx/src/Map', '../../pptx/src/Package',
             '../../laravel/src/Components', '../../laravel/src/Console', '../../laravel/src/Preview', '../../laravel/src/Rendering'];
         foreach ($dirs as $dir) {
             if (!is_dir($src . '/' . $dir)) {
-                continue; // the docx and laravel packages are only next to the core in the monorepo
+                continue; // the other packages are only next to the core in the monorepo
             }
             $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($src . '/' . $dir, \FilesystemIterator::SKIP_DOTS));
             foreach ($it as $file) {
@@ -104,7 +104,7 @@ final class ArchitectureTest extends TestCase
         self::assertSame([], $offenders, 'src/Tree and src/Style must not reference Quoin\\Layout or Quoin\\Backend');
     }
 
-    public function test_core_never_imports_the_docx_package(): void
+    public function test_core_never_imports_the_office_packages(): void
     {
         $src = realpath(__DIR__ . '/../src');
         self::assertIsString($src);
@@ -115,20 +115,20 @@ final class ArchitectureTest extends TestCase
                 continue;
             }
             $code = (string) file_get_contents($file->getPathname());
-            if (str_contains($code, 'Quoin\\Docx') || str_contains($code, 'PhpDocx')) {
+            if (str_contains($code, 'Quoin\\Docx') || str_contains($code, 'Quoin\\Pptx') || str_contains($code, 'PhpDocx')) {
                 $offenders[] = substr($file->getPathname(), strlen($src) + 1);
             }
         }
-        self::assertSame([], $offenders, 'Core must not depend on quoin/docx or php-docx');
+        self::assertSame([], $offenders, 'Core must not depend on quoin/docx, quoin/pptx or php-docx');
     }
 
     public function test_public_code_throws_no_bare_spl_exceptions(): void
     {
         $offenders = [];
-        foreach (['core', 'docx', 'laravel'] as $package) {
+        foreach (['core', 'docx', 'laravel', 'pptx'] as $package) {
             $src = __DIR__ . '/../../' . $package . '/src';
             if (!is_dir($src)) {
-                continue; // the docx and laravel packages are only next to the core in the monorepo
+                continue; // the other packages are only next to the core in the monorepo
             }
             $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($src, \FilesystemIterator::SKIP_DOTS));
             foreach ($it as $file) {
@@ -154,10 +154,10 @@ final class ArchitectureTest extends TestCase
             return $doc !== null && str_contains($doc, '@internal');
         };
         $offenders = [];
-        foreach (['core', 'docx', 'laravel'] as $package) {
+        foreach (['core', 'docx', 'laravel', 'pptx'] as $package) {
             $src = realpath(__DIR__ . '/../../' . $package . '/src');
             if ($src === false) {
-                continue; // the docx and laravel packages are only next to the core in the monorepo
+                continue; // the other packages are only next to the core in the monorepo
             }
             $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($src, \FilesystemIterator::SKIP_DOTS));
             foreach ($it as $file) {

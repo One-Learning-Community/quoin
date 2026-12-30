@@ -23,6 +23,8 @@ final class Fragment
     /** @var list<PageNumberSlot|TocSlot> */
     private array $slots = [];
 
+    /** The node this box came from; set only when LayoutContext::$traceSources is on. */
+    public ?Source $source = null;
     public ?float $opacity = null;
     /** Structure role for tagged PDF; set only when tagging. */
     public ?Tag $tag = null;

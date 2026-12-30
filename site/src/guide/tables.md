@@ -1,6 +1,6 @@
 # Tables
 
-A table has a list of column widths, an optional header and the body rows. When a table runs past the end of a page, it breaks between rows and repeats the header at the top of the next page. A row is only split when it's taller than a whole page.
+A table has a list of column widths, an optional header and the body rows. When a table runs past the end of a page, it breaks between rows and repeats the header at the top of the next page. A row is only split when it's taller than a whole page, or when a cell in it has a [page break](./pages.md#controlling-page-breaks).
 
 ::: code-tabs#style
 @tab Blade

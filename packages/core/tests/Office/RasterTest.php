@@ -2,11 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Quoin\Docx\Tests\Map;
+namespace Quoin\Tests\Office;
 
-use Dskripchenko\PhpDocx\Element\ImageFormat;
-use Quoin\Docx\Map\Raster;
-use Quoin\Docx\Tests\Support\RsvgConvert;
+use Quoin\Office\{PictureFormat, Raster};
+use Quoin\Tests\Support\RsvgConvert;
 use Quoin\Exception\InvalidValue;
 use Quoin\QrCode;
 use Quoin\Value\Color;
@@ -64,13 +63,13 @@ final class RasterTest extends TestCase
     public function test_word_formats_pass_through_and_others_become_png(): void
     {
         $png = self::picture('png');
-        self::assertSame([$png, ImageFormat::Png], self::gdOnly()->forWord($png, 'image/png'));
+        self::assertSame([$png, PictureFormat::Png], self::gdOnly()->forOffice($png, 'image/png'));
 
-        $converted = self::gdOnly()->forWord(self::picture('webp'), 'image/webp');
+        $converted = self::gdOnly()->forOffice(self::picture('webp'), 'image/webp');
         self::assertNotNull($converted);
-        self::assertSame(ImageFormat::Png, $converted[1]);
+        self::assertSame(PictureFormat::Png, $converted[1]);
         self::assertSame([80, 40], self::dims($converted[0]));
-        self::assertNull((new Raster(gd: false, imagick: false, imagickSvg: false))->forWord(self::picture('webp'), 'image/webp'));
+        self::assertNull((new Raster(gd: false, imagick: false, imagickSvg: false))->forOffice(self::picture('webp'), 'image/webp'));
     }
 
     public function test_cover_crops_to_the_box_shape_from_the_middle(): void
@@ -84,14 +83,14 @@ final class RasterTest extends TestCase
     {
         $out = self::gdOnly()->finish(self::picture('jpeg'), 'image/jpeg', 100.0, 100.0, crop: true, opacity: 1.0);
         self::assertNotNull($out);
-        self::assertSame(ImageFormat::Jpeg, $out[1]);
+        self::assertSame(PictureFormat::Jpeg, $out[1]);
     }
 
     public function test_opacity_is_baked_into_the_pixels(): void
     {
         $out = self::gdOnly()->finish(self::picture('png'), 'image/png', 60.0, 30.0, crop: false, opacity: 0.5);
         self::assertNotNull($out);
-        self::assertSame(ImageFormat::Png, $out[1]);
+        self::assertSame(PictureFormat::Png, $out[1]);
         self::assertEqualsWithDelta(64, self::pixel($out[0], 40, 20)[3], 1);
     }
 

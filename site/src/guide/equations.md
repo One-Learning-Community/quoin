@@ -1,6 +1,6 @@
 # Equations
 
-You can put mathematics in a document, and it works in the PDF, HTML and Word exports. You build a formula from a few pieces. Then you put it on its own line or inside a line of text. Each export writes it in its own native form. In a PDF, the letters and digits of an equation are real text you can select. In Word, the equations are live Word equations that stay editable.
+You can put mathematics in a document, and it works in the PDF, HTML, Word, and PowerPoint exports. You build a formula from a few pieces. Then you put it on its own line or inside a line of text. Each export writes it in its own native form. In a PDF, the letters and digits of an equation are real text you can select. In Word and PowerPoint, they're live equations that stay editable.
 
 ![The quadratic formula, typeset](/guide/equation-quadratic.png)
 
@@ -392,7 +392,7 @@ These fonts are rejected with `Phactorial\Exception\UnsupportedFont`, which name
 
 A PDF embeds a CFF font whole, which adds a few hundred KB for a large font. See [Fonts](./fonts.md#the-math-font).
 
-The font you choose applies to the PDF and HTML exports. Word equations always use Cambria Math.
+The font you choose applies to the PDF and HTML exports. Word and PowerPoint equations always use Cambria Math.
 
 If the math font has no glyph for a character, such as a CJK ideograph or an emoji, the character is drawn with the document's [fallback fonts](./fonts.md#fallback-fonts).
 
@@ -403,6 +403,8 @@ If the math font has no glyph for a character, such as a CJK ideograph or an emo
 In a [tagged PDF](./accessibility.md) each equation is a Formula element. Its alternative text is the formula's linear text, which is the same form the outline uses. You can set other words with `alt()` on the `Equation` or on the `Span::math()` span, or with `alt` on the Blade tag. A blank `alt('')` (`alt=""` in Blade) marks the formula as decorative. It becomes an artifact, with no Formula element.
 
 **Word.** Equations are live Word equations (OMML), always in Cambria Math. A block equation is a paragraph of its own, with its alignment written out. An inline one sits among the runs of its line. Either way, a reader can click into it and edit it. See [Word export](./word-export.md#equations-in-word) for what the editors do with them.
+
+**PowerPoint.** Equations are PowerPoint equations you can click into and edit, in Cambria Math. Programs that can't show them get a picture, or text for an inline one.
 
 **HTML.** Equations are written as MathML Core, `<math display="block">` or `<math display="inline">`, and the browser lays them out. Which math font the browser uses depends on the [font mode](./web-fonts.md):
 

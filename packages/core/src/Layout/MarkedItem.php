@@ -22,7 +22,7 @@ final class MarkedItem implements Styled, ListEntry
     /** Null when the label is empty. */
     public readonly ?Text $marker;
 
-    public function __construct(public readonly ListItem $item, public readonly string $label, public readonly float $gutter, public readonly float $gap)
+    public function __construct(public readonly ListItem $item, public readonly string $label, public readonly float $gutter, public readonly float $gap, public readonly int $number = 1)
     {
         $this->content = View::make(...$item->children());
         $this->marker = $label === '' ? null : Text::make($label);
@@ -40,7 +40,7 @@ final class MarkedItem implements Styled, ListEntry
 
     public function apply(Style|string $style): static
     {
-        return new self($this->item->apply($style), $this->label, $this->gutter, $this->gap);
+        return new self($this->item->apply($style), $this->label, $this->gutter, $this->gap, $this->number);
     }
 
     public function debugName(): string

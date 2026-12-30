@@ -52,6 +52,13 @@ final class TreeWalker
         }
     }
 
+    /** Walks one node of a page's body and what is in it, under a parent in this style. */
+    public function walkNode(Node $node, ComputedStyle $parent, Theme $theme, TreeVisitor $visitor): void
+    {
+        $this->theme = $theme;
+        $this->visit($node, $parent, 'body', 0, $visitor, Region::Body);
+    }
+
     /** @return list<array{Region, list<Node|Component>}> */
     private function regions(Page $page): array
     {

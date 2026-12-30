@@ -8,7 +8,7 @@
 [![core](https://github.com/One-Learning-Community/quoin/actions/workflows/core.yml/badge.svg)](https://github.com/One-Learning-Community/quoin/actions/workflows/core.yml)
 [![laravel](https://github.com/One-Learning-Community/quoin/actions/workflows/laravel.yml/badge.svg)](https://github.com/One-Learning-Community/quoin/actions/workflows/laravel.yml)
 
-**Page-aware PDF, Word, and HTML for modern PHP.**
+**Page-aware PDF, Word, PowerPoint, and HTML for modern PHP.**
 
 *Quoin* (pronounced "coin") is the wedge a printer drove in to lock type into the page.
 
@@ -19,13 +19,13 @@ You write a document as a Blade view, or build it with a fluent PHP API, and get
 - A heading stays with the text that follows it.
 - `Page {page} of {total}` is one tag.
 
-It's all PHP. The PDFs are written by Denis Skripchenko's [php-pdf](https://github.com/dskripchenko/php-pdf) (see [Built on](#built-on)), so you don't need headless Chrome, wkhtmltopdf or Node on your server. The same template also exports to HTML and to Word.
+It's all PHP. The PDFs are written by Denis Skripchenko's [php-pdf](https://github.com/dskripchenko/php-pdf) (see [Built on](#built-on)), so you don't need headless Chrome, wkhtmltopdf or Node on your server. The same template also exports to HTML, Word, and PowerPoint.
 
 You write templates with a small set of `<x-doc::*>` tags instead of HTML and CSS. That's what keeps the page breaks predictable. It also means mistakes are easy to find: if you mistype an attribute, you get an error that names the tag, not a page that's quietly wrong. If you already have HTML, such as rich text from an editor, you can bring it in with `<x-doc::markup>`.
 
 **[Documentation](https://one-learning-community.github.io/quoin/)** · [Guide](https://one-learning-community.github.io/quoin/guide/) · [Laravel](https://one-learning-community.github.io/quoin/laravel/) · [Recipes](https://one-learning-community.github.io/quoin/laravel/recipes.html) · [Reference](https://one-learning-community.github.io/quoin/reference/blade-tags.html) · [Examples](https://one-learning-community.github.io/quoin/examples.html)
 
-> **Status: 1.0.** The public API won't break before 2.0. Minor versions add features and patch versions fix bugs. See [Status](#status) below.
+> **Status: 1.1.** The public API won't break before 2.0. Minor versions add features and patch versions fix bugs. See [Status](#status) below.
 
 ## Install
 
@@ -78,9 +78,9 @@ return Quoin::view('pdf.transcript', compact('student', 'courses'))
     ->download('transcript.pdf');
 ```
 
-## One template, three formats
+## One template, four formats
 
-The same view gives you a PDF, an HTML page or a Word file. You pick the format when you return it:
+The same view gives you a PDF, an HTML page, a Word file, or PowerPoint slides. You pick the format when you return it:
 
 ```php
 $invoice = Quoin::view('pdf.invoice', compact('invoice'));
@@ -89,6 +89,7 @@ return $invoice->pdf()->download('invoice.pdf');   // PDF
 return $invoice->html();                           // full HTML page
 // {!! $invoice->html() !!}                        // fragment inside another Blade view
 return $invoice->docx()->download('invoice.docx'); // Word, with quoin/docx installed
+return $invoice->pptx()->download('invoice.pptx'); // PowerPoint, with quoin/pptx installed
 ```
 
 ## In a Laravel app
@@ -127,6 +128,7 @@ While you're writing a document, preview routes show it with sample data at a fi
 - Tables that know about pages. They split between rows, and only split inside a row when the row is taller than a page. The header repeats on every page the table crosses. Cells can span rows and columns.
 - Text in columns, like Word's. Content fills each column and then the next page, and the last page ends level. Word export keeps them as real, editable section columns.
 - Keep-together and keep-with-next, so a heading isn't left alone at the bottom of a page.
+- Content that fits. `fitContent()` makes a page, a box or a line of text smaller until it fits, down to a limit you set. That suits slides, certificates and one-page handouts.
 - Page numbers with a page count (`Page {page} of {total}`), bookmarks built from your headings, and a table of contents with page numbers, dot leaders and links.
 
 **Content**
@@ -134,7 +136,7 @@ While you're writing a document, preview routes show it with sample data at a fi
 - Real fonts. Every document embeds its fonts, with subsetting and fallback families. Inter is bundled, you can register your own families, and in Laravel one command installs a Google Fonts family. The 14 standard PDF fonts aren't used.
 - Lists, links and images (PNG and JPEG, plus WebP, GIF, BMP and AVIF with `ext-gd`).
 - SVG drawn as vectors, and QR codes, plain or styled.
-- Equations, in a block or inside a line of text. They work in the PDF, in HTML (as MathML) and in Word (as live Word equations). They're built with [Phactorial](https://one-learning-community.github.io/phactorial/).
+- Equations, in a block or inside a line of text. They work in the PDF, in HTML (as MathML), and in Word and PowerPoint (as live equations). They're built with [Phactorial](https://one-learning-community.github.io/phactorial/).
 - Code blocks, with syntax highlighting if you install the optional `phiki/phiki` package.
 - Rich text from your data. `<x-doc::markup>` turns an HTML fragment or plain text, say from a rich text editor, into document content, and tells you about anything it couldn't convert.
 - Ready-made components: card, callout, blockquote, section, field, choice list, key-value list, badge (also inside a line of text), stat, totals and signature. They take their look from the theme, so `<x-doc::callout tone="warning">` matches the rest of your document.
@@ -148,6 +150,7 @@ While you're writing a document, preview routes show it with sample data at a fi
 - AES-256 encryption with permissions.
 - HTML export from the same template.
 - Word export with `quoin/docx`. It writes real Word headings, lists and tables, and a table of contents field.
+- PowerPoint export with `quoin/pptx`. Each page becomes a slide with text, lists, tables and equations people can edit. Pages can have speaker notes, and the slides can take their look from your own PowerPoint template.
 
 **Errors**
 
@@ -160,7 +163,7 @@ While you're writing a document, preview routes show it with sample data at a fi
 3. The core engine measures that tree and places it page by page. This is where rows and columns get their sizes, and where tables and text are split across pages. The result is a list of drawing instructions that doesn't depend on any PDF library.
 4. A thin adapter turns those instructions into a PDF with [`dskripchenko/php-pdf`](https://github.com/dskripchenko/php-pdf).
 
-HTML and Word exports work from the same tree, not from the page layout. That lets them keep the document's structure (headings, lists, tables) and leave the flow to the browser or to Word.
+HTML and Word exports work from the same tree, not from the page layout. That lets them keep the document's structure (headings, lists, tables) and leave the flow to the browser or to Word. PowerPoint export uses both: the layout says where things go on the slide, and the tree says what they are.
 
 ## Built on
 
@@ -194,11 +197,11 @@ To render the Blade examples, run `cd packages/laravel && composer install` once
 
 ## Documentation
 
-The docs are at [one-learning-community.github.io/quoin](https://one-learning-community.github.io/quoin/), and their source is in [`site/`](site). Each package also has a README: [`packages/core`](packages/core/README.md), [`packages/laravel`](packages/laravel/README.md) and [`packages/docx`](packages/docx/README.md).
+The docs are at [one-learning-community.github.io/quoin](https://one-learning-community.github.io/quoin/), and their source is in [`site/`](site). Each package also has a README: [`packages/core`](packages/core/README.md), [`packages/laravel`](packages/laravel/README.md), [`packages/docx`](packages/docx/README.md) and [`packages/pptx`](packages/pptx/README.md).
 
 ## Status
 
-This is 1.0. The public API won't break before 2.0. Minor versions add features and patch versions fix bugs.
+This is 1.1. The public API won't break before 2.0. Minor versions add features and patch versions fix bugs.
 
 - **What the promise covers.** [Versions and compatibility](https://one-learning-community.github.io/quoin/guide/compatibility.html) spells it out.
 - **Requirements.** PHP 8.4 or newer. `quoin/laravel` needs Laravel 12 or 13, and CI tests against both.

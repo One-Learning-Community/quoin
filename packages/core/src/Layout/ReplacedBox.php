@@ -40,8 +40,9 @@ final class ReplacedBox
      *
      * @return array{float, float}|null
      */
-    public static function size(ComputedStyle $style, Constraints $c, float $iw, float $ih): ?array
+    public static function size(ComputedStyle $style, Constraints $c, float $iw, float $ih, LayoutEngine $engine): ?array
     {
+        $c = $c->withWidth($engine->context()->pictureWidth($c->width, $style));
         $edgesH = $style->padding->horizontal() + $style->borderWidth->horizontal();
         $edgesV = $style->padding->vertical() + $style->borderWidth->vertical();
 

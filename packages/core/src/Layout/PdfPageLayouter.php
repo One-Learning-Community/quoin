@@ -26,7 +26,7 @@ final class PdfPageLayouter implements Layouter
         $pw = $page->widthPt();
         $ph = $page->heightPt();
 
-        $size = ReplacedBox::size($style, $c, $pw, $ph);
+        $size = ReplacedBox::size($style, $c, $pw, $ph, $engine);
         if ($size === null) {
             return LayoutResult::doesNotFit();
         }

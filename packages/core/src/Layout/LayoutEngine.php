@@ -10,7 +10,7 @@ use Quoin\Paint\{Anchor, Bookmark, Tag};
 use Quoin\Style\{ComputedStyle, Direction, StyleName};
 use Quoin\Toc\{HeadingText, TocLine};
 use Quoin\Tree\{Expander, NodePath, Region};
-use Quoin\Support\AltText;
+use Quoin\Support\{AltText, Fit};
 use Quoin\Value\Auto;
 
 /**
@@ -35,6 +35,14 @@ final class LayoutEngine
     /** @var \SplObjectStorage<Node, \SplObjectStorage<ComputedStyle, array{min: float, max: float}>> the same while sizes are measured as if text breaks anywhere */
     private \SplObjectStorage $anywhereIntrinsics;
     private bool $anywhere = false;
+    /** @var \SplObjectStorage<Node, array<array-key, array{float, bool, ?ComputedStyle}>> the scale fitContent() found, by the space it was given */
+    private \SplObjectStorage $fits;
+    /** @var \SplObjectStorage<ComputedStyle, array<array-key, ComputedStyle>> framed() */
+    private \SplObjectStorage $frames;
+    /** @var \SplObjectStorage<Node, 0|1|2> what a box holds, by box; see BlockLayouter::whatBoxHolds() */
+    private \SplObjectStorage $breakOnly;
+    /** @var \SplObjectStorage<Component, Node> components rendered ahead of their layout, which takes them from here */
+    private \SplObjectStorage $ahead;
 
     private readonly BlockLayouter $block;
     private readonly FlexLayouter $flex;
@@ -45,6 +53,10 @@ final class LayoutEngine
     {
         $this->intrinsics = new \SplObjectStorage();
         $this->anywhereIntrinsics = new \SplObjectStorage();
+        $this->fits = new \SplObjectStorage();
+        $this->frames = new \SplObjectStorage();
+        $this->breakOnly = new \SplObjectStorage();
+        $this->ahead = new \SplObjectStorage();
         $this->block = new BlockLayouter();
         $this->flex = new FlexLayouter();
         $this->columnFlow = new ColumnFlowLayouter();
@@ -89,7 +101,37 @@ final class LayoutEngine
     /** Renders components down to a node, with the current page's theme for those that depend on it. */
     public function expand(Node|Component $node): Node
     {
+        if ($node instanceof Component && isset($this->ahead[$node])) {
+            // Rendered by expandAhead() for a look at what it holds: that render is the one laid out.
+            $rendered = $this->ahead[$node];
+            unset($this->ahead[$node]);
+            return $rendered;
+        }
         return Expander::expand($node, $this->ctx->theme);
+    }
+
+    /**
+     * Renders a component to look at what it holds before it is laid out. The next expand() of it returns
+     * this render, so looking ahead does not render it a second time.
+     */
+    public function expandAhead(Node|Component $node): Node
+    {
+        if ($node instanceof Node) {
+            return $node;
+        }
+        return $this->ahead[$node] ??= Expander::expand($node, $this->ctx->theme);
+    }
+
+    /**
+     * What is known of which boxes hold only breaks, kept for the whole layout (see forgetBoxes()): a box's answer comes
+     * from the boxes in it, so asking again at each level of nesting, or on each page a box spans, would walk the same
+     * boxes, and render the components in them, again.
+     *
+     * @return \SplObjectStorage<Node, 0|1|2>
+     */
+    public function breakOnlyBoxes(): \SplObjectStorage
+    {
+        return $this->breakOnly;
     }
 
     public function context(): LayoutContext
@@ -113,11 +155,16 @@ final class LayoutEngine
         $pushed = false;
         try {
             $style = $this->enter($node, $parent, $index, $pathName);
-            $this->ctx->pushNode($node, $style);
+            $this->ctx->pushNode($node, $style, $c);
             $pushed = true;
             $layouter = $this->layouterFor($node, $style);
-            $result = $layouter->layout($node, $style, $c, $token, $this);
+            $own = $style;
+            [$result, $style, $scale] = $this->fitted($layouter, $node, $parent, $own, $c, $token);
             $this->tag($result, $node, $pathName, $index);
+            if ($this->ctx->traceSources && $result->fragment !== null) {
+                // A layouter that hands on its child's fragment keeps the child as the source.
+                $result->fragment->source ??= new Source($node, $style, $this->ctx->path(), $token !== null, $result->status === Status::Partial, scale: $scale);
+            }
             if ($token === null && $this->ctx->bookmarks && $result->fragment !== null) {
                 $bookmark = self::bookmark($node, $style);
                 if ($bookmark !== null) {
@@ -132,7 +179,7 @@ final class LayoutEngine
             }
             if ($result->status === Status::DoesNotFit && $c->fresh) {
                 $clipped = $c->height !== null && $this->ctx->overflow === OverflowMode::Clip && $this->ctx->clipInPlace
-                    ? $this->clipped($layouter, $node, $style, $c, $token)
+                    ? $this->clipped($layouter, $node, $parent, $own, $c, $token)
                     : null;
                 if ($clipped !== null) {
                     $this->tag($clipped, $node, $pathName, $index);
@@ -159,11 +206,26 @@ final class LayoutEngine
     {
         $this->intrinsics = new \SplObjectStorage();
         $this->anywhereIntrinsics = new \SplObjectStorage();
+        $this->fits = new \SplObjectStorage();
+        $this->frames = new \SplObjectStorage();
         foreach ($this->layouters as $layouter) {
             if ($layouter instanceof TextLayouter) {
                 $layouter->forgetLines();
             }
         }
+    }
+
+    /**
+     * Forgets what is known of which boxes hold only breaks. That answer depends on the node tree and on what
+     * Component::render() returns, which takes no context, and on the page's theme: so it is kept for all the pages
+     * laid out with one theme, and dropped when the theme can change (a new page template) or a layouter is replaced.
+     * The scale fitContent() tries, and the widths a column flow tries, do not change it: it reads only whether the
+     * padding, border, margin and minimum height are zero, and the direction, none of which a scale or a width turns on or off.
+     */
+    public function forgetBoxes(): void
+    {
+        $this->breakOnly = new \SplObjectStorage();
+        $this->ahead = new \SplObjectStorage();
     }
 
     /**
@@ -176,17 +238,164 @@ final class LayoutEngine
         $this->layouters[$class] = $layouter;
         $this->intrinsics = new \SplObjectStorage();
         $this->anywhereIntrinsics = new \SplObjectStorage();
+        $this->fits = new \SplObjectStorage();
+        $this->frames = new \SplObjectStorage();
+        $this->forgetBoxes();
+    }
+
+    /**
+     * Lays the node out, at the scale its fitContent() needs: in a space larger by as much, and then brought back to
+     * size. The box itself keeps its size, so its style is enlarged first. Returns the style it ended up with, and the scale.
+     *
+     * @return array{LayoutResult, ComputedStyle, float}
+     */
+    private function fitted(Layouter $layouter, Node $node, ComputedStyle $parent, ComputedStyle $style, Constraints $c, ?BreakToken $token): array
+    {
+        $fit = ($node instanceof Text || $node instanceof View) && $this->ctx->fitContent ? $node->contentFit() : null;
+        $scale = 1.0;
+        if ($fit !== null) {
+            [$scale, $minimum] = $this->scaleFor($fit, $layouter, $node, $parent, $style, $c);
+            if ($minimum && $node instanceof Text) {
+                // A layout that may never be rendered, such as of a later page's header, reports nothing.
+                $this->ctx->quiet && !$this->ctx->muted ? $this->ctx->holdBack() : $this->ctx->approximated(sprintf('text longer than %s at the smallest scale Text::fitContent() may use (%s), written on more', $fit->lines === 1 ? '1 line' : $fit->lines . ' lines', round($scale, 3)));
+            }
+        }
+        if ($scale === 1.0) {
+            return [$layouter->layout($node, $style, $c, $token, $this), $style, 1.0];
+        }
+        $frame = $this->framed($style, $scale);
+        $res = $this->ctx->scaledBy($scale, fn (): LayoutResult => $layouter->layout($node, $frame, $c->scaled(1 / $scale), $token, $this));
+        if ($res->fragment !== null) {
+            $f = Scaled::fragment($res->fragment, $scale, $frame->borderWidth);
+            $res = $res->status === Status::Partial && $res->token !== null ? LayoutResult::partial($f, $res->token) : LayoutResult::complete($f);
+        }
+
+        return [$res, $style->filled($scale), $scale];
+    }
+
+    /** The style with its box enlarged for a layout at this scale: one instance, as the caches go by it. */
+    private function framed(ComputedStyle $style, float $scale): ComputedStyle
+    {
+        $known = $this->frames[$style] ?? [];
+        $known["$scale"] ??= $style->framed(1 / $scale);
+        $this->frames[$style] = $known;
+
+        return $known["$scale"];
+    }
+
+    /** $to is $from pinned to $width, no narrower than $from was found to fit: it has the same scale. */
+    public function keepFit(Text $from, Text $to, float $width): void
+    {
+        foreach ($this->fits[$from] ?? [] as $key => $known) {
+            if ($to !== $from && (float) $key <= $width + 1e-6) {
+                $this->fits[$to] = ["$width" => [$known[0], $known[1], null]];
+            }
+        }
+    }
+
+    /**
+     * How wide a text is that takes the width of its content, up to $slot: with fitContent(), what is left of its natural
+     * width once it is scaled to fit $slot, so that a centered one is centered by its text.
+     */
+    public function fittedWidth(Text $text, ComputedStyle $parent, ComputedStyle $style, float $natural, float $slot, int $index): float
+    {
+        $fit = $this->ctx->fitContent ? $text->contentFit() : null;
+        if ($fit === null || !$style->width instanceof Auto) {
+            return min($natural, $slot);
+        }
+        $this->ctx->pushNodePath($text, $style, $index);
+        try {
+            [$scale, $minimum] = $this->scaleFor($fit, $this->layouterFor($text, $style), $text, $parent, $style, new Constraints($slot, null));
+        } finally {
+            $this->ctx->popPath();
+        }
+        $edges = $style->padding->horizontal() + $style->borderWidth->horizontal();
+        $width = min($slot, ($natural - $edges) * $scale + $edges + 0.01);
+        if (!$minimum && $width < $slot) {
+            // Laid out at this width, it is to have the scale it was measured with.
+            $known = $this->fits[$text] ?? [];
+            $known["$width"] = [$scale, false, $style];
+            $this->fits[$text] = $known;
+        }
+
+        return $width;
+    }
+
+    /**
+     * The largest scale at which a text fits its lines or a box's content fits the box, and false; or the smallest one
+     * allowed, and true.
+     *
+     * @return array{float, bool}
+     */
+    private function scaleFor(Fit $fit, Layouter $layouter, Text|View $node, ComputedStyle $parent, ComputedStyle $style, Constraints $c): array
+    {
+        if ($node instanceof View) {
+            if ($style->height instanceof Auto && $style->maxHeight === null) {
+                throw new InvalidStructure(sprintf('fitContent() on a box fits its content to the box\'s height, and this one has none (at %s). %s, or use Page::fitContent() to fit the page.', $this->ctx->path(), $node->columnSpec() === null ? 'Set a height or max-height' : 'Put the column flow in a box with a height, and give that box the fitContent()'));
+            }
+            if (BoxGeometry::explicitHeight($style, $c) === null && BoxGeometry::resolve($style->maxHeight, $c->definiteHeight) === null) {
+                return [1.0, false]; // a share of a height that isn't known yet
+            }
+        }
+        $key = $node instanceof Text ? "$c->width" : "$c->width|$c->definiteHeight";
+        $known = $this->fits[$node][$key] ?? null;
+        if ($known !== null && ($known[2] === null || $known[2] === $style)) {
+            return [$known[0], $known[1]];
+        }
+        $least = $fit->minText === null ? null : TextSizes::leastIn($node, $parent, $fit->minText->points, $this->ctx->styles, $this->ctx->theme);
+        $fitsAt = function (float $scale, bool &$small) use ($fit, $layouter, $node, $style, $c): bool {
+            $frame = $this->framed($style, $scale);
+            $space = (new Constraints($c->width, null, true, $c->definiteHeight, from: $c->from))->scaled(1 / $scale);
+            if ($node instanceof Text) {
+                // PowerPoint's font may run wider than this one, so a line made to fit there gets some room to spare.
+                $spare = $this->ctx->format === 'pptx' && $scale < 1.0 ? 0.97 : 1.0;
+                return !$layouter instanceof TextLayouter || $layouter->fitsLines($node, $frame, BoxGeometry::contentWidth($frame, $space->width) * $spare, $fit->lines, $this);
+            }
+            $res = $this->ctx->trial(fn (): LayoutResult => $this->ctx->scaledBy($scale, fn (): LayoutResult => $layouter->layout($node, $frame, $space, null, $this)), $clean);
+            $small = $fit->minText !== null && $res->fragment !== null && TextSizes::tooSmall($res->fragment, $fit->minText->points, $scale);
+
+            return $clean && $res->status === Status::Complete;
+        };
+        // A box inside others that fit their content is laid out again for each scale they try, so it tries fewer:
+        // larger steps first, and then the ones in between.
+        $by = $node instanceof Text ? 1 : min(8, 2 ** $this->ctx->fitsAround());
+        $scale = 1.0;
+        $fits = false;
+        foreach ($fit->scales($least, $by) as $try) {
+            $small = false;
+            $fits = $fitsAt($try, $small);
+            if ($small) {
+                $fits = false;
+                break;
+            }
+            $scale = $try;
+            if ($fits) {
+                break;
+            }
+        }
+        for ($up = $by / 2; $fits && $scale < 1.0 && $up >= 1; $up /= 2) {
+            $try = round($scale + $up * Fit::STEP, 4);
+            $scale = $try < 1.0 && $fitsAt($try, $small) && !$small ? $try : $scale;
+        }
+        $known = $this->fits[$node] ?? [];
+        $known[$key] = [$scale, !$fits, $style];
+        $this->fits[$node] = $known;
+
+        return [$scale, !$fits];
     }
 
     /**
      * Clip overflow: a node too tall for an empty page is laid out unbounded
      * and clipped to the space it was offered, so its siblings still flow.
      */
-    private function clipped(Layouter $layouter, Node $node, ComputedStyle $style, Constraints $c, ?BreakToken $token): ?LayoutResult
+    private function clipped(Layouter $layouter, Node $node, ComputedStyle $parent, ComputedStyle $style, Constraints $c, ?BreakToken $token): ?LayoutResult
     {
-        $res = $layouter->layout($node, $style, $c->unbounded(), $token, $this);
+        [$res, $style, $scale] = $this->fitted($layouter, $node, $parent, $style, $c->unbounded(), $token);
         if ($res->status !== Status::Complete || $res->fragment === null || $c->height === null) {
             return null;
+        }
+        if ($this->ctx->traceSources) {
+            $res->fragment->source ??= new Source($node, $style, $this->ctx->path(), $token !== null, false, scale: $scale);
         }
         $f = new Fragment($c->width, min($res->fragment->height, $c->height));
         $f->clip = [0.0, 0.0, $c->width, $c->height];

@@ -8,6 +8,7 @@ use Quoin\Backend\{DefaultBackend, PdfPageLoader};
 use Quoin\Exception\InvalidArgument;
 use Quoin\Exception\InvalidValue;
 use Quoin\Style\ThemeOverride;
+use Quoin\Support\Fit;
 use Quoin\Value\{Edges, Length};
 
 use function Quoin\{mm, pt};
@@ -56,6 +57,10 @@ final class Page
     private array $body = [];
     /** @var list<Place> */
     private array $overlay = [];
+    /** @var list<Node|Component> */
+    private array $notes = [];
+    private ?string $slideLayout = null;
+    private ?Fit $fit = null;
 
     private function __construct(private float $w, private float $h)
     {
@@ -300,6 +305,49 @@ final class Page
         return $clone;
     }
 
+    /**
+     * Speaker notes, shown under the slide in PowerPoint. They take text and lists. No other format has them, so a PDF
+     * made from the same document doesn't show them.
+     */
+    public function notes(Node|Component|string ...$nodes): self
+    {
+        $clone = clone $this;
+        $clone->notes = [...$this->notes, ...View::normalize($nodes)];
+        return $clone;
+    }
+
+    /** The layout this page's slides use, by its name in the PowerPoint template. Other formats ignore it. */
+    public function slideLayout(string $name): self
+    {
+        $clone = clone $this;
+        $clone->slideLayout = trim($name) === '' ? throw InvalidValue::for('slide layout', $name)->because('expected the name of a layout in the template, such as "Title Slide"') : $name;
+        return $clone;
+    }
+
+    /**
+     * Keeps the body on one page or slide: when it is too long, all of it is made smaller, text, spacing, boxes and
+     * pictures alike, by as little as it takes. It is laid out again at the full width, not shrunk like a photo. The
+     * page's size, margins, header, footer, background, overlay and notes stay as they are.
+     *
+     * Content that is still too long at $min goes on over another page, with a warning. `Output::pages()` has the scale
+     * of each page. $minText stops earlier, before any text goes below that size; text that is smaller to begin with
+     * doesn't count, and a text or box with a fitContent() of its own follows that one first. For PDF and PowerPoint; Word keeps the full size, with a warning, and HTML has no pages.
+     *
+     * @param float $min the smallest scale allowed, from 0.1 to 1
+     */
+    public function fitContent(float $min = 0.7, ?Length $minText = null): self
+    {
+        $clone = clone $this;
+        $clone->fit = Fit::of($min, $minText);
+        return $clone;
+    }
+
+    /** @internal */
+    public function contentFit(): ?Fit
+    {
+        return $this->fit;
+    }
+
     /** @internal */
     public function width(): float
     {
@@ -536,5 +584,21 @@ final class Page
     public function bodyNodes(): array
     {
         return $this->body;
+    }
+
+    /**
+     * @return list<Node|Component>
+     *
+     * @internal
+     */
+    public function notesNodes(): array
+    {
+        return $this->notes;
+    }
+
+    /** @internal */
+    public function slideLayoutName(): ?string
+    {
+        return $this->slideLayout;
     }
 }

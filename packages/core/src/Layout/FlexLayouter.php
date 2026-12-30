@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Quoin\Layout;
 
-use Quoin\{ColumnBreak, Node, PageBreak, Spacer, View};
+use Quoin\{ColumnBreak, Link, Node, PageBreak, Spacer, View};
 use Quoin\Tree\{ColumnFlows, NodePath};
 use Quoin\Style\{Align, ComputedStyle};
-use Quoin\Value\{Auto, Length};
+use Quoin\Value\{Auto, Length, Percent};
 
 /**
  * Row-direction Views: CSS flexbox (simplified) along the x axis, with
@@ -16,7 +16,9 @@ use Quoin\Value\{Auto, Length};
  * Each flex line fragments as a unit: it moves to the next page whole, or,
  * when it is first on a fresh page and still too tall, its items split in
  * parallel. The token then holds one entry per item (null = finished); on
- * resume finished items keep their slot but draw nothing.
+ * resume finished items keep their slot but draw nothing. A page break inside
+ * an item ends the page for its whole line in the same way; in a row that never
+ * splits (a fixed height, or a max-height that fits) it is left out.
  *
  * @internal Engine detail, not public API. It may change in any release.
  */
@@ -40,7 +42,8 @@ final class FlexLayouter implements Layouter
             // min-height is a minimum fill, like a stretch: the box grows to it but can still split.
             $floor = BoxGeometry::minimumFill($style, $c);
             if ($floor === false) {
-                return LayoutResult::doesNotFit();
+                // A row whose first line starts with a break moves on because of it, whatever its min-height.
+                return LayoutResult::doesNotFit($this->startsWithBreak($node, $style, $contentWidth, $c, $engine));
             }
             if ($floor !== null) {
                 $target = max($target ?? 0.0, $floor);
@@ -73,17 +76,32 @@ final class FlexLayouter implements Layouter
             $line = $lines[$k];
             $gap = $linesOnPage === 0 ? 0.0 : $style->gap;
             $fresh = $c->fresh && $linesOnPage === 0;
+            $columnTop = $c->columnTop && $linesOnPage === 0;
+            $pageTop = $c->pageTop && $linesOnPage === 0;
             $resuming = $k === $start && $token !== null && $token->parallel !== [];
 
             if (!$resuming) {
                 $crossFill = $fixedContent !== null && !$style->wrap ? $fixedContent : null;
-                $measured = $this->measureLine($line, $style, $fresh, $crossFill, $engine);
+                $measure = fn (): ?array => $this->measureLine($line, $style, $fresh, $crossFill, $engine, $columnTop, $pageTop);
+                $measured = $fixed !== null || $capped ? $engine->context()->onOnePage($measure) : $measure();
+                if ($measured === null) {
+                    // An item starts with a page break, and this isn't the top of a page.
+                    if ($linesOnPage > 0) {
+                        $breakAt = new BreakToken(index: $k, forced: ForcedBreak::Page);
+                        break;
+                    }
+                    return LayoutResult::doesNotFit(ForcedBreak::Page);
+                }
                 if ($available === null || $cursor + $gap + $measured['height'] <= $available + self::EPSILON) {
                     foreach ($measured['cells'] as $cell) {
                         $placed[] = ['x' => $cell['x'], 'y' => $cursor + $gap + $cell['y'], 'fragment' => $cell['fragment']];
                     }
                     $cursor += $gap + $measured['height'];
                     $linesOnPage++;
+                    if ($measured['tokens'] !== []) {
+                        $breakAt = new BreakToken(index: $k, parallel: $measured['tokens'], forced: ParallelSplit::forced($measured['tokens']));
+                        break;
+                    }
                     continue;
                 }
                 if ($linesOnPage > 0) {
@@ -97,7 +115,7 @@ final class FlexLayouter implements Layouter
 
             $tokens = $resuming ? $token->parallel : null;
             $room = $available === null ? null : max(0.0, $available - $cursor - $gap);
-            $split = $this->splitLine($line, $style, $room, $fresh, $tokens, $engine);
+            $split = $this->splitLine($line, $style, $room, $fresh, $tokens, $engine, $columnTop, $pageTop);
             if ($split === null) {
                 return LayoutResult::doesNotFit();
             }
@@ -107,7 +125,7 @@ final class FlexLayouter implements Layouter
             $cursor += $gap + $split['height'];
             $linesOnPage++;
             if (ParallelSplit::pending($split['tokens'])) {
-                $breakAt = new BreakToken(index: $k, parallel: $split['tokens']);
+                $breakAt = new BreakToken(index: $k, parallel: $split['tokens'], forced: ParallelSplit::forced($split['tokens']));
                 break;
             }
         }
@@ -149,6 +167,19 @@ final class FlexLayouter implements Layouter
         return $breakAt === null ? LayoutResult::complete($f) : LayoutResult::partial($f, $breakAt);
     }
 
+    /** The break the first line of the row starts with, when this isn't a place that skips it; else null. */
+    private function startsWithBreak(Node $node, ComputedStyle $style, float $contentWidth, Constraints $c, LayoutEngine $engine): ?ForcedBreak
+    {
+        $lines = self::resolveLines($this->items($node, $style, $contentWidth, $engine), $style, $contentWidth);
+        if ($lines === []) {
+            return null;
+        }
+        $line = $lines[0];
+        $measure = fn (): ?array => $this->measureLine($line, $style, false, null, $engine, $c->columnTop, $c->pageTop);
+
+        return $engine->context()->trial($measure) === null ? ForcedBreak::Page : null;
+    }
+
     public function intrinsic(Node $node, ComputedStyle $style, LayoutEngine $engine): array
     {
         if ($style->width instanceof Length) {
@@ -182,7 +213,7 @@ final class FlexLayouter implements Layouter
      * Flex lines for a row whose border box is offered $available, without
      * pagination: the same items and line resolution layout() uses.
      *
-     * @return list<list<array{node: Node, style: ComputedStyle, index: int, x: float, main: float}>>
+     * @return list<list<array{node: Node, style: ComputedStyle, index: int, x: float, main: float, from: WidthFrom}>>
      */
     public function lines(Node $node, ComputedStyle $style, float $available, LayoutEngine $engine, bool $report = false): array
     {
@@ -198,7 +229,7 @@ final class FlexLayouter implements Layouter
      * Items that cannot shrink (an explicit minimum, a picture that may not shrink) can leave a line wider than
      * the row; the overflow is real, so say so once for the row, at its path.
      *
-     * @param list<list<array{node: Node, style: ComputedStyle, index: int, x: float, main: float}>> $lines
+     * @param list<list<array{node: Node, style: ComputedStyle, index: int, x: float, main: float, from: WidthFrom}>> $lines
      */
     private static function noteOverflow(array $lines, ComputedStyle $style, float $width, LayoutEngine $engine): void
     {
@@ -237,6 +268,10 @@ final class FlexLayouter implements Layouter
                 continue;
             }
             $cs = $engine->styleOf($child, $style, $i);
+            if (($child instanceof View || $child instanceof Link) && BlockLayouter::holdsOnlyPageBreaks($child, $cs, $engine)) {
+                // A box that holds only page breaks is that break: a row has no page to end, so it is left out as the bare break is.
+                continue;
+            }
             $explicit = BoxGeometry::resolve($cs->basis, $width) ?? BoxGeometry::resolve($cs->width, $width);
             $intrinsic = $child instanceof Spacer ? null : $engine->intrinsic($child, $style, $i);
             $base = $explicit ?? ($child instanceof Spacer && $child->fixedSize() === null ? 0.0 : $intrinsic['max'] ?? 0.0);
@@ -340,7 +375,7 @@ final class FlexLayouter implements Layouter
      * Breaks items into lines, resolves flexible lengths and justifies.
      *
      * @param list<array{node: Node, style: ComputedStyle, index: int, base: float, hyp: float, min: float, max: float, margin: float}> $items
-     * @return list<list<array{node: Node, style: ComputedStyle, index: int, x: float, main: float}>>
+     * @return list<list<array{node: Node, style: ComputedStyle, index: int, x: float, main: float, from: WidthFrom}>>
      */
     private static function resolveLines(array $items, ComputedStyle $style, float $width): array
     {
@@ -381,6 +416,7 @@ final class FlexLayouter implements Layouter
                     'index' => $item['index'],
                     'x' => $x + $item['style']->margin->left->points,
                     'main' => $sizes[$j],
+                    'from' => self::widthFrom($item, $sizes[$j]),
                 ];
                 $x += $sizes[$j] + $item['margin'] + $style->gap + $between;
             }
@@ -449,20 +485,24 @@ final class FlexLayouter implements Layouter
 
     /**
      * Lays out a line at unbounded height, then stretches Auto-height items
-     * to the line's cross size and aligns the rest.
+     * to the line's cross size and aligns the rest. $tokens is not empty when
+     * an item stopped at a page break; null when one needs a fresh page first.
      *
-     * @param list<array{node: Node, style: ComputedStyle, index: int, x: float, main: float}> $line
-     * @return array{height: float, cells: list<array{x: float, y: float, fragment: Fragment}>}
+     * @param list<array{node: Node, style: ComputedStyle, index: int, x: float, main: float, from: WidthFrom}> $line
+     * @return ?array{height: float, tokens: array<int, ?BreakToken>, cells: list<array{x: float, y: float, fragment: Fragment}>}
      */
-    private function measureLine(array $line, ComputedStyle $style, bool $fresh, ?float $crossFill, LayoutEngine $engine): array
+    private function measureLine(array $line, ComputedStyle $style, bool $fresh, ?float $crossFill, LayoutEngine $engine, ?bool $columnTop = null, ?bool $pageTop = null): ?array
     {
-        ['height' => $height, 'fragments' => $frags] = ParallelSplit::measure(
+        $measured = ParallelSplit::measure(
             array_keys($line),
             $crossFill ?? 0.0,
-            fn (int $j): Fragment => $this->layoutItem($line[$j], $style, new Constraints($line[$j]['main'], null, $fresh), null, $engine)->fragment
-                ?? new Fragment($line[$j]['main'], 0.0),
+            fn (int $j): LayoutResult => $this->layoutItem($line[$j], $style, new Constraints($line[$j]['main'], null, $fresh, columnTop: $columnTop, pageTop: $pageTop), null, $engine),
             static fn (int $j, Fragment $f): float => $f->height + $line[$j]['style']->margin->vertical(),
         );
+        if ($measured === null) {
+            return null;
+        }
+        ['height' => $height, 'fragments' => $frags, 'tokens' => $tokens] = $measured;
 
         $cells = [];
         foreach ($line as $j => $item) {
@@ -471,22 +511,24 @@ final class FlexLayouter implements Layouter
             $f = $frags[$j];
             $slot = $height - $cs->margin->vertical();
             if ($align === Align::Stretch && $cs->height instanceof Auto && $f->height < $slot - self::EPSILON) {
-                $f = $this->layoutItem($item, $style, new Constraints($item['main'], null, $fresh, $slot), null, $engine)->fragment ?? $f;
+                // An item that stopped at a break fills the slice, and one that is done is stretched to it.
+                $room = ($tokens[$j] ?? null) !== null ? new Constraints($item['main'], null, $fresh, fill: $slot, columnTop: $columnTop, pageTop: $pageTop) : new Constraints($item['main'], null, $fresh, $slot, columnTop: $columnTop, pageTop: $pageTop);
+                $f = $this->layoutItem($item, $style, $room, null, $engine)->fragment ?? $f;
             }
             $cells[] = ['x' => $item['x'], 'y' => $cs->margin->top->points + self::alignY($align, $slot, $f->height), 'fragment' => $f];
         }
-        return ['height' => $height, 'cells' => $cells];
+        return ['height' => $height, 'tokens' => $tokens, 'cells' => $cells];
     }
 
     /**
      * Parallel split of one line in $height (see ParallelSplit::split); items
      * keep their margins, the trailing one truncated at $height.
      *
-     * @param list<array{node: Node, style: ComputedStyle, index: int, x: float, main: float}> $line
+     * @param list<array{node: Node, style: ComputedStyle, index: int, x: float, main: float, from: WidthFrom}> $line
      * @param ?array<int, ?BreakToken> $tokens
      * @return ?array{height: float, tokens: array<int, ?BreakToken>, cells: list<array{x: float, y: float, fragment: Fragment}>}
      */
-    private function splitLine(array $line, ComputedStyle $style, ?float $height, bool $fresh, ?array $tokens, LayoutEngine $engine): ?array
+    private function splitLine(array $line, ComputedStyle $style, ?float $height, bool $fresh, ?array $tokens, LayoutEngine $engine, ?bool $columnTop = null, ?bool $pageTop = null): ?array
     {
         $slots = array_map(static fn (array $item): array => [
             'x' => $item['x'],
@@ -497,18 +539,30 @@ final class FlexLayouter implements Layouter
             $slots,
             $height,
             $tokens,
-            fn (int $j, ?float $room, ?BreakToken $resume): LayoutResult => $this->layoutItem($line[$j], $style, new Constraints($line[$j]['main'], $room, $fresh), $resume, $engine),
+            fn (int $j, ?float $room, ?BreakToken $resume): LayoutResult => $this->layoutItem($line[$j], $style, new Constraints($line[$j]['main'], $room, $fresh, columnTop: $columnTop, pageTop: $pageTop), $resume, $engine),
         );
+    }
+
+    /** @param array{style: ComputedStyle, base: float, hyp: float} $item */
+    private static function widthFrom(array $item, float $main): WidthFrom
+    {
+        $own = $item['style']->basis instanceof Auto ? $item['style']->width : $item['style']->basis;
+
+        return match (true) {
+            $own instanceof Percent, $main < $item['hyp'] - self::EPSILON => WidthFrom::Space,
+            $main > $item['hyp'] + self::EPSILON => $item['base'] > 0.0 ? WidthFrom::Both : WidthFrom::Space,
+            default => WidthFrom::Content,
+        };
     }
 
     /**
      * Lays an item out at exactly its resolved main size.
      *
-     * @param array{node: Node, style: ComputedStyle, index: int, x: float, main: float} $item
+     * @param array{node: Node, style: ComputedStyle, index: int, x: float, main: float, from: WidthFrom} $item
      */
     private function layoutItem(array $item, ComputedStyle $style, Constraints $c, ?BreakToken $token, LayoutEngine $engine): LayoutResult
     {
-        return ExactWidth::layout($item['node'], $item['main'], $style, $c, $token, $engine, $item['index'], $item['style']);
+        return ExactWidth::layout($item['node'], $item['main'], $style, $c->widthFrom($item['from']), $token, $engine, $item['index'], $item['style']);
     }
 
     private static function alignY(Align $align, float $slot, float $height): float

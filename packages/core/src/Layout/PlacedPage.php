@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Quoin\Layout;
 
+use Quoin\Page;
+
 /**
  * One physical page: its size and the fragments placed on it in paint order
  * (background, header, body, footer), at absolute page coordinates.
@@ -18,6 +20,10 @@ final readonly class PlacedPage
         public float $height,
         /** @var list<array{x: float, y: float, fragment: Fragment}> */
         public array $layers,
+        /** The page it was made from. */
+        public ?Page $page = null,
+        /** Whether it is the first one that page made. */
+        public bool $first = true,
     ) {
     }
 }

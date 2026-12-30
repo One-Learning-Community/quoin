@@ -54,6 +54,7 @@ final class WidthResolver
     public function usePage(Page $page): void
     {
         $this->engine->context()->usePage($page);
+        $this->engine->forgetBoxes();
     }
 
     /**

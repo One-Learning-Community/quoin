@@ -38,6 +38,9 @@ Browsers don't have pages, so a few things are approximated. These are fraction 
 - Even-page headers and footers aren't shown. HTML has one header and one footer for the whole run.
 - A first-page footer is shown only when the page has no normal footer. If it has both, the normal footer is shown.
 - Backgrounds and overlays cover the whole page section, which is at least one page tall and grows to fit its content. They're drawn once, not on every printed page. Overlay content is placed against that taller box, so it lands about where it does in the PDF. Both are reported as approximated.
+- [`fitContent()`](./pages.md#fitting-content-on-one-page) has no effect. The content keeps its full size, and that's reported as approximated.
+
+Speaker notes are left out without a warning, because they're only for [PowerPoint](./powerpoint-export.md#speaker-notes).
 
 A few things are dropped: PDF page templates and embedded PDF pages. [Strict mode](./rich-text.md#strict-mode) fails an HTML export on them. Code highlighting that can't be done is dropped in every format, as [Code blocks](./text.md#code-blocks) explains. Without strict mode, these are reported as warnings.
 

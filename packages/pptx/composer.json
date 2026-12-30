@@ -1,0 +1,72 @@
+{
+    "name": "quoin/pptx",
+    "description": "PowerPoint (.pptx) export for quoin/core documents.",
+    "type": "library",
+    "license": "MIT",
+    "homepage": "https://github.com/One-Learning-Community/quoin",
+    "support": {
+        "issues": "https://github.com/One-Learning-Community/quoin/issues",
+        "source": "https://github.com/One-Learning-Community/quoin",
+        "docs": "https://one-learning-community.github.io/quoin/guide/powerpoint-export.html"
+    },
+    "authors": [
+        {
+            "name": "One Learning Community",
+            "role": "Maintainer"
+        }
+    ],
+    "keywords": [
+        "pptx",
+        "powerpoint",
+        "slides",
+        "export",
+        "quoin"
+    ],
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../core",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "quoin/core": "1.1.x-dev"
+                }
+            }
+        }
+    ],
+    "require": {
+        "php": "^8.4",
+        "ext-zip": "*",
+        "phactorial/phactorial": "^1.0",
+        "quoin/core": "~1.1.0"
+    },
+    "require-dev": {
+        "bacon/bacon-qr-code": "^3.1",
+        "phpstan/phpstan": "^2.3",
+        "phpunit/phpunit": "^13.4"
+    },
+    "suggest": {
+        "ext-gd": "Pictures: WebP and AVIF images, and plain QR codes",
+        "ext-imagick": "Styled QR codes, and SVG when rsvg-convert is not configured (needs an Imagick build that reads SVG)",
+        "bacon/bacon-qr-code": "Styled QR codes (with ext-imagick)"
+    },
+    "autoload": {
+        "psr-4": {
+            "Quoin\\Pptx\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Quoin\\Pptx\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit",
+        "analyse": "phpstan analyse --memory-limit=1G"
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true,
+    "config": {
+        "sort-packages": true
+    }
+}

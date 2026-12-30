@@ -76,7 +76,7 @@ final class ForcedBreakTest extends TestCase
             self::fail('Expected InvalidStructure');
         } catch (InvalidStructure $e) {
             self::assertSame(
-                'A ColumnBreak only works inside a ColumnFlow (at "page > body > column-break[1]").',
+                'A ColumnBreak has to be directly inside a ColumnFlow, not in a row or table cell (at "page > body > column-break[1]").',
                 $e->getMessage(),
             );
         }
@@ -89,7 +89,7 @@ final class ForcedBreakTest extends TestCase
             (new LayoutHarness())->layout($flow, 200);
             self::fail('Expected InvalidStructure');
         } catch (InvalidStructure $e) {
-            self::assertSame('A ColumnBreak only works inside a ColumnFlow (at "column-flow > table[0] > tr[0] > td[0] > column[0] > column-break[1]").', $e->getMessage());
+            self::assertSame('A ColumnBreak has to be directly inside a ColumnFlow, not in a row or table cell (at "column-flow > table[0] > tr[0] > td[0] > column[0] > column-break[1]").', $e->getMessage());
         }
     }
 
@@ -100,7 +100,7 @@ final class ForcedBreakTest extends TestCase
             (new LayoutHarness())->layout($flow, 200);
             self::fail('Expected InvalidStructure');
         } catch (InvalidStructure $e) {
-            self::assertSame('A ColumnBreak only works inside a ColumnFlow (at "column-flow > row[0] > column-break[1]").', $e->getMessage());
+            self::assertSame('A ColumnBreak has to be directly inside a ColumnFlow, not in a row or table cell (at "column-flow > row[0] > column-break[1]").', $e->getMessage());
         }
     }
 

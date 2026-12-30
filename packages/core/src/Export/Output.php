@@ -8,12 +8,28 @@ use Quoin\Exception\WriteFailed;
 
 final readonly class Output
 {
-    /** @internal */
+    /**
+     * @internal
+     * @param list<PageResult> $pages
+     */
     public function __construct(
         private string $bytes,
         private string $mime,
         private string $extension,
+        /** @var list<PageResult> */
+        private array $pages = [],
     ) {
+    }
+
+    /**
+     * What became of each `Page` of the document, in order: the pages or slides it takes up, and the scale
+     * `Page::fitContent()` chose. Empty for Word and HTML, which are not laid out in pages here.
+     *
+     * @return list<PageResult>
+     */
+    public function pages(): array
+    {
+        return $this->pages;
     }
 
     public function bytes(): string

@@ -85,6 +85,7 @@ This is where the alt text ends up in each format:
 |---|---|
 | HTML | It's the `alt` attribute of the `<img>`. It's empty when the picture is decorative. |
 | Word | It's the picture's description, which Word reads out and shows as alt text. It's empty when the picture is decorative. |
+| PowerPoint | It's the picture's description, as in Word. |
 | PDF | In a tagged PDF, it's the figure's `/Alt`. A decorative picture is an artifact, with no figure. |
 
 ## SVG
@@ -150,9 +151,9 @@ A few things aren't drawn yet: `<clipPath>`, `<mask>`, `<filter>`, `<pattern>`, 
 
 Before an SVG is read, `<?xml-stylesheet?>` processing instructions and `xml:base` are removed.
 
-### In Word
+### In Word and PowerPoint
 
-Word export draws each SVG into a picture with `rsvg-convert` or Imagick. See [SVG in Word](./word-export.md#svg-in-word).
+Word export draws each SVG into a picture with `rsvg-convert` or Imagick. See [SVG in Word](./word-export.md#svg-in-word). PowerPoint export keeps the SVG and puts a picture drawn the same way beside it, for programs that can't show SVG. See [Pictures](./powerpoint-export.md#pictures).
 
 ### Text
 

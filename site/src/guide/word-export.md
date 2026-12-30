@@ -68,6 +68,7 @@ In the table, ≈ means the feature is approximated and ✗ means it's left out:
 |---|---|
 | Font weights other than regular and bold | ≈ bold from 600, regular below |
 | Fixed heights, flexible spacers in a column, wrapping rows | ≈ |
+| [`fitContent()`](./pages.md#fitting-content-on-one-page) | ≈ on a page, a text, or a box: the content keeps its full size |
 | `min-lines` above 2 | ≈ Word keeps 2 lines together |
 | Table cell `justify` other than start, center or end | ≈ top |
 | Table row or cell `height` or `min-height` | the row's minimum height, so Word grows the row if its text needs more room. A fixed `height` on a cell is reported as ≈ |
@@ -187,7 +188,7 @@ Word shows PNG, JPEG, GIF and BMP as they are. Everything else is drawn into a p
 | Styled QR codes (shapes, eyes, colors, gradients) | drawn as in the PDF at 300 dpi | `ext-imagick` and `bacon/bacon-qr-code` |
 | SVG | drawn at 300 dpi, and nothing outside the file is loaded | `rsvg-convert` (recommended) or `ext-imagick` that reads SVG ([below](#svg-in-word)) |
 
-Only Word export uses Imagick. It uses it for styled QR codes, and for SVG when there's no `rsvg-convert`. PDF and HTML don't use it.
+Word export uses Imagick for styled QR codes, and for SVG when there's no `rsvg-convert`. [PowerPoint export](./powerpoint-export.md#pictures) does the same. PDF and HTML don't use it.
 
 #### SVG in Word
 

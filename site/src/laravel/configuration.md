@@ -67,6 +67,13 @@ You can also change the theme for a single document or page. See [Theme per docu
 | `docx.toc_page_numbers` | `true` | Fills in the page numbers of a [table of contents](/guide/word-export.md#table-of-contents). That takes a layout pass, about the cost of a PDF export. With `false`, entries have no numbers until the reader updates the field in Word. |
 | `docx.rsvg_convert` | `env('QUOIN_RSVG_CONVERT')` | Absolute path to `rsvg-convert`, which then draws [SVG in Word](/guide/word-export.md#svg-in-word) in place of Imagick. Set `QUOIN_RSVG_CONVERT=/usr/bin/rsvg-convert` in `.env`. |
 
+## PowerPoint
+
+| Key | Default | Description |
+|---|---|---|
+| `pptx.template` | `null` | Path of a PowerPoint file whose [look the slides use](/guide/powerpoint-export.md#your-own-template). `->pptx(template: $path)` sets it for one export. |
+| `pptx.rsvg_convert` | `env('QUOIN_RSVG_CONVERT')` | Absolute path to `rsvg-convert`, which then draws the picture beside each [SVG in PowerPoint](/guide/powerpoint-export.md#pictures) in place of Imagick. |
+
 ## HTML
 
 | Key | Default | Description |

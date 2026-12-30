@@ -4,6 +4,8 @@ This is a monorepo with these Composer packages:
 
 - `packages/core` (`quoin/core`): the layout engine and plain-PHP API.
 - `packages/docx` (`quoin/docx`): Word export. It requires core through a path repository (`../core`, symlinked).
+- `packages/pptx` (`quoin/pptx`): PowerPoint export. It requires core the same way. Code it shares with the Word package
+  (`Quoin\Office\*`) lives in core and is internal.
 - `packages/laravel` (`quoin/laravel`): Blade components on top of core. It requires core through a path
   repository (`../core`, symlinked), so a change in core is visible in the Laravel package immediately.
 
@@ -27,9 +29,10 @@ Install the packages:
 composer --working-dir=packages/core install
 composer --working-dir=packages/laravel install
 composer --working-dir=packages/docx install
+composer --working-dir=packages/pptx install
 ```
 
-The Laravel and DOCX packages' path repositories pin core (and DOCX) to the current minor's `x-dev` version (`options.versions` in its `composer.json`), so it
+The Laravel, DOCX and PPTX packages' path repositories pin core (and, in Laravel, DOCX and PPTX) to the current minor's `x-dev` version (`options.versions` in its `composer.json`), so it
 resolves on any branch or detached checkout. Bump that pin together with core's `branch-alias` and the `quoin/*`
 requirements when the minor version changes.
 
@@ -67,6 +70,7 @@ Several tests compare output with approved copies kept in the repository:
 | PDF bytes, as sha256 hashes | `packages/core/tests/Feature/golden/pdf.json`, `packages/laravel/tests/Feature/golden/pdf.json` | `UPDATE_GOLDEN=1 vendor/bin/phpunit --filter GoldenBytesTest` |
 | HTML, canonicalized | `packages/core/tests/Html/golden` | `UPDATE_HTML_GOLDEN=1 vendor/bin/phpunit tests/Html` |
 | Word XML parts, canonicalized | `packages/docx/tests/golden` | `UPDATE_DOCX_GOLDEN=1 vendor/bin/phpunit --filter GoldenDocxTest` |
+| Slides of a few documents, canonicalized | `packages/pptx/tests/golden` | `UPDATE_PPTX_GOLDEN=1 vendor/bin/phpunit --filter GoldenSlidesTest` |
 
 They catch changes nobody meant to make. They are not a promise to users: the output of a document can change in
 any release (see the compatibility page, `site/src/guide/compatibility.md`). So expect them to change, and refresh
@@ -135,7 +139,7 @@ The docs gallery's images come from the small documents in `site/gallery/sources
 ## Working on Phactorial alongside Quoin
 
 Quoin installs `phactorial/phactorial` from Packagist. To test a Phactorial change without releasing it, point a
-package at the sibling checkout. From `packages/core` (and likewise `packages/laravel` or `packages/docx`):
+package at the sibling checkout. From `packages/core` (and likewise `packages/laravel`, `packages/docx` or `packages/pptx`):
 
 ```bash
 composer config repositories.phactorial '{"type":"path","url":"../../../phactorial/packages/core","options":{"symlink":true,"versions":{"phactorial/phactorial":"0.18.x-dev"}}}'
@@ -154,25 +158,25 @@ Never commit this entry.
 ## Releasing
 
 Releases are tag-driven. Packagist reads one `composer.json` per repository, so each package is mirrored into its own
-read-only split repository: `One-Learning-Community/quoin-core`, `One-Learning-Community/quoin-laravel` and `One-Learning-Community/quoin-docx`.
+read-only split repository: `quoin-core`, `quoin-laravel`, `quoin-docx` and `quoin-pptx`, all under `One-Learning-Community`.
 Never commit to the split repos directly; they are overwritten on every split.
 
 | Workflow | Trigger | Does |
 |---|---|---|
-| `core.yml`, `laravel.yml`, `docx.yml` | push to `main`, pull requests | tests, PHPStan, benchmark gate (core), OOXML schema check and LibreOffice renders (docx) |
+| `core.yml`, `laravel.yml`, `docx.yml`, `pptx.yml` | push to `main`, pull requests | tests, PHPStan, benchmark gate (core), OOXML schema check and LibreOffice renders (docx, pptx) |
 | `split.yml` | push to `main` | mirrors `packages/*` to the split repos (their `dev-main`) |
 | `release.yml` | tag `vX.Y.Z` | every suite, CHANGELOG check, split + tag every package, GitHub release |
 
 ### One-time setup
 
 1. Create a fine-grained personal access token (resource owner `One-Learning-Community`) with
-   **Contents: read and write** on `quoin-core`, `quoin-laravel` and `quoin-docx` only, and save it as the
+   **Contents: read and write** on `quoin-core`, `quoin-laravel`, `quoin-docx` and `quoin-pptx` only, and save it as the
    `SPLIT_TOKEN` Actions secret on `One-Learning-Community/quoin`. Without it `split.yml` skips with a notice
    and `release.yml` fails at the split step.
 2. Each split repo must exist with at least one commit (a README is enough) before the first split: the split
    action can't push to an empty repository.
 3. Once the split repos have content, submit them at https://packagist.org/packages/submit (`quoin-core`
-   first, since the others require it, then `quoin-laravel` and `quoin-docx`). Packagist's GitHub integration keeps them updated on new pushes and tags.
+   first, since the others require it, then `quoin-docx`, `quoin-pptx` and `quoin-laravel`). Packagist's GitHub integration keeps them updated on new pushes and tags.
 
 ### Each release
 
@@ -180,13 +184,13 @@ Never commit to the split repos directly; they are overwritten on every split.
 2. In `CHANGELOG.md` rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD` (`release.yml` refuses a missing or
    still-unreleased section), and add a fresh `## [Unreleased]` above it.
 3. If the minor version changed, bump the `extra.branch-alias` of core, the `versions` pin in the path repos
-   (Laravel's and DOCX's for core, and Laravel's for `quoin/docx`), and the requirements: the Laravel and DOCX
-   packages' `quoin/core`, and Laravel's `quoin/docx`, each as `~X.Y.0`. Only core carries a branch-alias.
+   (everyone's for core, and Laravel's for `quoin/docx` and `quoin/pptx`), and the requirements: every package's
+   `quoin/core`, and Laravel's `quoin/docx` and `quoin/pptx`, each as `~X.Y.0`. Only core carries a branch-alias.
    Internals one package uses from another change only in a minor release. If a patch must change one, raise
-   the floor in every package (`~X.Y.Z`). All three packages require `phactorial/phactorial` at `^1.0`, which
+   the floor in every package (`~X.Y.Z`). All the packages require `phactorial/phactorial` at `^1.0`, which
    needs no bump per minor; it changes only if the packages adopt a new Phactorial major.
 4. Commit, then tag from `main`: `git tag -s vX.Y.Z -m "Quoin X.Y.Z" && git push origin main vX.Y.Z`.
-5. Verify in a scratch project: `composer require quoin/core quoin/laravel quoin/docx`, then render one
+5. Verify in a scratch project: `composer require quoin/core quoin/laravel quoin/docx quoin/pptx`, then render one
    document with each.
 
 The Laravel package's `repositories` and `minimum-stability` entries exist for monorepo development. Composer

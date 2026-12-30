@@ -24,10 +24,16 @@ use Quoin\Value\Color;
  */
 final class BaconQrSvg
 {
+    /** Whether the optional bacon/bacon-qr-code is installed. */
+    public static function available(): bool
+    {
+        return class_exists(ImageRenderer::class);
+    }
+
     /** @throws MissingPackage when bacon/bacon-qr-code is not installed */
     public static function require(): void
     {
-        if (!class_exists(ImageRenderer::class)) {
+        if (!self::available()) {
             throw MissingPackage::for('Styled QR codes', 'bacon/bacon-qr-code', plural: true);
         }
     }

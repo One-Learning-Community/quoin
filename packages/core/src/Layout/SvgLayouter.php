@@ -29,7 +29,7 @@ final class SvgLayouter implements Layouter
         $svg = $node->document();
         $this->warnUnsupported($node, $engine->context());
 
-        $size = ReplacedBox::size($style, $c, $svg->widthPt, $svg->heightPt);
+        $size = ReplacedBox::size($style, $c, $svg->widthPt, $svg->heightPt, $engine);
         if ($size === null) {
             return LayoutResult::doesNotFit();
         }

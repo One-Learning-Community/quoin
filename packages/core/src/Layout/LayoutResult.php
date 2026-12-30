@@ -11,6 +11,8 @@ final readonly class LayoutResult
         public Status $status,
         public ?Fragment $fragment,
         public ?BreakToken $token,
+        /** The break a DoesNotFit is because of, when the node starts with one that only the top of a page honors. */
+        public ?ForcedBreak $at = null,
     ) {
     }
 
@@ -24,8 +26,8 @@ final readonly class LayoutResult
         return new self(Status::Partial, $fragment, $token);
     }
 
-    public static function doesNotFit(): self
+    public static function doesNotFit(?ForcedBreak $at = null): self
     {
-        return new self(Status::DoesNotFit, null, null);
+        return new self(Status::DoesNotFit, null, null, $at);
     }
 }

@@ -91,7 +91,7 @@ final class ColumnFlowLayouter implements Layouter
     {
         $first = $this->columnsAt($node, $style, $spec, $c, $c->height, $c->fresh, $token, $engine);
         if ($first['status'] === Status::DoesNotFit) {
-            return LayoutResult::doesNotFit();
+            return LayoutResult::doesNotFit($first['at']);
         }
         if ($first['status'] === Status::Partial) {
             return LayoutResult::partial(self::assemble($spec, $c->width, $first['columns']), $first['token'] ?? new BreakToken());
@@ -129,7 +129,7 @@ final class ColumnFlowLayouter implements Layouter
     /**
      * The columns laid out at $height (null = unbounded), from $token.
      *
-     * @return array{status: Status, columns: list<array{x: float, fragment: Fragment}>, token: ?BreakToken}
+     * @return array{status: Status, columns: list<array{x: float, fragment: Fragment}>, token: ?BreakToken, at: ?ForcedBreak}
      */
     private function columnsAt(Node $node, ComputedStyle $style, ColumnSpec $spec, Constraints $c, ?float $height, bool $fresh, ?BreakToken $token, LayoutEngine $engine): array
     {
@@ -139,15 +139,28 @@ final class ColumnFlowLayouter implements Layouter
         $next = $token;
 
         foreach ($boxes as $i => $box) {
-            $res = $engine->blockLayouter()->layout($node, $style, new Constraints($box['width'], $height, $fresh), $next, $engine);
+            // Every column is as fresh as the flow is for its content. Only a break reads where the top of the page is:
+            // a column after the first is the top of its column, and not the top of the page.
+            $room = $i === 0
+                ? new Constraints($box['width'], $height, $fresh, columnTop: $c->columnTop, pageTop: $c->pageTop)
+                : new Constraints($box['width'], $height, $fresh, columnTop: true, pageTop: false);
+            $res = $engine->blockLayouter()->layout($node, $style, $room, $next, $engine);
             if ($res->status === Status::DoesNotFit || $res->fragment === null) {
-                return $i === 0
-                    ? ['status' => Status::DoesNotFit, 'columns' => [], 'token' => null]
-                    : ['status' => Status::Partial, 'columns' => $placed, 'token' => $next ?? new BreakToken()];
+                // What the flow hands up is a page break at most: a column break has nowhere else to go.
+                $at = $res->at === ForcedBreak::Column ? ForcedBreak::Page : $res->at;
+                if ($i === 0) {
+                    return ['status' => Status::DoesNotFit, 'columns' => [], 'token' => null, 'at' => $at];
+                }
+                $next ??= new BreakToken();
+                if ($at !== null) {
+                    // The column starts with a page break: the page ends here, and that is not for lack of room.
+                    $next = new BreakToken($next->index, $next->child, $next->parallel, $next->headerPending, $at);
+                }
+                return ['status' => Status::Partial, 'columns' => $placed, 'token' => $next, 'at' => null];
             }
             $placed[] = ['x' => $box['x'], 'fragment' => $res->fragment];
             if ($res->status === Status::Complete || $res->token === null) {
-                return ['status' => Status::Complete, 'columns' => $placed, 'token' => null];
+                return ['status' => Status::Complete, 'columns' => $placed, 'token' => null, 'at' => null];
             }
             $next = $res->token;
             if ($next->forced === ForcedBreak::Page || $i === $last) {
@@ -155,7 +168,7 @@ final class ColumnFlowLayouter implements Layouter
                 if ($next->forced === ForcedBreak::Column) {
                     $next = new BreakToken($next->index, $next->child, $next->parallel, $next->headerPending, ForcedBreak::Page);
                 }
-                return ['status' => Status::Partial, 'columns' => $placed, 'token' => $next];
+                return ['status' => Status::Partial, 'columns' => $placed, 'token' => $next, 'at' => null];
             }
         }
 

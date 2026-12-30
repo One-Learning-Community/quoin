@@ -35,7 +35,7 @@ final class BoxGeometry
         }
         $ctx = $engine->context();
         // Only what the content needs: a table measures a cell at more than one height before it settles.
-        $message = sprintf('content is taller than its height or max-height allows (it needs %.2fpt)', $needed);
+        $message = sprintf('content is taller than its height or max-height allows (it needs %.2fpt)', $needed * $ctx->scale());
         if ($ctx->quiet) {
             $ctx->holdBack();
         } elseif ($ctx->overflow === OverflowMode::Throw) {

@@ -4,7 +4,7 @@ Most documents carry something a user typed, such as a name, a comment or a past
 
 ## Safe for user content
 
-- **Text.** Text in `Text`, `Span`, table cells, code blocks and Blade tags is written as text in every format. It's escaped in HTML and Word, so markup in it shows as characters. Invalid UTF-8 is replaced with U+FFFD and reported.
+- **Text.** Text in `Text`, `Span`, table cells, code blocks and Blade tags is written as text in every format. It's escaped in HTML, Word, and PowerPoint, so markup in it shows as characters. Invalid UTF-8 is replaced with U+FFFD and reported.
 - **Rich text.** `Markup::html()` and `<x-doc::markup>` are made for pasted and stored HTML. Here's what they do with it:
   - `script`, `style`, `template`, `head`, `noscript`, `object` and `embed` are removed with their content.
   - `iframe`, `video` and `audio` become a link to their source.
@@ -15,7 +15,7 @@ Most documents carry something a user typed, such as a name, a comment or a past
   - The conversion never throws for its content.
 - **Links.** `Link::to()` and `Span::link()` accept the same links and throw `InvalidValue` for any other, so a `javascript:` link from a user can't reach the document.
 - **Equations.** TeX and MathML input have limits on size, nesting and macro expansion. They're listed under [MathML input](./equations.md#mathml-input) and [TeX input](./equations.md#tex-input). A formula that goes past a limit is drawn as far as it got, with a note. It never throws.
-- **SVG in PDF and Word.** The SVG reader never loads external files or DTDs. It refuses a document that declares entities, one over 10 MB, and one that would take too long to draw. Scripts and event handlers are removed. The same holds in HTML export while `inlineSvgs` is off, which is the default, because each SVG is then written as an image.
+- **SVG in PDF, Word, and PowerPoint.** The SVG reader never loads external files or DTDs. It refuses a document that declares entities, one over 10 MB, and one that would take too long to draw. Scripts and event handlers are removed. The same holds in HTML export while `inlineSvgs` is off, which is the default, because each SVG is then written as an image.
 - **QR codes.** A code holds any string. Text longer than a code can hold throws `InvalidValue`.
 - **Setter values.** A value out of range, such as a negative width or a size that isn't a finite number, throws `InvalidValue` when the setter is called. So a number taken from a request fails early and doesn't break the layout.
 
@@ -25,6 +25,7 @@ Most documents carry something a user typed, such as a name, a comment or a past
 - **Paths in Blade.** The `src` of `<x-doc::image>`, `<x-doc::svg>` and `<x-doc::pdf-page>`, and a page's `template`, are paths. A relative path stays inside `quoin.image_path` (`public_path()` when it isn't set). An absolute path, or a stream wrapper such as `file://` or `phar://`, is read as given. Blade attributes reach the tags unescaped, so never bind user input to one of these.
 - **Inline SVG in HTML.** With `inlineSvgs` on, each SVG becomes part of the page. Its links, including `javascript:` links, are kept, and it can make the browser fetch external resources. See [Inline SVGs](./html-export.md#inline-svgs). Leave the option off for SVGs that users upload.
 - **PDF templates.** The PDF library reads a page template and draws it as it is. Use templates you made or chose.
+- **PowerPoint templates.** The masters, layouts, and theme of a [template](./powerpoint-export.md#your-own-template) are copied into the file. Use templates you made or chose, never an upload.
 - **Fonts.** Font files are parsed and embedded. Use fonts you chose.
 
 ## Image size

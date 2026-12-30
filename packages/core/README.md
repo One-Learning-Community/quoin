@@ -9,7 +9,7 @@ This is a page layout engine for modern PHP that writes PDFs. You build a docume
 
 **Documentation:** [one-learning-community.github.io/quoin](https://one-learning-community.github.io/quoin/guide/)
 
-> **Status: 1.0.** The public API won't break before 2.0. Minor versions add features and patch versions fix bugs. Using Laravel? See
+> **Status: 1.1.** The public API won't break before 2.0. Minor versions add features and patch versions fix bugs. Using Laravel? See
 > [`quoin/laravel`](../laravel) for the Blade front end of this same engine.
 
 ## Requirements
@@ -49,10 +49,10 @@ These are the pieces you build a document from.
 | Element | Purpose |
 |---|---|
 | `Document::make(Page ...)` | The root. It holds the metadata: `title`, `author`, `subject`, `keywords`, `lang` and `createdAt`. |
-| `Page::a4()` (also `a3 a5 a6 letter legal`, `size($w, $h)`, and `named()` for those plus `a0 a1 a2 b4 b5 tabloid executive`) | A page. Its methods are `landscape()`, `margin()`, `header()`, `footer()`, `background()`, `overlay()` and `body()`. `Page::template($pdfPage)` sizes a page from a [PDF template](#pdf-templates). |
-| `Row::make(...)`, `Column::make(...)` | Flex containers. A row is horizontal and a column is vertical. |
+| `Page::a4()` (also `a3 a5 a6 letter legal`, `size($w, $h)`, and `named()` for those plus `a0 a1 a2 b4 b5 tabloid executive`) | A page. Its methods are `landscape()`, `margin()`, `header()`, `footer()`, `background()`, `overlay()` and `body()`. `fitContent()` shrinks a body that is too long until it fits on one page. `notes()` and `slideLayout()` are for [PowerPoint](#word-and-powerpoint-export). `Page::template($pdfPage)` sizes a page from a [PDF template](#pdf-templates). |
+| `Row::make(...)`, `Column::make(...)` | Flex containers. A row is horizontal and a column is vertical. `fitContent()` shrinks what's in one until it fits the container's height. |
 | `Spacer::flex()`, `Spacer::fixed($length)` | A flexible or a fixed gap. |
-| `Text::make()`, `h1`-`h4`, `p`, `markup()`, `spans()` | Text, with inline spans. |
+| `Text::make()`, `h1`-`h4`, `p`, `markup()`, `spans()` | Text, with inline spans. `fitContent()` shrinks a text until it fits on one line, or on as many as you allow. |
 | `Image::file()`, `bytes()` | PNG and JPEG images, plus WebP, GIF, BMP and AVIF with `ext-gd`. `fit()` picks how the image fills its box. An image shrinks to fit the page width. An image taller than an empty page shrinks to fit it, unless you set its height yourself. |
 | `Svg::file()`, `fromString()` | An [SVG](#svg) drawn as vector paths, sized like an image. |
 | `PdfPage::file()`, `bytes()` | A page of an existing [PDF](#pdf-templates), drawn as it is and sized like an image. |
@@ -62,7 +62,7 @@ These are the pieces you build a document from.
 | `Link::to($uri, ...$children)` | A clickable region around its children. |
 | `Table::make()` | A table that knows about pages. |
 | `PageNumber::make('Page {page} of {total}')` | The page number and the page count. |
-| `PageBreak::make()` | A forced page break. |
+| `PageBreak::make()` | A forced page break. It also works in a column of a row and in a table cell. |
 | `ColumnFlow::make(...)`, `ColumnBreak::make()` | Text set in columns, like Word's. A `ColumnBreak` sends what follows to the next column. |
 | `Equation::of(...)` | A block [equation](https://one-learning-community.github.io/quoin/guide/equations), built with `Phactorial\Math` nodes. Use `Span::math()` for one inside a line. |
 | `Card`, `Callout`, `Blockquote`, `Section`, `Field`, `ChoiceList`, `KeyValueList`, `Badge`, `Stat`, `Totals`, `Signature`, `CodeBlock` | [Decorators](https://one-learning-community.github.io/quoin/guide/decorators) (in `Quoin\Decorator`). These are ready-made pieces that take their look from the theme. |
@@ -619,9 +619,33 @@ A full page gets one `<link rel="stylesheet">` per stylesheet in `<head>`. A fra
 
 **Limits.** The font stylesheets are built from the families and weights the document uses. Google rejects the stylesheet of a family it doesn't have, or of a weight it doesn't offer, and the browser then falls back silently. The library can't see that, because it never fetches the stylesheet.
 
-## Word export
+## Fitting content
+
+A certificate or a slide has to stay on one page, however long its text is. `fitContent()` makes content smaller until it fits, down to the smallest scale you give it (0.7 if you don't). It works on a page, on a text, and on a box with a height:
+
+```php
+use Quoin\{Column, Document, Page, Text};
+use function Quoin\{in, pt};
+
+$document = Document::make(
+    Page::letter()->landscape()->margin(in(1))->fitContent(0.6, minText: pt(9))->body(
+        Text::make('Maximiliana Featherstonehaugh-Cholmondeley')->size(pt(48))->fitContent(0.5),
+        Column::make(Text::p(str_repeat('A description of the course. ', 40)))->height(in(1.5))->fitContent(0.5),
+    ),
+);
+
+foreach ($document->toPdf()->pages() as $page) {
+    // $page->count is how many pages it became, and $page->scale is how small it got.
+}
+```
+
+[Fitting content on one page](https://one-learning-community.github.io/quoin/guide/pages.html#fitting-content-on-one-page) has the details.
+
+## Word and PowerPoint export
 
 The optional [`quoin/docx`](../docx/README.md) package exports any document as a Word file: `$document->export(new \Quoin\Docx\DocxExporter())->save('invoice.docx')`. Word, LibreOffice and Google Docs work out the page breaks themselves. Anything Word can't show is reported, as with HTML export.
+
+The optional [`quoin/pptx`](../pptx/README.md) package exports it as PowerPoint slides, one per page: `$document->export(new \Quoin\Pptx\PptxExporter())->save('lesson.pptx')`. `Page::notes()` adds speaker notes to a slide, and `Page::slideLayout()` picks a layout from your own template.
 
 ## Font cache
 

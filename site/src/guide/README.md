@@ -2,13 +2,14 @@
 
 Quoin (pronounced "coin") is a document library for PHP 8.4+. The name comes from printing: a quoin is the wedge a printer drove in to lock type into the page.
 
-You describe a document as a tree of components: pages, rows, columns, text and tables. The library lays the document out, splits it into pages, and writes it as a PDF, a Word file or HTML.
+You describe a document as a tree of components: pages, rows, columns, text and tables. The library lays the document out, splits it into pages, and writes it as a PDF, a Word file, a PowerPoint file, or HTML.
 
-It comes as three packages. It also uses [Phactorial](https://one-learning-community.github.io/phactorial/) for equations, which [Equations](./equations.md) covers.
+It comes as four packages. It also uses [Phactorial](https://one-learning-community.github.io/phactorial/) for equations, which [Equations](./equations.md) covers.
 
 - **`quoin/core`** is the layout engine and a fluent PHP API. It doesn't need a framework.
 - **`quoin/laravel`** adds Blade components on top. Every `<x-doc::*>` tag builds a core component, so a Blade view and the PHP API describe exactly the same document.
 - **`quoin/docx`** writes Word (`.docx`) files. It needs `ext-zip`. See [Word export](./word-export.md).
+- **`quoin/pptx`** writes PowerPoint (`.pptx`) files. It needs `ext-zip`. See [PowerPoint export](./powerpoint-export.md).
 
 ## Why another PDF library?
 
@@ -27,7 +28,7 @@ This library sits in between. Its layout model is a small subset of flexbox, and
 3. When a page fills up, the engine splits whatever can be split. Paragraphs split between lines, tables between rows, and boxes between their children. It respects keep-together and keep-with-next as it goes.
 4. The result is a list of shapes, text and links. A thin adapter writes that list out as a PDF using [`dskripchenko/php-pdf`](https://github.com/dskripchenko/php-pdf).
 
-The HTML and Word exporters work from the same tree, so one document produces all three formats.
+The HTML and Word exporters work from the same tree, not from the page layout. PowerPoint export uses both: the layout says where things go on a slide, and the tree says what they are. So one document produces all four formats.
 
 ## Built on php-pdf
 
@@ -48,6 +49,7 @@ A few things aren't supported yet:
 - Right-to-left paragraphs. A right-to-left name inside a left-to-right document works.
 - Hyphenation.
 - Fillable form fields (AcroForms). Filling in an existing PDF does work: [PDF templates](./pages.md#filling-in-an-existing-pdf) place your content on a page of another PDF.
+- Animations and transitions in PowerPoint files.
 
 Signing and merging aren't built in, but php-pdf can do both to a PDF you've generated. See [Passwords, signatures and merging](./passwords-and-signatures.md).
 
@@ -59,3 +61,4 @@ Signing and merging aren't built in, but php-pdf can do both to a PDF you've gen
 - [Layout](./layout.md#column-flow) covers rows, columns and text set in several columns.
 - [Equations](./equations.md) covers formulas, on their own line and inside text.
 - [Word export](./word-export.md) turns the same document into an editable Word file.
+- [PowerPoint export](./powerpoint-export.md) turns each page into a slide.
