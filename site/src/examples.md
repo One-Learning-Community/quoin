@@ -38,7 +38,7 @@ This table says what each document shows and links to both versions of its sourc
 
 ## What they look like
 
-Each card shows the PDF. You can download the Word file to see the same document as editable text in Word, LibreOffice or Google Docs.
+Each card shows the PDF. You can download the Word file to see the same document as editable text in Word, LibreOffice or Google Docs. For slides, see [the deck in the PowerPoint guide](/guide/powerpoint-export.md#a-small-deck).
 
 <div class="example-gallery">
   <figure class="example-card">
@@ -97,6 +97,10 @@ php examples/html/render.php
 # The same documents as Word (all but the certificate): writes examples/docx/<name>.docx
 (cd packages/docx && composer install)
 php examples/docx/render.php
+
+# A slide deck: writes examples/pptx/deck.pptx and deck.pdf (needs ext-gd)
+(cd packages/pptx && composer install)
+php examples/pptx/render.php
 
 # Blade: writes examples/laravel/<name>.pdf and .html
 (cd packages/laravel && composer install)

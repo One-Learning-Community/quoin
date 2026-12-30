@@ -14,7 +14,7 @@ A bad value, such as a negative width or an `opacity` of 2, throws `InvalidValue
 The tables below use three kinds of value:
 
 - **Lengths** can be `pt`, `mm`, `cm`, `in` or `px`. They can also be relative to the element, with `em` for its font size and `lh` for its line height.
-- **Colors** are Tailwind palette names like `slate-500`, hex codes, or `rgb()` and `rgba()`.
+- **Colors** are Tailwind palette names like `slate-500`, hex codes, or `rgb()` and `rgba()`. `accent-1` to `accent-6` are [accent colors](/guide/powerpoint-export.md#colors) that a PowerPoint template can replace.
 - **Booleans** can be written on their own (`bold`) or as `true`, `1`, `false` or `0`.
 
 ## Box

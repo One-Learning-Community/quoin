@@ -4,7 +4,7 @@ The packages follow [Semantic Versioning](https://semver.org/).
 
 ## The promise
 
-The current version is 1.0. A breaking change to the public API waits for the next major version (2.0). Minor versions add features, and patch versions fix bugs. If you require `^1.0`, Composer takes every 1.x release and nothing past it. The [changelog](https://github.com/One-Learning-Community/quoin/blob/main/CHANGELOG.md) lists every change.
+The current version is 1.1. A breaking change to the public API waits for the next major version (2.0). Minor versions add features, and patch versions fix bugs. If you require `^1.0`, Composer takes every 1.x release and nothing past it. The [changelog](https://github.com/One-Learning-Community/quoin/blob/main/CHANGELOG.md) lists every change.
 
 Before 1.0, a 0.x minor version could change the API. You don't need to change any code to upgrade from 0.23 to 1.0.
 
@@ -18,7 +18,7 @@ Please report security problems privately, as the [security policy](https://gith
 
 `quoin/core`, `quoin/laravel`, `quoin/docx`, and `quoin/pptx` share one version number and are released together. Word export, PowerPoint export, and the Blade package use parts of the core that aren't public, so you need the same minor version of each.
 
-Composer enforces this for you. `quoin/docx`, `quoin/pptx`, and `quoin/laravel` pin `quoin/core` with a tilde, such as `~1.0.0`, so the minors stay aligned. A patch release can move forward on its own. A minor release needs all of them. If a patch ever has to change something one package uses from another, every package raises its minimum patch version (`~1.0.3`).
+Composer enforces this for you. `quoin/docx`, `quoin/pptx`, and `quoin/laravel` pin `quoin/core` with a tilde, such as `~1.1.0`, so the minors stay aligned. A patch release can move forward on its own. A minor release needs all of them. If a patch ever has to change something one package uses from another, every package raises its minimum patch version (`~1.1.3`).
 
 Equations come from `phactorial/phactorial`, which has its own version line and its own releases. The packages require `^1.0`, and Phactorial makes no breaking changes within 1.x, so any later 1.x release fits.
 
@@ -39,10 +39,11 @@ Equations come from `phactorial/phactorial`, which has its own version line and 
 - **Anything marked `@internal`.** These can change in any release, including a patch. Editors such as PhpStorm warn when you use them.
 - **The engine.** The layout engine (`Quoin\Layout`), the tree walk (`Quoin\Tree`), the HTML writer and the text layout classes are internal. The HTML export's font sources (`FontSource`, `GoogleFonts`, `LocalFonts` and the types they use) are public.
 - **Custom exporters.** You export through `toPdf()`, `toHtml()`, `export(new DocxExporter())`, and `export(new PptxExporter())`, which are covered. `Exporter` is a public type for hints, but writing your own isn't supported.
-- **The packages' own classes behind the public API.** The Blade tags, Artisan commands and preview routes are covered, but the PHP classes that implement them aren't. Nor are the Word export's internals.
+- **The packages' own classes behind the public API.** The Blade tags, Artisan commands and preview routes are covered, but the PHP classes that implement them aren't. Nor are the internals of the Word and PowerPoint exports.
 - **Custom backends.** The `Quoin\Backend` interfaces and the `Quoin\Paint` display list are internal. The built-in PDF writer is the only backend. That leaves room to add things like tagged PDF without a breaking change.
-- **Exact output.** The PDF, HTML and Word files a document produces can differ between versions. A bug fix can move a line or a page break, and the bytes of the files change too. Two things do hold: content isn't dropped without a warning, and a fix that changes layout is listed in the changelog.
+- **Exact output.** The PDF, HTML, Word, and PowerPoint files a document produces can differ between versions. A bug fix can move a line or a page break, and the bytes of the files change too. Two things do hold: content isn't dropped without a warning, and a fix that changes layout is listed in the changelog.
 - **Word layout.** Word, LibreOffice and Google Docs lay out a Word file themselves, so page breaks in a Word file can differ from the PDF.
+- **Line breaks in PowerPoint.** The boxes on a slide are where the PDF has them, but PowerPoint breaks the lines of a paragraph itself.
 
 ## Requirements
 

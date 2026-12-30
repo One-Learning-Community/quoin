@@ -45,9 +45,11 @@ Quoin lays the pages out as it does for a PDF, and places everything where the P
 - A box with a background or border is grouped with what's inside it, so a card moves as one.
 - Links work, and the entries of a table of contents jump to their slides.
 
-Content that doesn't fit on its slide continues on another one.
+Content that doesn't fit on its slide continues on another one. To keep it on one slide, use `Page::fitContent()`, which makes the content smaller until it fits.
 
 Pages can have speaker notes (`Page::notes()`), which no other format shows. To use your own PowerPoint template's look, pass `new PptxOptions(template: 'school.potx')`.
+
+Text without a color of its own takes the template's, and `accent-1` to `accent-6` are its accent colors.
 
 Fonts are named, not embedded, so the reader's computer supplies them.
 

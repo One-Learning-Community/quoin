@@ -82,7 +82,7 @@ Route::get('/invoices/{invoice}/pdf', function (Invoice $invoice) {
 | `->store($path, 's3')` | Writes the file to one of your [filesystem disks](./recipes.md#keep-documents-on-s3-or-any-disk). |
 | `->toString()` | Returns the PDF as a string. |
 
-## Word and HTML
+## Word, PowerPoint, and HTML
 
 If people need to edit the document, you can give them a Word file made from the same view. Install the Word package:
 

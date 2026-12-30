@@ -1,6 +1,6 @@
 # Equations
 
-You can put mathematics in a document, and it works in the PDF, HTML and Word exports. You build a formula from a few pieces. Then you put it on its own line or inside a line of text. Each export writes it in its own native form. In a PDF, the letters and digits of an equation are real text you can select. In Word, the equations are live Word equations that stay editable.
+You can put mathematics in a document, and it works in the PDF, HTML, Word, and PowerPoint exports. You build a formula from a few pieces. Then you put it on its own line or inside a line of text. Each export writes it in its own native form. In a PDF, the letters and digits of an equation are real text you can select. In Word and PowerPoint, they're live equations that stay editable.
 
 ![The quadratic formula, typeset](/guide/equation-quadratic.png)
 
@@ -392,7 +392,7 @@ These fonts are rejected with `Phactorial\Exception\UnsupportedFont`, which name
 
 A PDF embeds a CFF font whole, which adds a few hundred KB for a large font. See [Fonts](./fonts.md#the-math-font).
 
-The font you choose applies to the PDF and HTML exports. Word equations always use Cambria Math.
+The font you choose applies to the PDF and HTML exports. Word and PowerPoint equations always use Cambria Math.
 
 If the math font has no glyph for a character, such as a CJK ideograph or an emoji, the character is drawn with the document's [fallback fonts](./fonts.md#fallback-fonts).
 

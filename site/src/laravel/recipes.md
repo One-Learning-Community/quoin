@@ -104,6 +104,47 @@ Action::make('pdf')
 
 `streamDownload()` names the file the way `download()` does and works from routes and controllers too. The document renders when the response is sent.
 
+## Make a certificate that always fits
+
+A name or a course title can be longer than you planned for. With `fit-content`, a long name gets smaller until it's on one line, and the page's content gets smaller until it's on one page:
+
+```blade
+<x-doc::page size="letter" orientation="landscape" margin="1in" fit-content="0.7">
+  <x-doc::text size="16pt" align="center">This certifies that</x-doc::text>
+  <x-doc::text size="48pt" bold align="center" fit-content="0.5">{{ $name }}</x-doc::text>
+  <x-doc::text size="16pt" align="center">has completed {{ $course }}</x-doc::text>
+</x-doc::page>
+```
+
+The numbers are the smallest scales you allow. If the content is still too long at that size, it goes on over a second page. You can check for that before you send the file:
+
+```php
+$pdf = Quoin::view('pdf.certificate', ['name' => $name, 'course' => $course])->pdf();
+
+foreach ($pdf->output()->pages() as $page) {
+    if ($page->spilled()) {
+        Log::warning("The certificate for {$name} takes {$page->count} pages.");
+    }
+}
+
+return $pdf->download('certificate.pdf');
+```
+
+The document is only rendered once, however many of these calls you make on `$pdf`. [Fitting content on one page](/guide/pages.md#fitting-content-on-one-page) has the rest of the options.
+
+## Slides for the teacher, a handout for the class
+
+One view can give you both. Write the speaker notes in the `notes` slot. Only the PowerPoint file has them, so the PDF is safe to hand out:
+
+```php
+$lesson = Quoin::view('slides.lesson', ['title' => $title, 'subtitle' => $subtitle, 'slides' => $slides]);
+
+$lesson->pptx()->store("lessons/{$id}/slides.pptx");   // with speaker notes
+$lesson->pdf()->store("lessons/{$id}/handout.pdf");    // without them
+```
+
+[PowerPoint export](/guide/powerpoint-export.md#a-small-deck) has a view like this one.
+
 ## Draw charts as SVG
 
 JavaScript chart libraries need a browser, so they can't draw into a PDF that's made on the server. Use SVG instead. An SVG is drawn into the PDF as shapes, not as a picture, so the chart stays sharp when it's printed or zoomed. Any PHP library that produces SVG markup will work. Pass its output to `<x-doc::svg :data="$svg" />`.
@@ -134,4 +175,4 @@ A Blade component can write a simple chart itself. This one draws a bar chart fr
 <x-bar-chart :data="['Jan' => 42, 'Feb' => 51, 'Mar' => 38, 'Apr' => 64]" />
 ```
 
-`{{ }}` escapes the labels, so a label with `&` or `<` in it can't break the markup. Text in the SVG is set in the document's fonts. [SVG](/guide/images-and-links.md#svg) lists what's drawn. Word export turns an SVG into a picture, which needs `rsvg-convert` or `ext-imagick`; see [SVG in Word](/guide/word-export.md#svg-in-word).
+`{{ }}` escapes the labels, so a label with `&` or `<` in it can't break the markup. Text in the SVG is set in the document's fonts. [SVG](/guide/images-and-links.md#svg) lists what's drawn. Word and PowerPoint exports draw an SVG into a picture, which needs `rsvg-convert` or `ext-imagick`; see [SVG in Word](/guide/word-export.md#svg-in-word).

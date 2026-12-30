@@ -188,7 +188,7 @@ Word shows PNG, JPEG, GIF and BMP as they are. Everything else is drawn into a p
 | Styled QR codes (shapes, eyes, colors, gradients) | drawn as in the PDF at 300 dpi | `ext-imagick` and `bacon/bacon-qr-code` |
 | SVG | drawn at 300 dpi, and nothing outside the file is loaded | `rsvg-convert` (recommended) or `ext-imagick` that reads SVG ([below](#svg-in-word)) |
 
-Only Word export uses Imagick. It uses it for styled QR codes, and for SVG when there's no `rsvg-convert`. PDF and HTML don't use it.
+Word export uses Imagick for styled QR codes, and for SVG when there's no `rsvg-convert`. [PowerPoint export](./powerpoint-export.md#pictures) does the same. PDF and HTML don't use it.
 
 #### SVG in Word
 

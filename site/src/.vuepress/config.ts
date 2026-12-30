@@ -12,7 +12,7 @@ const base = (process.env.DOCS_BASE ?? '/quoin/') as `/${string}/`
 export default defineUserConfig({
   lang: 'en-US',
   title: 'Quoin',
-  description: 'Paperwork without the sting. Page-aware PDF, Word, and HTML layout for PHP and Laravel, written in Blade or plain PHP.',
+  description: 'Paperwork without the sting. Page-aware PDF, Word, PowerPoint, and HTML layout for PHP and Laravel, written in Blade or plain PHP.',
   base,
 
   head: [

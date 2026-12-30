@@ -496,7 +496,7 @@ foreach ($output->pages() as $result) {
 }
 ```
 
-`$result->minimumReached` is true when the content was too long even at the smallest scale. `pages()` also works for pages without `fitContent()`: their scale is 1.
+`$result->minimumReached` is true when the content was too long even at the smallest scale. `pages()` also works for pages without `fitContent()`: their scale is 1. For Word and HTML it's empty, because Quoin doesn't lay out their pages.
 
 A page with `fitContent()` can't have a page break in its body. Give what follows the break a page of its own.
 
@@ -540,6 +540,8 @@ Sometimes something can't fit even on a fresh, empty page. Here are three exampl
 
 By default you get a `LayoutOverflow` exception that names the component, so you find out straight away.
 
+If the content is text that's only a little too long, [`fitContent()`](#fitting-one-text-or-one-box) can make it smaller instead.
+
 If you'd rather get the rest of the document, you can clip the oversized content and log a warning instead. A box with a height keeps its size and hides what doesn't fit, so nothing draws over the content below it:
 
 ```php
@@ -549,4 +551,6 @@ use Quoin\Export\PdfOptions;
 $options = new PdfOptions(overflow: OverflowMode::Clip, onWarning: fn (string $message) => error_log($message));
 ```
 
-In Laravel, set `overflow` in the config to `'throw'` or `'clip'`. The default is `null`, which throws in the `local` and `testing` environments and clips everywhere else. That way you see problems during development without breaking documents in production.
+`PptxOptions` has the same `overflow` option for [PowerPoint](./powerpoint-export.md#options).
+
+In Laravel, set `overflow` in the config to `'throw'` or `'clip'`. It applies to both. The default is `null`, which throws in the `local` and `testing` environments and clips everywhere else. That way you see problems during development without breaking documents in production.

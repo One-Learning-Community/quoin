@@ -64,7 +64,7 @@ Levels "b" and "u" don't need a language unless `tagged` is on. If the document 
 - **Imported PDF pages must comply themselves.** A [page template](./pages.md#filling-in-an-existing-pdf) or `PdfPage` is copied into the file as it is and never inspected. So a template with unembedded fonts, or with transparency in part 1, makes the result fail validation.
 - **Signing keeps conformance, with two catches.** php-pdf's signer appends an incremental update to the rendered file, so a PDF/A file is still PDF/A after [signing](./passwords-and-signatures.md#digital-signatures). The first catch is that a visible signature stamp needs an embedded font under PDF/A, and php-pdf throws a `LogicException` unless you set `SignatureAppearance::$font`. The second is that anything that rewrites the file afterwards, such as filling form fields without `incremental: true`, breaks both conformance and the signature.
 - **Merging breaks conformance.** Combining PDFs, as in [Merging and stamping](./passwords-and-signatures.md#merging-and-stamping), writes a new file, and the merger decides its metadata and structure. Validate the result. To include another PDF's pages in a PDF/A file, use a [page template](./pages.md#filling-in-an-existing-pdf) or `PdfPage`. Those pages must comply themselves.
-- **PDF export only.** Word and HTML exports ignore the option.
+- **PDF export only.** Word, PowerPoint, and HTML exports ignore the option.
 
 ## Checking your output
 

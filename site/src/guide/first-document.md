@@ -52,11 +52,11 @@ In plain PHP, `toPdf()` returns an `Output`. These are its methods:
 | `stream()` | Writes the PDF to the output buffer and returns the number of bytes. |
 | `mime()` | Returns the MIME type, such as `application/pdf`. |
 | `extension()` | Returns the file extension, such as `pdf`. |
-| `pages()` | Says how many pages each `Page` became, and [how much it was scaled](./pages.md#fitting-content-on-one-page). |
+| `pages()` | Says how many pages each `Page` became, and [how much it was scaled](./pages.md#fitting-content-on-one-page). For PDF and PowerPoint. It's empty for Word and HTML. |
 
-You can write the same document as Word or HTML. `export(new DocxExporter())` and `toHtml()` return the same kind of `Output`. See [Word export](./word-export.md) and [HTML export](./html-export.md).
+You can write the same document as Word, PowerPoint, or HTML. `export(new DocxExporter())`, `export(new PptxExporter())`, and `toHtml()` return the same kind of `Output`. See [Word export](./word-export.md), [PowerPoint export](./powerpoint-export.md), and [HTML export](./html-export.md).
 
-In Laravel, `Quoin::view($view, $data)` returns a pending document, and `->pdf()` on it returns a `PendingOutput`. `->docx()` gives you one for a [Word](./word-export.md) file, and `->html()->page()` or `->html()->fragment()` gives you one for [HTML](./html-export.md). These are the methods on a `PendingOutput`:
+In Laravel, `Quoin::view($view, $data)` returns a pending document, and `->pdf()` on it returns a `PendingOutput`. `->docx()` gives you one for a [Word](./word-export.md) file, `->pptx()` gives you one for a [PowerPoint](./powerpoint-export.md) file, and `->html()->page()` or `->html()->fragment()` gives you one for [HTML](./html-export.md). These are the methods on a `PendingOutput`:
 
 | Method | What it does |
 |---|---|
@@ -66,8 +66,9 @@ In Laravel, `Quoin::view($view, $data)` returns a pending document, and `->pdf()
 | `save($path)` | Writes the PDF to a local file. |
 | `store($path, $disk)` | Writes the PDF to a [storage disk](https://laravel.com/docs/filesystem). Leave out `$disk` to use the default one. |
 | `toString()` | Returns the PDF as a string. |
+| `output()` | Returns the core `Output`, for example to call `pages()` on it. |
 
-The filename defaults to `document.pdf`, or to `document.docx` and `document.html` for those formats. If you return a `PendingOutput` straight from a route, the PDF opens inline.
+The filename defaults to `document.pdf`, or to `document.docx`, `document.pptx`, and `document.html` for those formats. If you return a `PendingOutput` straight from a route, the PDF opens inline.
 
 You can mix the two styles. To send a document you built in PHP as a Laravel response, wrap it with `Quoin::make($document)->pdf()`. It works the other way too: `Quoin::view(...)->document()` returns the core `Document` that a Blade view built.
 

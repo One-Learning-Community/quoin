@@ -55,7 +55,113 @@ A PowerPoint file has one slide size for all its slides. It comes from the first
 
 Text sizes made for paper are small on a slide. Set larger ones in your [theme](./styles.md).
 
-If a page's content doesn't fit on its slide, it continues on another slide, as it continues on another page in a PDF. The export reports which page it was and how many slides it became. To keep a page on one slide, add [`fitContent()`](./pages.md#fitting-content-on-one-page), `fit-content` in Blade: it makes the content smaller until it fits. A single text or box [can have it too](./pages.md#fitting-one-text-or-one-box). The sizes in the file are the final ones, so nothing changes when someone edits the text.
+### When there's too much for one slide
+
+If a page's content doesn't fit on its slide, it continues on another slide, as it continues on another page in a PDF. The export reports which page it was and how many slides it became.
+
+To keep a page on one slide, add [`fitContent()`](./pages.md#fitting-content-on-one-page), or `fit-content` in Blade. It makes the content smaller until it fits. A single text or box [can have it too](./pages.md#fitting-one-text-or-one-box). The sizes in the file are the final ones, so PowerPoint doesn't resize the text when someone edits it.
+
+A box with a set height can't continue on another slide. If its content is too tall, the export throws `LayoutOverflow`, as a PDF does. To cut the content off with a warning instead, pass `new PptxOptions(overflow: OverflowMode::Clip)`. In Laravel, the `overflow` setting covers PDF and PowerPoint. See [Content that doesn't fit](./pages.md#content-that-doesn-t-fit).
+
+## A small deck
+
+This view makes a title slide, then one slide for each entry in `$slides`. It uses most of what this page and [Fitting content on one page](./pages.md#fitting-content-on-one-page) describe:
+
+- The theme sets text sizes that suit a slide.
+- Each slide has a number in its footer, and speaker notes.
+- `fit-content` makes a slide's text smaller when the slide has too many points, down to 60%, and never below 14pt.
+
+::: code-tabs#style
+@tab Laravel
+```blade
+{{-- resources/views/slides/lesson.blade.php --}}
+<x-doc::document title="{{ $title }}" :theme="['font_size' => 24, 'styles' => [
+    'h1' => ['font-size' => '40pt', 'bold' => true, 'color' => 'emerald-800', 'margin' => '0 0 20pt 0'],
+]]">
+  <x-doc::page size="13.333in 7.5in" margin="0.8in">
+    <x-doc::column height="5.9in" justify="center">
+      <x-doc::h1 size="60pt" fit-content>{{ $title }}</x-doc::h1>
+      <x-doc::text color="slate-500">{{ $subtitle }}</x-doc::text>
+    </x-doc::column>
+  </x-doc::page>
+
+  @foreach ($slides as $slide)
+    <x-doc::page size="13.333in 7.5in" margin="0.8in" fit-content="0.6" min-text="14pt">
+      <x-doc::h1>{{ $slide['title'] }}</x-doc::h1>
+      <x-doc::ul>
+        @foreach ($slide['points'] as $point)
+          <x-doc::li>{{ $point }}</x-doc::li>
+        @endforeach
+      </x-doc::ul>
+
+      <x-slot:footer>
+        <x-doc::page-number align="right" size="12pt" color="slate-500" />
+      </x-slot:footer>
+
+      <x-slot:notes>
+        <x-doc::text>{{ $slide['notes'] }}</x-doc::text>
+      </x-slot:notes>
+    </x-doc::page>
+  @endforeach
+</x-doc::document>
+```
+
+```php
+$slides = [
+    [
+        'title' => 'What a plant needs',
+        'points' => ['Light, usually from the sun', 'Water, taken up by the roots', /* … */],
+        'notes' => 'Ask what plants eat before you show this slide.',
+    ],
+    // …
+];
+
+return Quoin::view('slides.lesson', ['title' => 'How plants make food', 'subtitle' => 'Lesson 3 · Photosynthesis', 'slides' => $slides])
+    ->pptx()
+    ->download('lesson.pptx');
+```
+@tab PHP
+```php
+use Quoin\Pptx\PptxExporter;
+use Quoin\{Column, Document, ListNode, Page, PageNumber, Text};
+use Quoin\Style\{Style, ThemeOverride};
+use Quoin\Value\{Color, Edges};
+use function Quoin\{in, pt};
+
+// $title, $subtitle, and $slides hold the same data as in the Laravel tab.
+$slide = Page::size(in(13.333), in(7.5))->margin(in(0.8));
+
+$pages = array_map(
+    fn (array $s) => $slide
+        ->fitContent(0.6, minText: pt(14))
+        ->body(Text::h1($s['title']), ListNode::unordered(...$s['points']))
+        ->footer(PageNumber::make()->right()->size(pt(12))->color('slate-500'))
+        ->notes($s['notes']),
+    $slides,
+);
+
+$document = Document::make(
+    $slide->body(
+        Column::make(
+            Text::h1($title)->size(pt(60))->fitContent(),
+            Text::make($subtitle)->color('slate-500'),
+        )->height(in(5.9))->justify('center'),
+    ),
+    ...$pages,
+)->title($title)->theme(new ThemeOverride(fontSize: pt(24), styles: [
+    'h1' => Style::make(fontSize: pt(40), fontWeight: 700, color: Color::parse('emerald-800'), margin: Edges::of(pt(0), pt(0), pt(20), pt(0))),
+]));
+
+$document->export(new PptxExporter())->save('lesson.pptx');
+```
+:::
+
+<div class="example-gallery">
+  <figure class="example-card three-pages">
+    <div class="example-pages"><a :href="$withBase('/examples/lesson-1.png')"><img :src="$withBase('/examples/lesson-1.png')" alt="Slide 1: the title, How plants make food, and a subtitle" loading="lazy"></a><a :href="$withBase('/examples/lesson-2.png')"><img :src="$withBase('/examples/lesson-2.png')" alt="Slide 2: a title and three points at full size" loading="lazy"></a><a :href="$withBase('/examples/lesson-3.png')"><img :src="$withBase('/examples/lesson-3.png')" alt="Slide 3: a title and twelve points in smaller text, so they all fit" loading="lazy"></a></div>
+    <figcaption>The slides, pictured from the PDF of the same view. The last one has twelve points, so its text is at 82%. <a :href="$withBase('/examples/lesson.pptx')" download>PowerPoint</a></figcaption>
+  </figure>
+</div>
 
 ## What's on the slides
 
@@ -201,7 +307,17 @@ $document->export(new PptxExporter(), new PptxOptions(rsvgConvert: '/usr/bin/rsv
 ```
 :::
 
-`PptxOptions` takes the same `theme`, `fonts`, `onWarning`, and `strict` as `ExportOptions`. You can read its own settings back with `rsvgConvert()` and `template()`.
+## Options
+
+`PptxOptions` takes the same `theme`, `fonts`, `onWarning`, and `strict` as `ExportOptions`, and three settings of its own:
+
+| Option | In Laravel | What it does |
+|---|---|---|
+| `template` | `pptx.template`, or `->pptx(template: $path)` | The PowerPoint file whose [look the slides use](#your-own-template). |
+| `rsvgConvert` | `pptx.rsvg_convert`, which reads `QUOIN_RSVG_CONVERT` | The path of the program that draws the [picture beside an SVG](#pictures). |
+| `overflow` | `overflow` | What happens to [content too tall for its box](#when-there-s-too-much-for-one-slide): `OverflowMode::Throw` (the default) or `OverflowMode::Clip`. |
+
+You can read them back with `template()`, `rsvgConvert()`, and `overflow()`.
 
 ## What's different from the PDF
 

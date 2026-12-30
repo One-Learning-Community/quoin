@@ -44,7 +44,7 @@ You can also put a `Text` node inside a text tag, and it becomes part of the lin
 <x-doc::text><b>x </b><x-doc::node :node="$t" /><b> y</b></x-doc::text>
 ```
 
-If the whole document is built in PHP, pass it to `Quoin::make($document)`. You get the same `pdf()`, `docx()` and `html()` calls you'd get from a view.
+If the whole document is built in PHP, pass it to `Quoin::make($document)`. You get the same `pdf()`, `docx()`, `pptx()`, and `html()` calls you'd get from a view.
 
 ## Every call
 
@@ -76,9 +76,9 @@ Output formats:
 | `->html()` | Gives you the HTML. See [HTML export](/guide/html-export.md). |
 | `->document()` | Gives you the core `Document` object the view built, if you want to work with it in PHP. |
 
-On a PDF or Word file you can then call `download()`, `streamDownload()`, `inline()`, `save()`, `store()`, `toString()` or `attachment()`. The [quick start](./README.md#a-route) says what each one does. There's also `output()`, which gives you the core `Output` object if you need it in PHP.
+On a PDF, Word, or PowerPoint file you can then call `download()`, `streamDownload()`, `inline()`, `save()`, `store()`, `toString()` or `attachment()`. The [quick start](./README.md#a-route) says what each one does. There's also `output()`, which gives you the core `Output` object if you need it in PHP. Its `pages()` method says [how many pages each page became](/guide/pages.md#fitting-content-on-one-page).
 
-If you don't pass a filename, you get `document.pdf`, `document.docx` or `document.html`, depending on the format.
+If you don't pass a filename, you get `document.pdf`, `document.docx`, `document.pptx`, or `document.html`, depending on the format.
 
 ## Attaching to mail
 
@@ -99,7 +99,7 @@ return (new MailMessage)
     ->attach(Quoin::view('pdf.invoice', ['invoice' => $invoice])->pdf());
 ```
 
-The document is generated once, when Laravel builds the mail. The attachment is called `document.pdf`, `document.docx` or `document.html` unless you name it, and it gets the right MIME type.
+The document is generated once, when Laravel builds the mail. The attachment is called `document.pdf`, `document.docx`, `document.pptx`, or `document.html` unless you name it, and it gets the right MIME type.
 
 To name the file, call `attachment()`. It returns a regular `Illuminate\Mail\Attachment`, so you can keep chaining Laravel's own methods on it:
 
