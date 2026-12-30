@@ -137,19 +137,25 @@ final class QuoinManager
      *
      * @internal
      */
-    public function pptxOptions(): ExportOptions
+    public function pptxOptions(?string $template = null): ExportOptions
     {
-        if ($this->pptx !== null) {
+        if ($this->pptx !== null && $template === null) {
             return $this->pptx;
         }
         $rsvg = self::rsvgConvert('quoin.pptx.rsvg_convert');
+        $default = config('quoin.pptx.template');
+        if ($default !== null && !is_string($default)) {
+            throw new InvalidArgument('Invalid quoin.pptx.template: ' . self::shown($default) . '; expected null or the path of a PowerPoint template');
+        }
+        $path = $template ?? ($default === '' ? null : $default);
         $base = $this->exportOptions();
         $class = 'Quoin\\Pptx\\PptxOptions';
         if (!class_exists($class)) {
             return $this->pptx = $base;
         }
+        $options = new $class(theme: $base->theme(), fonts: $base->fonts(), onWarning: $base->onWarning(), strict: $base->strict(), rsvgConvert: $rsvg, template: $path, overflow: self::overflow());
 
-        return $this->pptx = new $class(theme: $base->theme(), fonts: $base->fonts(), onWarning: $base->onWarning(), strict: $base->strict(), rsvgConvert: $rsvg);
+        return $template === null ? $this->pptx = $options : $options;
     }
 
     private static function rsvgConvert(string $key): ?string
@@ -428,19 +434,24 @@ final class QuoinManager
         );
     }
 
-    private function buildPdfOptions(): PdfOptions
+    /** What `quoin.overflow` says, for the formats laid out in pages. */
+    private static function overflow(): OverflowMode
     {
         $overflow = config('quoin.overflow');
         $key = is_string($overflow) ? strtolower($overflow) : $overflow;
         if ($key !== null && $key !== 'throw' && $key !== 'clip') {
             throw new InvalidArgument('Invalid quoin.overflow: ' . (is_scalar($overflow) ? var_export($overflow, true) : get_debug_type($overflow)) . '; expected throw, clip or null');
         }
-        $mode = match ($key) {
+
+        return match ($key) {
             'throw' => OverflowMode::Throw,
             'clip' => OverflowMode::Clip,
             default => app()->environment('local', 'testing') ? OverflowMode::Throw : OverflowMode::Clip,
         };
+    }
 
+    private function buildPdfOptions(): PdfOptions
+    {
         $bookmarks = config('quoin.bookmarks', true);
         if (!is_bool($bookmarks)) {
             throw new InvalidArgument('Invalid quoin.bookmarks: ' . (is_scalar($bookmarks) ? var_export($bookmarks, true) : get_debug_type($bookmarks)) . '; expected true or false');
@@ -467,7 +478,7 @@ final class QuoinManager
             fonts: $base->fonts(),
             onWarning: $base->onWarning(),
             strict: $base->strict(),
-            overflow: $mode,
+            overflow: self::overflow(),
             cacheDir: self::cacheDir(),
             bookmarks: $bookmarks,
             tagged: $tagged,

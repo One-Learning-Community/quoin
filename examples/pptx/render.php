@@ -59,7 +59,7 @@ $document = Document::make(
         ListNode::ordered('Light hits the chlorophyll', 'Water is split, which releases oxygen', 'Carbon dioxide is built into glucose')->size(pt(24)),
         Text::make('Centered closing line that is long enough to wrap, so the comparison shows where each program breaks a centered paragraph on the slide.')->size(pt(20))->textAlign('center')->margin(Edges::of(pt(20), pt(0), pt(0), pt(0))),
     ),
-    $slide()->body(
+    $slide()->notes('Ask who has seen the quadratic formula before.', ListNode::unordered('Work through one example', 'Then try the exercise in pairs'))->body(
         $title('Math'),
         Text::spans(Span::text('The roots of '), Span::math(Math::tex('ax^2 + bx + c = 0')), Span::text(' are where the curve crosses the axis:'))->size(pt(24)),
         Equation::of(Math::tex('x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}'))->size(pt(32))->center()->margin(Edges::of(pt(16), pt(0))),

@@ -39,6 +39,10 @@ final class Xml
         [$r, $g, $b] = array_map(static fn (float $v): int => (int) round($v * 255), array_slice($c->toUnitRgb(), 0, 3));
         $alpha = $c->isOpaque() ? '' : sprintf('<a:alpha val="%d"/>', (int) round($c->alpha * 100000));
 
+        if ($c->role !== null) {
+            return '<a:solidFill><a:schemeClr val="' . $c->role . '">' . $alpha . '</a:schemeClr></a:solidFill>';
+        }
+
         return sprintf('<a:solidFill><a:srgbClr val="%02X%02X%02X">%s</a:srgbClr></a:solidFill>', $r, $g, $b, $alpha);
     }
 
@@ -63,8 +67,11 @@ final class Xml
     /** The shapes with every color and picture in them faded to $opacity. */
     public static function fade(string $xml, float $opacity): string
     {
+        if ($opacity >= 1.0) {
+            return $xml;
+        }
         $share = static fn (?string $now): int => (int) round((float) ($now ?? 100000) * max(0.0, $opacity));
-        $xml = preg_replace_callback('~(<a:srgbClr val="[0-9A-F]{6}">)(?:<a:alpha val="(\d+)"/>)?~', static fn (array $m): string => $m[1] . '<a:alpha val="' . $share($m[2] ?? null) . '"/>', $xml) ?? $xml;
+        $xml = preg_replace_callback('~(<a:(?:srgbClr|schemeClr) val="\w+">)(?:<a:alpha val="(\d+)"/>)?~', static fn (array $m): string => $m[1] . '<a:alpha val="' . $share($m[2] ?? null) . '"/>', $xml) ?? $xml;
 
         return preg_replace_callback('~(<a:blip r:embed="[^"]*">)(?:<a:alphaModFix amt="(\d+)"/>)?~', static fn (array $m): string => $m[1] . '<a:alphaModFix amt="' . $share($m[2] ?? null) . '"/>', $xml) ?? $xml;
     }

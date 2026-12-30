@@ -22,6 +22,13 @@ final readonly class Source
         public bool $resumed,
         /** The node goes on over the next page. */
         public bool $unfinished,
+        /** For a table cell, once it is in its row. */
+        public ?CellPlace $place = null,
     ) {
+    }
+
+    public function at(CellPlace $place): self
+    {
+        return new self($this->node, $this->style, $this->path, $this->resumed, $this->unfinished, $place);
     }
 }

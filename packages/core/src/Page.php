@@ -56,6 +56,9 @@ final class Page
     private array $body = [];
     /** @var list<Place> */
     private array $overlay = [];
+    /** @var list<Node|Component> */
+    private array $notes = [];
+    private ?string $slideLayout = null;
 
     private function __construct(private float $w, private float $h)
     {
@@ -301,6 +304,25 @@ final class Page
     }
 
     /** @internal */
+    /**
+     * Speaker notes, shown under the slide in PowerPoint. They take text and lists. No other format has them, so a PDF
+     * made from the same document doesn't show them.
+     */
+    public function notes(Node|Component|string ...$nodes): self
+    {
+        $clone = clone $this;
+        $clone->notes = [...$this->notes, ...View::normalize($nodes)];
+        return $clone;
+    }
+
+    /** The layout this page's slides use, by its name in the PowerPoint template. Other formats ignore it. */
+    public function slideLayout(string $name): self
+    {
+        $clone = clone $this;
+        $clone->slideLayout = trim($name) === '' ? throw InvalidValue::for('slide layout', $name)->because('expected the name of a layout in the template, such as "Title Slide"') : $name;
+        return $clone;
+    }
+
     public function width(): float
     {
         return $this->landscape ? $this->h : $this->w;
@@ -536,5 +558,21 @@ final class Page
     public function bodyNodes(): array
     {
         return $this->body;
+    }
+
+    /**
+     * @return list<Node|Component>
+     *
+     * @internal
+     */
+    public function notesNodes(): array
+    {
+        return $this->notes;
+    }
+
+    /** @internal */
+    public function slideLayoutName(): ?string
+    {
+        return $this->slideLayout;
     }
 }

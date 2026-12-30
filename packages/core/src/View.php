@@ -253,7 +253,7 @@ final class View implements Styled, Annotated
     public function columnRule(?Length $width = null, Color|string|null $color = null): self
     {
         $spec = $this->columns ?? ColumnSpec::equal(2);
-        $rule = new ColumnRule($width?->absolute('column rule width')->points ?? 0.5, $color === null ? Color::black() : StyleArgs::color($color));
+        $rule = new ColumnRule($width?->absolute('column rule width')->points ?? 0.5, $color === null ? Color::unsetBorder() : StyleArgs::color($color));
         return $this->withColumnSpec(new ColumnSpec($spec->count, $spec->shares, $spec->gaps, $rule, $spec->fromMarkup));
     }
 

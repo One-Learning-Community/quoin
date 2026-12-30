@@ -21,7 +21,7 @@ final class Maths
     /** @var list<array{string, string}> equation and text by marker number */
     private array $items = [];
 
-    public function __construct(private readonly string $lang)
+    public function __construct(private readonly string $lang, private readonly Palette $palette)
     {
     }
 
@@ -58,6 +58,24 @@ final class Maths
         $slide->addEither($native, $fallback ?? $this->swap($xml, 1), $groupable);
     }
 
+    /** The shapes or paragraphs, and the equations in them, faded to $opacity. */
+    public function fade(string $xml, float $opacity): string
+    {
+        preg_match_all('~<quoin-math n="(\d+)"/>~', $xml, $m);
+        foreach ($m[1] as $n) {
+            [$native, $text] = $this->items[(int) $n];
+            $this->items[(int) $n] = [Xml::fade($native, $opacity), Xml::fade($text, $opacity)];
+        }
+
+        return Xml::fade($xml, $opacity);
+    }
+
+    /** The same with every equation as text. */
+    public function asText(string $xml): string
+    {
+        return $this->swap($xml, 1);
+    }
+
     private function mark(string $omml, ComputedStyle $s, string $runProps, Node $math, ?string $alt): string
     {
         $omml = preg_replace('/^<(m:oMath(?:Para)?)>/', '<$1 xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math">', $this->drawing($omml, $s)) ?? '';
@@ -72,10 +90,10 @@ final class Maths
         return preg_replace_callback(
             '~(<m:rPr>(?:<m:sty m:val="p"/>|<m:nor/>)</m:rPr>)?<w:rPr>(.*?)</w:rPr>~',
             function (array $m) use ($s): string {
-                $color = preg_match('/<w:color w:val="([0-9A-F]{6})"/i', $m[2], $c) === 1 ? Color::hex('#' . $c[1])->withAlpha($s->color->alpha) : $s->color;
+                $color = preg_match('/<w:color w:val="([0-9A-F]{6})"/i', $m[2], $c) === 1 && strtolower('#' . $c[1]) !== (string) $s->color->withAlpha(1.0) ? Color::hex('#' . $c[1])->withAlpha($s->color->alpha) : $s->color;
 
                 return $m[1] . sprintf('<a:rPr lang="%s" sz="%d" b="0" i="%d">', Xml::esc($this->lang), (int) round($s->fontSize * 100), $m[1] === '' ? 1 : 0)
-                    . Xml::fill($color) . '<a:latin typeface="Cambria Math" panose="02040503050406030204" pitchFamily="18" charset="0"/></a:rPr>';
+                    . $this->palette->fill($color) . '<a:latin typeface="Cambria Math" panose="02040503050406030204" pitchFamily="18" charset="0"/></a:rPr>';
             },
             $omml,
         ) ?? $omml;

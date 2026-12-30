@@ -72,7 +72,8 @@ final class ListLayouter implements Layouter
         }
 
         $marker = $list->markerStyle() ?? ListMarker::forDepth($list->isOrdered(), $depth);
-        $labels = array_map(static fn (int $n): string => $marker->label($n), $list->numbers());
+        $numbers = $list->numbers();
+        $labels = array_map(static fn (int $n): string => $marker->label($n), $numbers);
         // each label is measured in its item's style, the style it is painted in
         $widest = 0.0;
         foreach ($list->items() as $i => $item) {
@@ -85,7 +86,7 @@ final class ListLayouter implements Layouter
 
         $items = [];
         foreach ($list->items() as $i => $item) {
-            $items[] = new MarkedItem($item, $labels[$i], $gutter, $gap);
+            $items[] = new MarkedItem($item, $labels[$i], $gutter, $gap, $numbers[$i]);
         }
         $byDepth[$depth] = View::make(...$items);
         $byStyle[$style] = $byDepth;

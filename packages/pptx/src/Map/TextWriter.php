@@ -32,11 +32,17 @@ final class TextWriter
     /** @var \WeakMap<Text, int> how many drawn characters of a text split over slides are already written */
     private \WeakMap $written;
 
-    public function __construct(private readonly FontSet $fonts, private readonly LineMetrics $metrics, private readonly Fidelity $fidelity, public readonly Maths $maths, private readonly string $lang)
+    public function __construct(private readonly FontSet $fonts, private readonly LineMetrics $metrics, private readonly Fidelity $fidelity, public readonly Maths $maths, public readonly Palette $palette, private readonly string $lang)
     {
         $this->theme = Theme::default();
         $this->written = new \WeakMap();
     }
+
+    /** Speaker notes keep only what they say: sizes, fonts and colors are the notes page's own. */
+    public bool $notes = false;
+
+    /** On for the slide's title, which the template has a color for. */
+    public bool $title = false;
 
     /** The page's theme, and the math font if anything has used it. */
     public function useTheme(Theme $theme, ?CachedFont $mathFont): void
@@ -51,7 +57,7 @@ final class TextWriter
         $t = $source->node;
         assert($t instanceof Text);
         $weight = $source->style->fontWeight;
-        if ($weight !== 400 && $weight !== 700 && !$source->resumed) {
+        if (!$this->notes && $weight !== 400 && $weight !== 700 && !$source->resumed) {
             $this->fidelity->approximated('font weight ' . $weight, $source->path);
         }
         if (!$source->resumed && !$source->unfinished) {
@@ -129,7 +135,7 @@ final class TextWriter
                 $open = true;
                 continue;
             }
-            if ($cs->isInlineBox()) {
+            if ($cs->isInlineBox() && !$this->notes) {
                 $this->fidelity->approximated('badge in a line, written as highlighted text', $path);
             }
             if ($cs->whiteSpace !== WhiteSpace::PreWrap) {
@@ -177,9 +183,9 @@ final class TextWriter
         return $this->wrap($runs, $s, $slide);
     }
 
-    public function equation(Equation $e, ComputedStyle $s, Slide $slide, string $attrs = '', float $before = 0.0): string
+    public function equation(Equation $e, ComputedStyle $s, Slide $slide, string $attrs = '', float $before = 0.0, string $bullet = '<a:buNone/>'): string
     {
-        return $this->wrap($this->maths->block($e->math(), $s, $this->runProps($s, $slide), $e->altText()), $s, $slide, $attrs, $before, single: true);
+        return $this->wrap($this->maths->block($e->math(), $s, $this->runProps($s, $slide), $e->altText()), $s, $slide, $attrs, $before, $bullet, single: true);
     }
 
     /** How many lines the layout broke the text into. */
@@ -228,12 +234,17 @@ final class TextWriter
 
     private function wrap(string $runs, ComputedStyle $s, Slide $slide, string $attrs = '', float $before = 0.0, string $bullet = '<a:buNone/>', bool $single = false, ?TextAlign $align = null): string
     {
+        if ($this->notes) {
+            return '<a:p><a:pPr' . $attrs . '><a:spcBef><a:spcPts val="' . max(0, (int) round($before * 100)) . '"/></a:spcBef>' . $bullet . '</a:pPr>' . $runs . '</a:p>';
+        }
         $algn = match ($align ?? $s->textAlign) {
             TextAlign::Left => 'l',
             TextAlign::Center => 'ctr',
             TextAlign::Right => 'r',
             TextAlign::Justify => 'just',
         };
+        // A template's title may be indented.
+        $attrs = $attrs === '' ? ' marL="0" indent="0"' : $attrs;
         $spacing = $single ? 100000 : (int) round(100000 * $s->lineHeight / $this->metrics->natural($s->fontFamily));
 
         return sprintf('<a:p><a:pPr algn="%s"%s><a:lnSpc><a:spcPct val="%d"/></a:lnSpc><a:spcBef><a:spcPts val="%d"/></a:spcBef><a:spcAft><a:spcPts val="0"/></a:spcAft>%s</a:pPr>%s%s</a:p>', $algn, $attrs, $spacing, max(0, (int) round($before * 100)), $bullet, $runs, $this->runProps($s, $slide, tag: 'a:endParaRPr'));
@@ -243,14 +254,20 @@ final class TextWriter
     {
         $attrs = sprintf(' lang="%s" sz="%d" b="%d" i="%d"', Xml::esc($this->lang), (int) round($s->fontSize * 100), $s->fontWeight >= 600 ? 1 : 0, $s->italic ? 1 : 0)
             . ($s->underline ? ' u="sng"' : ' u="none"')
-            . ($s->strike ? ' strike="sngStrike"' : '')
-            . ($s->letterSpacing !== 0.0 ? sprintf(' spc="%d"', (int) round($s->letterSpacing * 100)) : '');
+            // Said even when off: a template's title may be in capitals, or spaced.
+            . ($s->strike ? ' strike="sngStrike"' : '') . ' cap="none"' . sprintf(' spc="%d"', (int) round($s->letterSpacing * 100));
+        if ($this->notes) {
+            $kept = preg_replace('/ (sz|cap|spc)="[^"]*"/', '', $attrs);
+
+            return "<$tag$kept>" . ($href === null ? '' : $slide->click($href)) . "</$tag>";
+        }
         $font = Xml::esc($this->fonts->wordName($s->fontFamily));
         // The box's own background is its shape's fill; only a span's is a highlight.
         $behind = $highlight ?? ($tag === 'a:rPr' ? $s->background : null);
-        $marked = $behind === null || $behind->isTransparent() ? '' : str_replace(['<a:solidFill>', '</a:solidFill>'], ['<a:highlight>', '</a:highlight>'], Xml::fill($behind));
+        $marked = !$this->palette->highlights($behind) ? '' : str_replace(['<a:solidFill>', '</a:solidFill>'], ['<a:highlight>', '</a:highlight>'], $this->palette->fill($behind));
+        $color = $this->palette->on($behind, fn (): string => $this->title && $this->palette->leavesTitle($s->color) ? '' : $this->palette->fill($s->color));
         $link = $href === null ? '' : $slide->click($href, text: true);
 
-        return "<$tag$attrs>" . Xml::fill($s->color) . $marked . "<a:latin typeface=\"$font\"/><a:ea typeface=\"$font\"/><a:cs typeface=\"$font\"/>" . $link . "</$tag>";
+        return "<$tag$attrs>" . $color . $marked . "<a:latin typeface=\"$font\"/><a:ea typeface=\"$font\"/><a:cs typeface=\"$font\"/>" . $link . "</$tag>";
     }
 }

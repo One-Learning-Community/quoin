@@ -126,6 +126,15 @@ final class ColorTest extends TestCase
         self::assertSame([255, 255, 255], [$c->r, $c->g, $c->b]);
     }
 
+    public function test_accents_are_colors_everywhere(): void
+    {
+        self::assertSame('#4f46e5', (string) Color::parse('accent-1'));
+        self::assertSame('accent6', Color::parse('Accent-6')->withAlpha(0.5)->role);
+        self::assertNull(Color::parse('slate-900')->role);
+        $this->expectException(InvalidValue::class);
+        Color::parse('accent-7');
+    }
+
     public function test_helpers(): void
     {
         self::assertSame('#334155', (string) Color::rgb(51, 65, 85));

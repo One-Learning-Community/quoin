@@ -999,7 +999,7 @@ final class TableLayouter implements Layouter
 
         /** @var list<array{x: float, y: float, fragment: Fragment}> $rows row boxes, then the spanning cells over them */
         $rows = [];
-        /** @var list<array{x: float, y: float, fragment: Fragment, row?: int}> $overlay row: the row a cell starts in */
+        /** @var list<array{x: float, y: float, fragment: Fragment, row?: int, column?: float}> $overlay row: the row a cell starts in */
         $overlay = [];
         $state = $started;
         $ox = fn (int $o): float => $rowStyle($cells[$o]->row)->borderWidth->left->points + $rowStyle($cells[$o]->row)->padding->left->points + $slots[$cells[$o]->row][$cells[$o]->index]['x'];
@@ -1041,7 +1041,7 @@ final class TableLayouter implements Layouter
                     }
                     $f = $res->fragment;
                 }
-                $overlay[] = ['x' => $ox($o), 'y' => $ys[$first] + ($topOf($first) ? BoxGeometry::topEdge($rowStyles[$first]) : 0.0), 'fragment' => $f, 'row' => $cells[$o]->row];
+                $overlay[] = ['x' => $ox($o), 'y' => $ys[$first] + ($topOf($first) ? BoxGeometry::topEdge($rowStyles[$first]) : 0.0), 'fragment' => $f, 'row' => $cells[$o]->row, 'column' => $slots[$cells[$o]->row][$cells[$o]->index]['x']];
             }
             $next = $rowPending ? $fit : $fit + 1;
             if ($rowPending) {
@@ -1117,7 +1117,7 @@ final class TableLayouter implements Layouter
                     $f = $stretchCell($o, $f, $sliceHeight, $fresh, $endOf($o) >= $next);
                 }
                 if ($parts[$o]) {
-                    $overlay[] = ['x' => $ox($o), 'y' => $top, 'fragment' => $f, 'row' => $cells[$o]->row];
+                    $overlay[] = ['x' => $ox($o), 'y' => $top, 'fragment' => $f, 'row' => $cells[$o]->row, 'column' => $slots[$cells[$o]->row][$cells[$o]->index]['x']];
                 } else {
                     $sliceCells[] = ['x' => $slots[$from][$cells[$o]->index]['x'], 'fragment' => $f];
                 }
@@ -1150,6 +1150,11 @@ final class TableLayouter implements Layouter
         }
         if ($engine->context()->tagged) {
             self::homeSpanningCells($overlay, $engine);
+        }
+        foreach ($overlay as $child) {
+            if (isset($child['column'], $child['row'])) {
+                self::place($child['fragment'], $child['column'], $rowStyle($child['row']), $child['row'] !== $from || $topOf($from), true);
+            }
         }
         foreach ([...$rows, ...$overlay] as $child) {
             $fragment->addChild($child['x'], $child['y'], $child['fragment']);
@@ -1286,7 +1291,7 @@ final class TableLayouter implements Layouter
      * Cells that span rows are painted over the rows, after them; in the structure they belong in the row they
      * start in, even when that row is on an earlier page. Marks each with that row's key.
      *
-     * @param list<array{x: float, y: float, fragment: Fragment, row?: int}> $overlay
+     * @param list<array{x: float, y: float, fragment: Fragment, row?: int, column?: float}> $overlay
      */
     private static function homeSpanningCells(array $overlay, LayoutEngine $engine): void
     {
@@ -1302,6 +1307,17 @@ final class TableLayouter implements Layouter
             if ($cell->tag !== null && $cell->tag->keepsWhenEmpty()) {
                 $cell->tag = $cell->tag->homedIn((string) self::rowKey($engine, sprintf(' > tr[%d]', $entry['row'])));
             }
+        }
+    }
+
+    /** Notes on a cell, which may sit in a plain box that gives it its height, where it lies; only when tracing sources. */
+    private static function place(Fragment $f, float $column, ComputedStyle $row, bool $first, bool $last): void
+    {
+        while ($f->source === null && count($f->children()) === 1) {
+            $f = $f->children()[0]['fragment'];
+        }
+        if ($f->source !== null) {
+            $f->source = $f->source->at(new CellPlace($column, $row, $first, $last));
         }
     }
 
@@ -1339,6 +1355,7 @@ final class TableLayouter implements Layouter
         $ox = $rowStyle->borderWidth->left->points + $rowStyle->padding->left->points;
         $oy = $first ? BoxGeometry::topEdge($rowStyle) : 0.0;
         foreach ($cells as $cell) {
+            self::place($cell['fragment'], $cell['x'], $rowStyle, $first, $last);
             $f->addChild($ox + $cell['x'], $oy, $cell['fragment']);
         }
         return $f;

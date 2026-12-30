@@ -228,7 +228,7 @@ final class InlineCss
                 $width = $width === null ? $length : throw InvalidValue::for('column rule', $value);
                 continue;
             }
-            $color = $color === null ? ($lower === 'currentcolor' ? Color::black() : Color::parse($part)) : throw InvalidValue::for('column rule', $value);
+            $color = $color === null ? ($lower === 'currentcolor' ? Color::unsetBorder() : Color::parse($part)) : throw InvalidValue::for('column rule', $value);
         }
         if ($style === null) {
             throw InvalidValue::for('column rule', $value)->because('give a line style');
@@ -239,7 +239,7 @@ final class InlineCss
         if ($style !== 'solid') {
             $notes[] = [FidelityLevel::Approximated, 'markup CSS "' . $declaration . '" (' . $style . ' rule drawn solid)'];
         }
-        return ['width' => $width ?? Length::parse('3px'), 'color' => $color ?? Color::black()];
+        return ['width' => $width ?? Length::parse('3px'), 'color' => $color ?? Color::unsetBorder()];
     }
 
     /**

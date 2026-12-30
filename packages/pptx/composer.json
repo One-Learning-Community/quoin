@@ -36,12 +36,12 @@
     ],
     "require": {
         "php": "^8.4",
+        "ext-zip": "*",
         "phactorial/phactorial": "^1.0",
         "quoin/core": "~1.1.0"
     },
     "require-dev": {
         "bacon/bacon-qr-code": "^3.1",
-        "ext-zip": "*",
         "phpstan/phpstan": "^2.3",
         "phpunit/phpunit": "^13.4"
     },

@@ -47,6 +47,8 @@ Quoin lays the pages out as it does for a PDF, and places everything where the P
 
 Content that doesn't fit on its slide continues on another one.
 
+Pages can have speaker notes (`Page::notes()`), which no other format shows. To use your own PowerPoint template's look, pass `new PptxOptions(template: 'school.potx')`.
+
 Fonts are named, not embedded, so the reader's computer supplies them.
 
 Anything approximated or left out is reported through `ExportOptions::onWarning` with the node's path, and strict mode throws on what's left out. The documentation lists these.

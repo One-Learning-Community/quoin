@@ -8,7 +8,11 @@ and the project follows [Semantic Versioning](https://semver.org/).
 ### Added
 
 - PowerPoint export, in a new package, `quoin/pptx`: `$document->export(new PptxExporter())` writes a `.pptx` with a slide for each page. Text, lists, tables and equations can be edited, SVG stays SVG, boxes are grouped with their content, and the entries of a table of contents jump to their slides. See [PowerPoint export](https://one-learning-community.github.io/quoin/guide/powerpoint-export.html).
-- Laravel: `->pptx()` on a pending document, `?format=pptx` on preview routes, and the config key `pptx.rsvg_convert`, which reads `QUOIN_RSVG_CONVERT`. All of it needs `quoin/pptx`.
+- Speaker notes: `Page::notes()`, or the `notes` slot of `<x-doc::page>`. Only PowerPoint files have them.
+- PowerPoint templates: `PptxOptions(template:)` gives the slides the masters, backgrounds and theme of a `.potx`, `.pptx` or `.thmx` file, and `Page::slideLayout()` (`slide-layout` in Blade) picks a layout by name. Text, grays and titles without a color of their own take the template's.
+- `PptxOptions(overflow:)`, which `quoin.overflow` sets in Laravel: content too tall for its box throws, or is cut off with a warning, as in a PDF.
+- The colors `accent-1` to `accent-6`: a PowerPoint template's accent colors, and Quoin's own in every other format.
+- Laravel: `->pptx()` on a pending document, with an optional template, `?format=pptx` on preview routes, and the config keys `pptx.template` and `pptx.rsvg_convert`, which reads `QUOIN_RSVG_CONVERT`. All of it needs `quoin/pptx`.
 
 ### Changed
 

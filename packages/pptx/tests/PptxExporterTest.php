@@ -6,11 +6,12 @@ namespace Quoin\Pptx\Tests;
 
 use PHPUnit\Framework\TestCase;
 use Phactorial\Math;
-use Quoin\{Column, Document, Equation, Image, Link, ListItem, ListNode, Page, PageNumber, PdfPage, QrCode, Row, Span, Svg, Table, TableCell, Text, Toc};
-use Quoin\Exception\UnsupportedFeature;
+use Quoin\{Column, Document, Equation, Image, Link, ListItem, ListNode, Page, PageNumber, PdfPage, QrCode, OverflowMode, Row, Span, Svg, Table, TableCell, TableRow, Text, Toc};
+use Quoin\Exception\{LayoutOverflow, UnsupportedFeature};
 use Quoin\Export\ExportOptions;
-use Quoin\Pptx\PptxExporter;
+use Quoin\Pptx\{PptxExporter, PptxOptions};
 use Quoin\Style\Style;
+use Quoin\Value\{Color, Edges};
 
 use function Quoin\{in, pt};
 
@@ -208,8 +209,8 @@ final class PptxExporterTest extends TestCase
 
         self::assertSame(['Alpha', '2', 'Beta', '3'], self::texts($slides[0]));
         self::assertSame(4, preg_match_all('~<a:hlinkClick r:id="rId\d+" action="ppaction://hlinksldjump"/></p:cNvPr>~', $slides[0]));
-        self::assertStringContainsString('relationships/slide" Target="slide2.xml"', $this->rels[0]);
-        self::assertStringContainsString('relationships/slide" Target="slide3.xml"', $this->rels[0]);
+        self::assertStringContainsString('relationships/slide" Target="../slides/slide2.xml"', $this->rels[0]);
+        self::assertStringContainsString('relationships/slide" Target="../slides/slide3.xml"', $this->rels[0]);
         self::assertStringContainsString('prstDash val="sysDot"', $slides[0]);
     }
 
@@ -279,6 +280,224 @@ final class PptxExporterTest extends TestCase
         self::assertMatchesRegularExpression('~<a:lnT w="0">.*<a:lnB w="12700"><a:solidFill><a:srgbClr val="FF0000"~s', $m[0] ?? '');
     }
 
+    public function testAListKeepsItsNumbersOverSlidesAndGaps(): void
+    {
+        $slides = $this->slides($this->page(ListNode::ordered(...array_map(static fn (int $i): Text => Text::make("item $i")->size(pt(20)), range(1, 40)))));
+        self::assertGreaterThan(1, count($slides));
+        self::assertSame(1, preg_match('/item (\d+)/', self::texts($slides[1])[0], $m));
+        self::assertStringContainsString('<a:buAutoNum type="arabicPeriod" startAt="' . ($m[1] ?? '') . '"/>', $slides[1]);
+
+        self::assertSame(['', '10', '10'], self::starts($this->slides($this->page(ListNode::ordered('a', ListItem::make('b')->withValue(10), 'c')))[0]));
+        self::assertSame(['', '2', '2'], self::starts($this->slides($this->page(ListNode::ordered(ListItem::make('a', 'more'), 'b', 'c')))[0]));
+        self::assertSame(['', '', ''], self::starts($this->slides($this->page(ListNode::ordered('a', ListItem::make('b', ListNode::ordered('nested')))))[0]));
+        self::assertSame([], $this->notes = array_values(preg_grep('/list number/', $this->notes) ?: []));
+    }
+
+    public function testAListItemThatIsAnEquationKeepsItsNumber(): void
+    {
+        $slide = $this->slides($this->page(ListNode::ordered(ListItem::make(Equation::of(Math::tex('x^2'))), ListItem::make(Equation::of(Math::tex('y^2'))))))[0];
+
+        self::assertSame(['', ''], self::starts($this->branches($slide)[0]));
+    }
+
+    public function testAListWithABoxOfItsOwnKeepsItsBullets(): void
+    {
+        $slide = $this->slides($this->page(ListNode::unordered('a', 'b')->background('#eeeeee')->padding(pt(10))))[0];
+
+        self::assertSame(2, substr_count($slide, '<a:buChar'));
+        self::assertStringContainsString('<a:srgbClr val="EEEEEE"', $slide);
+        self::assertStringContainsString('tIns="127000" rIns="127000"', $slide);
+        self::assertSame([], $this->notes);
+    }
+
+    public function testNothingIsWrittenForAnEmptyList(): void
+    {
+        self::assertStringNotContainsString('<p:sp>', $this->slides($this->page(ListNode::unordered()))[0]);
+    }
+
+    public function testContentTooTallForItsBoxIsCutOffOnlyWhenAsked(): void
+    {
+        $doc = $this->page(Column::make(Text::make(str_repeat('word ', 900)), Text::make('below'))->height(in(1)), 'after');
+        $path = (string) tempnam(sys_get_temp_dir(), 'pptx');
+        $doc->export(new PptxExporter(), new PptxOptions(overflow: OverflowMode::Clip, onWarning: function (string $m): void { $this->notes[] = $m; }))->save($path);
+        $zip = new \ZipArchive();
+        $zip->open($path);
+        $slide = (string) $zip->getFromName('ppt/slides/slide1.xml');
+        $zip->close();
+        unlink($path);
+
+        self::assertStringContainsString('vertOverflow="clip"', $slide);
+        self::assertStringContainsString('cy="914400"', $slide);
+        self::assertStringNotContainsString('below', $slide);
+        self::assertStringContainsString('after', $slide);
+        self::assertStringContainsString('Content clipped', implode($this->notes));
+
+        $this->expectException(LayoutOverflow::class);
+        $this->slides($doc);
+    }
+
+    public function testALinkAroundContentInATableOrListIsKept(): void
+    {
+        foreach ([Table::make()->row('a', Link::to('https://example.org/z', Text::make('go'))), Table::make()->row(Row::make(Link::to('https://example.org/z', Text::make('go')), 'b'))] as $table) {
+            $slide = $this->slides($this->page($table))[0];
+            self::assertStringContainsString('<a:hlinkClick', $slide);
+            self::assertStringContainsString('https://example.org/z', $this->rels[0]);
+        }
+    }
+
+    public function testARowsBordersAreOnItsOuterCells(): void
+    {
+        $slide = $this->slides($this->page(Table::make()->bodyRow(TableRow::make('a', 'b')->border(pt(1), '#ff0000'))))[0];
+        preg_match_all('~<a:(ln[LRTB]) w="12700"><a:solidFill><a:srgbClr val="FF0000"~', $slide, $m);
+
+        self::assertSame(['lnL', 'lnT', 'lnB', 'lnR', 'lnT', 'lnB'], $m[1]);
+    }
+
+    public function testARowsBorderDoesNotSplitTheColumns(): void
+    {
+        $table = Table::make()
+            ->bodyRow(TableRow::make(TableCell::make('tall')->rowspan(2), 'b')->border(pt(3), '#ff0000')->padding(pt(4)))
+            ->row('c')->row('d', 'e');
+        $slide = $this->slides($this->page($table))[0];
+
+        self::assertSame(2, substr_count($slide, '<a:gridCol'));
+        self::assertSame(6, substr_count($slide, '<a:tc>') + substr_count($slide, '<a:tc '));
+        // The row's left line is on the cell that spans rows, and not between the two.
+        self::assertSame(1, preg_match('~<a:tc rowSpan="2">.*?</a:tc>~s', $slide, $tall));
+        self::assertStringContainsString('<a:lnL w="38100">', implode($tall));
+        self::assertStringContainsString('<a:lnT w="38100">', implode($tall));
+        self::assertStringContainsString('<a:lnR w="0">', implode($tall));
+        self::assertSame(1, preg_match('~<a:t>b</a:t>.*?</a:tc>~s', $slide, $b));
+        self::assertStringContainsString('<a:lnL w="0">', implode($b));
+        self::assertStringContainsString('<a:lnR w="38100">', implode($b));
+    }
+
+    public function testATableThatGoesOnHasFullHeightRows(): void
+    {
+        $table = Table::make();
+        foreach (range(1, 40) as $i) {
+            $table = $table->row("row $i", 'x');
+        }
+        $slides = $this->slides($this->page($table->padding(pt(40))));
+        self::assertGreaterThan(1, count($slides));
+        foreach ($slides as $slide) {
+            preg_match_all('~<a:tr h="(-?\d+)"~', $slide, $m);
+            self::assertSame([], array_filter($m[1], static fn (string $h): bool => (int) $h < 200000));
+        }
+    }
+
+    public function testEveryNumberOfAListStartsAtTheSamePlace(): void
+    {
+        $items = array_map(static fn (int $i): string => "item $i", range(1, 11));
+        preg_match_all('~marL="(\d+)" indent="(-?\d+)"~', $this->slides($this->page(ListNode::ordered(...$items)))[0], $m);
+        self::assertCount(11, $m[0]);
+        self::assertCount(1, array_unique($m[0]));
+        self::assertSame(0, (int) $m[1][0] + (int) $m[2][0]);
+
+        // An item with a background makes the list separate boxes.
+        $slide = $this->slides($this->page(ListNode::ordered(ListItem::make(Text::make('a')->background('#eeeeee')), 'b')))[0];
+        preg_match_all('~<a:off x="(\d+)" y="\d+"/>(?:(?!<a:off).)*?<a:t>[12]\.</a:t>~s', $slide, $m);
+        self::assertCount(2, $m[1]);
+        self::assertCount(1, array_unique($m[1]));
+    }
+
+    public function testRowPaddingKeepsTheTablesWidthAndItsTextsPlace(): void
+    {
+        $slide = $this->slides($this->page(Table::make()->bodyRow(TableRow::make('a', 'b')->padding(pt(20)))->row('c', 'd')))[0];
+
+        self::assertSame(1, preg_match('~<p:xfrm><a:off x="914400" y="914400"/><a:ext cx="(\d+)"~', $slide, $m));
+        self::assertEqualsWithDelta((13.333 - 2) * 914400, (int) ($m[1] ?? 0), 100);
+        preg_match_all('~marL="(\d+)"[^>]*marT="(\d+)"~', substr($slide, (int) strpos($slide, '<a:tbl>')), $m);
+        $cells = array_values(array_filter($m[1], static fn (string $l): bool => $l !== '0'));
+        // The padded row's first text starts 20pt further in than the plain row's.
+        self::assertSame(254000, (int) $cells[0] - (int) $cells[2]);
+    }
+
+    public function testWhatIsCutOffIsCutOffInsideListsAndTablesToo(): void
+    {
+        $box = Column::make(Text::make(str_repeat('word ', 900)), 'below')->height(in(1));
+        foreach ([ListNode::unordered(ListItem::make($box), 'next'), Table::make()->row($box, 'next')] as $node) {
+            $slide = $this->clipped($node);
+            self::assertStringNotContainsString('below', $slide);
+            self::assertStringContainsString('next', $slide);
+            self::assertLessThan(400, substr_count($slide, 'word'));
+            self::assertGreaterThan(50, substr_count($slide, 'word'));
+        }
+    }
+
+    public function testALineEndsWhereItsBoxIsCutOff(): void
+    {
+        $slide = $this->clipped(Column::make(Column::make(str_repeat('word ', 900))->apply(Style::make(borderWidth: Edges::of(pt(0), pt(0), pt(0), pt(3)), borderColor: Color::parse('#ff0000'))))->height(in(1)));
+
+        self::assertMatchesRegularExpression('~name="Line \d+".*?cy="914400"~s', $slide);
+        self::assertStringNotContainsString('cy="5', $slide);
+    }
+
+    public function testAnEquationThatIsCutOffKeepsItsPlace(): void
+    {
+        $slide = $this->clipped(Column::make('q', Equation::of(Math::tex('\frac{a}{b}'))->size(pt(80)))->height(in(1)));
+
+        self::assertStringNotContainsString('vertOverflow', substr($slide, (int) strpos($slide, 'name="Equation')));
+        self::assertStringContainsString('cut off by its box, shown whole', implode($this->notes));
+    }
+
+    public function testALinkAroundAnEquationIsKeptOrReported(): void
+    {
+        $link = Link::to('https://example.org/q', Equation::of(Math::tex('x')));
+        self::assertStringContainsString('hlinkClick', $this->slides($this->page(ListNode::unordered(ListItem::make($link))))[0]);
+        self::assertSame([], preg_grep('/link around/', $this->notes));
+        $this->slides($this->page(Table::make()->row($link)));
+        self::assertNotSame([], preg_grep('/dropped link around an equation in a table cell/', $this->notes));
+    }
+
+    public function testAVeryLargeEquationStillHasAPicture(): void
+    {
+        $matrix = '\begin{matrix}' . implode('\\\\', array_fill(0, 7, implode('&', array_fill(0, 12, 'x_{10}')))) . '\end{matrix}';
+        $doc = Document::make(Page::size(in(50), in(20))->margin(in(1))->body(Equation::of(Math::tex($matrix))->size(pt(60))));
+
+        self::assertStringContainsString('<p:pic>', $this->slides($doc)[0]);
+    }
+
+    public function testABlankTextKeepsItsBorder(): void
+    {
+        self::assertStringContainsString('FF0000', $this->slides($this->page(Text::make('')->border(pt(2), '#ff0000')))[0]);
+    }
+
+    public function testAPictureFadesWithItsBox(): void
+    {
+        $slide = $this->slides($this->page(Image::file(self::PNG)->width(in(1))->background('#ff0000')->opacity(0.5)))[0];
+
+        self::assertStringContainsString('<a:srgbClr val="FF0000"><a:alpha val="50000"/>', $slide);
+        self::assertStringContainsString('amt="50000"', $slide);
+    }
+
+    public function testAnEquationsPictureIsFadedOnce(): void
+    {
+        self::assertStringContainsString('amt="50000"', $this->slides($this->page(Equation::of(Math::tex('x^2'))->opacity(0.5)))[0]);
+    }
+
+    public function testAnEquationKeepsItsPadding(): void
+    {
+        $slide = $this->slides($this->page(Equation::of(Math::tex('x^2'))->padding(pt(30))->background('#eeeeee')))[0];
+
+        self::assertStringContainsString('lIns="381000"', $slide);
+        self::assertStringContainsString('<a:off x="1295400"', $this->branches($slide)[1]);
+    }
+
+    public function testOpacityReachesListsAndTables(): void
+    {
+        foreach ([
+            ListNode::unordered(Text::make('li')->opacity(0.3), 'full'),
+            Table::make()->row(Text::make('tc')->opacity(0.3), 'full'),
+            Table::make()->bodyRow(TableRow::make('a')->opacity(0.3))->row('full'),
+            ListNode::unordered(ListItem::make(Equation::of(Math::tex('x'))->opacity(0.3)), 'full'),
+        ] as $node) {
+            $slide = $this->slides($this->page($node))[0];
+            self::assertStringContainsString('<a:alpha val="30000"/>', $slide);
+            self::assertStringNotContainsString('<a:alpha', substr($slide, (int) strrpos($slide, '<a:pPr')));
+        }
+    }
+
     public function testTheSlideCountIsWritten(): void
     {
         $page = Page::size(in(10), in(5))->footer(PageNumber::make('{page} of {total}'))->body('x');
@@ -342,6 +561,28 @@ final class PptxExporterTest extends TestCase
     private function page(\Quoin\Node|\Quoin\Component|string ...$body): Document
     {
         return Document::make(Page::size(in(13.333), in(7.5))->margin(in(1))->body(...$body));
+    }
+
+    /** The first slide, with what is too tall cut off. */
+    private function clipped(\Quoin\Node $node): string
+    {
+        $path = (string) tempnam(sys_get_temp_dir(), 'pptx');
+        $this->page($node)->export(new PptxExporter(), new PptxOptions(overflow: OverflowMode::Clip, onWarning: function (string $m): void { $this->notes[] = $m; }))->save($path);
+        $zip = new \ZipArchive();
+        $zip->open($path);
+        $slide = (string) $zip->getFromName('ppt/slides/slide1.xml');
+        $zip->close();
+        unlink($path);
+
+        return $slide;
+    }
+
+    /** @return list<string> each numbered paragraph's startAt */
+    private static function starts(string $slide): array
+    {
+        preg_match_all('~<a:buAutoNum type="\w+"(?: startAt="(\d+)")?/>~', $slide, $m);
+
+        return $m[1];
     }
 
     /** @return list<string> */

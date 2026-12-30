@@ -179,6 +179,29 @@ final class Theme
     }
 
     /**
+     * This theme with other colors where it still has the built-in ones: $text for the text, and what $map makes of each
+     * color of a built-in named style. Colors the theme sets itself stay.
+     *
+     * @param \Closure(Color, string): Color $map takes the color and the style's name
+     *
+     * @internal
+     */
+    public function recolored(Color $text, \Closure $map): self
+    {
+        $styles = $this->styles;
+        foreach (DefaultStyles::names() as $name) {
+            $built = DefaultStyles::get($name) ?? new Style();
+            $style = $this->styles[$name] ?? $built;
+            $swap = static fn (?Color $now, ?Color $was): ?Color => $now !== null && $was !== null && (string) $now === (string) $was ? $map($now, $name) : $now;
+            $colors = Style::make(color: $swap($style->color, $built->color), background: $swap($style->background, $built->background), borderColor: $swap($style->borderColor, $built->borderColor));
+            $styles[$name] = $style->merge($colors);
+        }
+        $own = (string) $this->color !== (string) self::default()->color;
+
+        return $this->with(color: $own ? null : $text)->withStyles($styles);
+    }
+
+    /**
      * One style or several, space-separated and merged left to right. Theme
      * styles shadow the built-in decorator defaults of the same name.
      */

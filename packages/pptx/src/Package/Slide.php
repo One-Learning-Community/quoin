@@ -15,6 +15,8 @@ final class Slide
 {
     /** The number of slides. */
     public const string TOTAL = "\x01total\x01";
+    /** What the layout calls its title. */
+    public const string TITLE = "\x01title\x01";
 
     private const string MC = 'http://schemas.openxmlformats.org/markup-compatibility/2006';
     private const string OWN_COLOR = '<a:extLst><a:ext uri="{A12FA001-AC4F-418D-AE19-62706E023703}"><ahyp:hlinkClr xmlns:ahyp="http://schemas.microsoft.com/office/drawing/2018/hyperlinkcolor" val="tx"/></a:ext></a:extLst>';
@@ -26,6 +28,10 @@ final class Slide
     private array $rels = [];
     private int $nextId = 2;
     public bool $hasTitle = false;
+    /** The name of the template's layout to use; null to pick one. */
+    public ?string $layout = null;
+    /** The speaker notes, which have links of their own. */
+    public ?self $notes = null;
 
     public function __construct(private readonly Presentation $presentation)
     {
@@ -126,29 +132,48 @@ final class Slide
      * The slide's XML; call it before relsXml(), which lists the slides it jumps to.
      *
      * @param array<string, int> $anchors the slide number of each place
+     * @param string $title the kind of title the layout has: title or ctrTitle
+     * @param string $map how the slide's colors relate to the theme's, as the layout says
      */
-    public function xml(int $total, array $anchors): string
+    public function xml(int $total, array $anchors, string $title, string $map): string
     {
-        $shapes = preg_replace_callback('/\x01(total|number|jump)(?::([^\x01]*))?\x01/', function (array $m) use ($total, $anchors): string {
-            if ($m[1] === 'total') {
-                return (string) $total;
+        return Xml::HEAD . '<p:sld ' . Xml::NS . '><p:cSld><p:spTree>' . Xml::ROOT_GROUP . $this->shapes($total, $anchors, $title)
+            . '</p:spTree></p:cSld>' . $map . '</p:sld>';
+    }
+
+    /**
+     * The XML of speaker notes, whose paragraphs were added in place of shapes.
+     *
+     * @param array<string, int> $anchors
+     */
+    public function notesXml(int $total, array $anchors): string
+    {
+        return Xml::HEAD . '<p:notes ' . Xml::NS . '><p:cSld><p:spTree>' . Xml::ROOT_GROUP
+            . '<p:sp><p:nvSpPr><p:cNvPr id="2" name="Slide Image"/><p:cNvSpPr><a:spLocks noGrp="1" noRot="1" noChangeAspect="1"/></p:cNvSpPr><p:nvPr><p:ph type="sldImg"/></p:nvPr></p:nvSpPr><p:spPr/></p:sp>'
+            . '<p:sp><p:nvSpPr><p:cNvPr id="3" name="Notes"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="body" idx="1"/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/>' . $this->shapes($total, $anchors, 'title')
+            . '</p:txBody></p:sp></p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:notes>';
+    }
+
+    /** @param array<string, int> $anchors */
+    private function shapes(int $total, array $anchors, string $title): string
+    {
+        return preg_replace_callback('/\x01(total|title|number|jump)(?::([^\x01]*))?\x01/', function (array $m) use ($total, $anchors, $title): string {
+            if ($m[1] === 'total' || $m[1] === 'title') {
+                return $m[1] === 'total' ? (string) $total : $title;
             }
             $slide = $anchors[$m[2] ?? ''] ?? null;
 
             return match (true) {
                 $slide === null => '',
                 $m[1] === 'number' => (string) $slide,
-                default => '<a:hlinkClick r:id="' . $this->rel('slide', "slide$slide.xml", false) . '" action="ppaction://hlinksldjump"/>',
+                default => '<a:hlinkClick r:id="' . $this->rel('slide', "../slides/slide$slide.xml", false) . '" action="ppaction://hlinksldjump"/>',
             };
-        }, implode('', $this->open[0]['shapes']));
-
-        return Xml::HEAD . '<p:sld ' . Xml::NS . '><p:cSld><p:spTree>' . Xml::ROOT_GROUP . $shapes
-            . '</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>';
+        }, implode('', $this->open[0]['shapes'])) ?? '';
     }
 
-    public function relsXml(): string
+    /** @param list<string> $first the relationships to the slide's own parts */
+    public function relsXml(array $first): string
     {
-        // A slide without a title uses the layout that has no title placeholder, or PowerPoint offers an empty one.
-        return Presentation::rels([sprintf('<Relationship Id="rId1" Type="%sslideLayout" Target="../slideLayouts/slideLayout%d.xml"/>', Presentation::REL, $this->hasTitle ? 1 : 2), ...array_column($this->rels, 1)]);
+        return Presentation::rels([...$first, ...array_column($this->rels, 1)]);
     }
 }

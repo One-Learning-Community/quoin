@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Quoin\Laravel\Tests\Feature;
 
 use Orchestra\Testbench\Attributes\DefineEnvironment;
-use Quoin\{Document, Page, Text};
+use Quoin\{Document, OverflowMode, Page, Text};
 use Quoin\Exception\MissingExporter;
 use Quoin\Laravel\Facades\Quoin;
 use Quoin\Laravel\QuoinManager;
@@ -46,12 +46,57 @@ final class PptxTest extends TestCase
         }
     }
 
+    public function testOverflowConfigReachesTheOptions(): void
+    {
+        foreach (['clip' => OverflowMode::Clip, 'throw' => OverflowMode::Throw] as $set => $expected) {
+            config(['quoin.overflow' => $set]);
+            app()->forgetInstance(QuoinManager::class);
+            $options = app(QuoinManager::class)->pptxOptions();
+            $this->assertInstanceOf(PptxOptions::class, $options);
+            $this->assertSame($expected, $options->overflow());
+        }
+    }
+
     public function testBadRsvgConvertConfig(): void
     {
         config(['quoin.pptx.rsvg_convert' => true]);
         app()->forgetInstance(QuoinManager::class);
         $this->expectExceptionMessage('Invalid quoin.pptx.rsvg_convert: true; expected null or the path to rsvg-convert');
         app(QuoinManager::class)->pptxOptions();
+    }
+
+    public function testNotesAndSlideLayoutReachThePage(): void
+    {
+        $page = $this->page('<x-doc::page slide-layout="Title Slide">Body<x-slot:notes><x-doc::text>Say hello</x-doc::text></x-slot:notes></x-doc::page>');
+
+        $this->assertSame('Title Slide', $page->slideLayoutName());
+        $this->assertCount(1, $page->notesNodes());
+        $this->assertCount(1, $page->bodyNodes());
+    }
+
+    public function testAnEmptySlideLayoutIsRefused(): void
+    {
+        $this->expectExceptionMessage('expected the name of a layout in the template');
+        $this->page('<x-doc::page slide-layout="">Body</x-doc::page>');
+    }
+
+    public function testTheTemplateComesFromTheCallOrTheConfig(): void
+    {
+        config(['quoin.pptx.template' => '/templates/school.potx']);
+        app()->forgetInstance(QuoinManager::class);
+        $manager = app(QuoinManager::class);
+        $template = static function (?string $path) use ($manager): ?string {
+            $options = $manager->pptxOptions($path);
+
+            return $options instanceof PptxOptions ? $options->template() : 'no PptxOptions';
+        };
+
+        $this->assertSame('/templates/school.potx', $template(null));
+        $this->assertSame('/templates/other.potx', $template('/templates/other.potx'));
+        $this->assertSame('/templates/school.potx', $template(null));
+
+        $this->expectExceptionMessage('/templates/other.potx');
+        $manager->make(Document::make(Page::a4()->body('x')))->pptx('/templates/other.potx')->toString();
     }
 
     /** @param \Illuminate\Foundation\Application $app */
@@ -76,6 +121,14 @@ final class PptxTest extends TestCase
         Quoin::preview('pdf.hello', ['name' => 'World']);
 
         $this->get('/_quoin/pdf.hello?format=pptx')->assertNotFound()->assertSee('composer require quoin/pptx');
+    }
+
+    private function page(string $blade): Page
+    {
+        $page = $this->nodeFrom($blade);
+        self::assertInstanceOf(Page::class, $page);
+
+        return $page;
     }
 
     private static function withoutThePackage(): QuoinManager

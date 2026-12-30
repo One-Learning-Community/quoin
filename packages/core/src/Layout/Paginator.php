@@ -111,13 +111,13 @@ final class Paginator
             $bodyHeight = $contentHeight - $band['headerSpace'] - $band['footerSpace'];
             $header = $band['header'];
             $footer = $band['footer'];
-            $emit = function (Fragment $body) use (&$out, $w, $h, $layers, $overlay, $overlayRepeat, $runStart, $header, $footer, $left, $top, $bodyY, $m): void {
+            $emit = function (Fragment $body) use (&$out, $page, $w, $h, $layers, $overlay, $overlayRepeat, $runStart, $header, $footer, $left, $top, $bodyY, $m): void {
                 if (count($out) >= self::MAX_PAGES) {
                     throw new LayoutOverflow('document', sprintf('more than %d pages', self::MAX_PAGES));
                 }
                 $before = $header === null ? $layers : [...$layers, ['x' => $left, 'y' => $top, 'fragment' => $header]];
                 $after = $footer === null ? [] : [['x' => $left, 'y' => $h - $m->bottom->points - $footer->height, 'fragment' => $footer]];
-                $placed = new PlacedPage($w, $h, [...$before, ['x' => $left, 'y' => $bodyY, 'fragment' => $body], ...$after, ...(count($out) === $runStart ? $overlay : $overlayRepeat)]);
+                $placed = new PlacedPage($w, $h, [...$before, ['x' => $left, 'y' => $bodyY, 'fragment' => $body], ...$after, ...(count($out) === $runStart ? $overlay : $overlayRepeat)], $page, count($out) === $runStart);
                 $out[] = $this->each === null ? $placed : ($this->each)($placed, count($out) + 1);
                 $this->engine->pageDone();
             };

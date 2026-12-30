@@ -9,11 +9,24 @@ use Quoin\Support\Suggest;
 
 final readonly class Color implements \Stringable
 {
+    /**
+     * `accent-1` to `accent-6`: a PowerPoint template's own accent colors in PowerPoint, and these in other formats.
+     *
+     * @internal
+     */
+    public const array ACCENTS = [1 => '4F46E5', '0EA5E9', '10B981', 'F59E0B', 'EF4444', '8B5CF6'];
+
     private function __construct(
         public int $r,
         public int $g,
         public int $b,
         public float $alpha,
+        /**
+         * The PowerPoint theme color it stands for, such as accent1; null for a plain color.
+         *
+         * @internal
+         */
+        public ?string $role = null,
     ) {
     }
 
@@ -35,6 +48,19 @@ final readonly class Color implements \Stringable
     public static function white(): self { static $c = null; return $c ??= new self(255, 255, 255, 1.0); }
     public static function transparent(): self { static $c = null; return $c ??= new self(0, 0, 0, 0.0); }
 
+    /**
+     * The color of a border nobody chose one for: black, or a PowerPoint template's text color.
+     *
+     * @internal
+     */
+    public static function unsetBorder(): self { static $c = null; return $c ??= self::role('tx1', self::black()); }
+
+    /** @internal */
+    public static function role(string $role, self $value): self
+    {
+        return new self($value->r, $value->g, $value->b, $value->alpha, $role);
+    }
+
     public static function hex(string $input): self
     {
         if (!preg_match('/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\z/', trim($input), $m)) {
@@ -53,6 +79,9 @@ final readonly class Color implements \Stringable
         $key = strtolower(trim($name));
         if ($key === 'transparent') {
             return self::transparent();
+        }
+        if (preg_match('/^accent-([1-6])$/', $key, $m) === 1) {
+            return self::role('accent' . $m[1], self::hex('#' . self::ACCENTS[(int) $m[1]]));
         }
         $palette = self::palette();
         if (isset($palette[$key])) {
@@ -89,7 +118,8 @@ final readonly class Color implements \Stringable
 
     public function withAlpha(float $alpha): self
     {
-        return self::rgb($this->r, $this->g, $this->b, $alpha);
+        $color = self::rgb($this->r, $this->g, $this->b, $alpha);
+        return $this->role === null ? $color : self::role($this->role, $color);
     }
 
     public function isOpaque(): bool { return $this->alpha >= 1.0; }

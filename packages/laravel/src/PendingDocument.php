@@ -115,11 +115,24 @@ final class PendingDocument
         );
     }
 
-    /** PowerPoint export, a slide per page; needs quoin/pptx, and throws MissingExporter on output without it. */
-    public function pptx(): PendingOutput
+    /**
+     * PowerPoint export, a slide per page; needs quoin/pptx, and throws MissingExporter on output without it.
+     *
+     * @param ?string $template the path of a .pptx, .potx or .thmx file to use in place of `quoin.pptx.template`
+     */
+    public function pptx(?string $template = null): PendingOutput
     {
-        return $this->pptx ??= new PendingOutput(
-            fn (): \Quoin\Export\Output => $this->document->export($this->manager->pptxExporter(), $this->manager->pptxOptions()),
+        if ($template !== null) {
+            return $this->pptxOutput($template);
+        }
+
+        return $this->pptx ??= $this->pptxOutput(null);
+    }
+
+    private function pptxOutput(?string $template): PendingOutput
+    {
+        return new PendingOutput(
+            fn (): \Quoin\Export\Output => $this->document->export($this->manager->pptxExporter(), $this->manager->pptxOptions($template)),
             'document',
             'pptx',
             'application/vnd.openxmlformats-officedocument.presentationml.presentation',

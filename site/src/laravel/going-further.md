@@ -72,7 +72,7 @@ Output formats:
 |---|---|
 | `->pdf()` | Gives you the PDF. |
 | `->docx()` | Gives you a Word file. You need `quoin/docx` installed, or it throws `MissingExporter`. See [Word export](/guide/word-export.md). |
-| `->pptx()` | Gives you a PowerPoint file. You need `quoin/pptx` installed, or it throws `MissingExporter`. See [PowerPoint export](/guide/powerpoint-export.md). |
+| `->pptx(template: $path)` | Gives you a PowerPoint file, in the look of a template if you pass one. You need `quoin/pptx` installed, or it throws `MissingExporter`. See [PowerPoint export](/guide/powerpoint-export.md). |
 | `->html()` | Gives you the HTML. See [HTML export](/guide/html-export.md). |
 | `->document()` | Gives you the core `Document` object the view built, if you want to work with it in PHP. |
 

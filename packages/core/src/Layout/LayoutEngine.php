@@ -192,6 +192,9 @@ final class LayoutEngine
         if ($res->status !== Status::Complete || $res->fragment === null || $c->height === null) {
             return null;
         }
+        if ($this->ctx->traceSources) {
+            $res->fragment->source ??= new Source($node, $style, $this->ctx->path(), $token !== null, false);
+        }
         $f = new Fragment($c->width, min($res->fragment->height, $c->height));
         $f->clip = [0.0, 0.0, $c->width, $c->height];
         $f->addChild(0.0, 0.0, $res->fragment);

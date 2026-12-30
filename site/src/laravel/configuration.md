@@ -71,6 +71,7 @@ You can also change the theme for a single document or page. See [Theme per docu
 
 | Key | Default | Description |
 |---|---|---|
+| `pptx.template` | `null` | Path of a PowerPoint file whose [look the slides use](/guide/powerpoint-export.md#your-own-template). `->pptx(template: $path)` sets it for one export. |
 | `pptx.rsvg_convert` | `env('QUOIN_RSVG_CONVERT')` | Absolute path to `rsvg-convert`, which then draws the picture beside each [SVG in PowerPoint](/guide/powerpoint-export.md#pictures) in place of Imagick. |
 
 ## HTML
