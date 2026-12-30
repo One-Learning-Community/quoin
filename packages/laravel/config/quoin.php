@@ -49,6 +49,10 @@ return [
         // whose SVG quality depends on how it was built. null = Imagick only.
         'rsvg_convert' => env('QUOIN_RSVG_CONVERT'),
     ],
+    'pptx' => [
+        // As docx.rsvg_convert, for the picture beside each SVG in a PowerPoint file.
+        'rsvg_convert' => env('QUOIN_RSVG_CONVERT'),
+    ],
     'html' => [
         // Not the registry above: how HTML output carries fonts: none (system-ui fallback stack) | embed (base64 @font-face, large)
         // | link (@font-face with URLs from font_url; needs font_url)
