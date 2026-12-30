@@ -42,7 +42,8 @@ final class TaggedPdfTest extends TestCase
 
     private function small(\Quoin\Node|\Quoin\Component ...$body): Document
     {
-        return Document::make(Page::a4()->body(Column::make(...$body)))->title('T')->lang('en');
+        return Document::make(Page::a4()->body(Column::make(...$body)))->title('T')->lang('en')
+            ->createdAt(new \DateTimeImmutable('2026-01-01T00:00:00Z'));
     }
 
     /** @return list<array<string, mixed>> the elements below Document */
