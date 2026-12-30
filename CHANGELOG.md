@@ -5,6 +5,10 @@ and the project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-29
+
+PowerPoint export, in the new package `quoin/pptx`, and `fitContent()` for keeping content on one page or slide. Upgrading from 1.0 needs no code changes, and a `^1.0` requirement already allows 1.1. Update the Quoin packages together (`composer update 'quoin/*'`), since `quoin/docx` and `quoin/laravel` require the matching `quoin/core` minor. Add `quoin/pptx` for PowerPoint export.
+
 ### Added
 
 - PowerPoint export, in a new package, `quoin/pptx`: `$document->export(new PptxExporter())` writes a `.pptx` with a slide for each page. Text, lists, tables and equations can be edited, SVG stays SVG, boxes are grouped with their content, and the entries of a table of contents jump to their slides. See [PowerPoint export](https://one-learning-community.github.io/quoin/guide/powerpoint-export.html).
