@@ -21,23 +21,32 @@ final class ParallelSplit
 
     /**
      * Lays every child out unbounded and returns the fragments with the
-     * tallest outer extent (never below $min).
+     * tallest outer extent (never below $min). A child can still stop at a
+     * page break: $tokens then holds one entry per child, for split() to go on
+     * with on the next page (empty when all are complete). Null when a child
+     * has to start on a fresh page.
      *
      * @template K of int
      * @param list<K> $keys
-     * @param \Closure(K): Fragment $layout
+     * @param \Closure(K): LayoutResult $layout
      * @param \Closure(K, Fragment): float $extent outer height of a child's fragment (adds margins)
-     * @return array{height: float, fragments: array<K, Fragment>}
+     * @return ?array{height: float, fragments: array<K, Fragment>, tokens: array<K, ?BreakToken>}
      */
-    public static function measure(array $keys, float $min, \Closure $layout, \Closure $extent): array
+    public static function measure(array $keys, float $min, \Closure $layout, \Closure $extent): ?array
     {
         $fragments = [];
+        $tokens = [];
         $height = $min;
         foreach ($keys as $k) {
-            $fragments[$k] = $layout($k);
+            $res = $layout($k);
+            if ($res->status === Status::DoesNotFit || $res->fragment === null) {
+                return null;
+            }
+            $fragments[$k] = $res->fragment;
+            $tokens[$k] = $res->status === Status::Partial ? $res->token : null;
             $height = max($height, $extent($k, $fragments[$k]));
         }
-        return ['height' => $height, 'fragments' => $fragments];
+        return ['height' => $height, 'fragments' => $fragments, 'tokens' => self::pending($tokens) ? $tokens : []];
     }
 
     /**
@@ -78,6 +87,21 @@ final class ParallelSplit
             $total = max($total, $bottom);
         }
         return ['height' => $total, 'tokens' => $next, 'cells' => $cells];
+    }
+
+    /**
+     * The kind of break a line or row with these tokens stops at: a page break when any child stopped at one.
+     *
+     * @param array<int, ?BreakToken> $tokens
+     */
+    public static function forced(array $tokens): ?ForcedBreak
+    {
+        foreach ($tokens as $t) {
+            if ($t?->forced !== null) {
+                return ForcedBreak::Page;
+            }
+        }
+        return null;
     }
 
     /**

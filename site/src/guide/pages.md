@@ -330,6 +330,10 @@ By default, content splits wherever it needs to. These options let you control w
 
 A box with a `min-height` that doesn't fit in the space left on a page also moves to the next page as a whole.
 
+A page break also works in a column of a `Row` and in a table cell. It ends the page for the whole row: the other columns finish on that page if they fit, and what follows the break goes on in its own column on the next page.
+
+Some content can't go on to a next page, and there a break is left out and reported as a fidelity note. That covers a row with a `height`, or with a `max-height` that fits on the page, table header rows, rows joined by a `rowspan`, page headers and footers, backgrounds, and overlays. A break directly in a `Row`, between its columns, is left out too. In a column with a `height`, a break is left out without a note.
+
 ```php
 use Quoin\{Column, Document, Page, PageBreak, Text};
 use function Quoin\{in, pt};

@@ -16,7 +16,9 @@ use Quoin\Value\{Auto, Length, Percent};
  * Each flex line fragments as a unit: it moves to the next page whole, or,
  * when it is first on a fresh page and still too tall, its items split in
  * parallel. The token then holds one entry per item (null = finished); on
- * resume finished items keep their slot but draw nothing.
+ * resume finished items keep their slot but draw nothing. A page break inside
+ * an item ends the page for its whole line in the same way; in a row that never
+ * splits (a fixed height, or a max-height that fits) it is left out.
  *
  * @internal Engine detail, not public API. It may change in any release.
  */
@@ -77,13 +79,26 @@ final class FlexLayouter implements Layouter
 
             if (!$resuming) {
                 $crossFill = $fixedContent !== null && !$style->wrap ? $fixedContent : null;
-                $measured = $this->measureLine($line, $style, $fresh, $crossFill, $engine);
+                $measure = fn (): ?array => $this->measureLine($line, $style, $fresh, $crossFill, $engine);
+                $measured = $fixed !== null || $capped ? $engine->context()->onOnePage($measure) : $measure();
+                if ($measured === null) {
+                    // An item starts with a page break, and this isn't the top of a page.
+                    if ($linesOnPage > 0) {
+                        $breakAt = new BreakToken(index: $k, forced: ForcedBreak::Page);
+                        break;
+                    }
+                    return LayoutResult::doesNotFit();
+                }
                 if ($available === null || $cursor + $gap + $measured['height'] <= $available + self::EPSILON) {
                     foreach ($measured['cells'] as $cell) {
                         $placed[] = ['x' => $cell['x'], 'y' => $cursor + $gap + $cell['y'], 'fragment' => $cell['fragment']];
                     }
                     $cursor += $gap + $measured['height'];
                     $linesOnPage++;
+                    if ($measured['tokens'] !== []) {
+                        $breakAt = new BreakToken(index: $k, parallel: $measured['tokens'], forced: ParallelSplit::forced($measured['tokens']));
+                        break;
+                    }
                     continue;
                 }
                 if ($linesOnPage > 0) {
@@ -107,7 +122,7 @@ final class FlexLayouter implements Layouter
             $cursor += $gap + $split['height'];
             $linesOnPage++;
             if (ParallelSplit::pending($split['tokens'])) {
-                $breakAt = new BreakToken(index: $k, parallel: $split['tokens']);
+                $breakAt = new BreakToken(index: $k, parallel: $split['tokens'], forced: ParallelSplit::forced($split['tokens']));
                 break;
             }
         }
@@ -450,20 +465,24 @@ final class FlexLayouter implements Layouter
 
     /**
      * Lays out a line at unbounded height, then stretches Auto-height items
-     * to the line's cross size and aligns the rest.
+     * to the line's cross size and aligns the rest. $tokens is not empty when
+     * an item stopped at a page break; null when one needs a fresh page first.
      *
      * @param list<array{node: Node, style: ComputedStyle, index: int, x: float, main: float, from: WidthFrom}> $line
-     * @return array{height: float, cells: list<array{x: float, y: float, fragment: Fragment}>}
+     * @return ?array{height: float, tokens: array<int, ?BreakToken>, cells: list<array{x: float, y: float, fragment: Fragment}>}
      */
-    private function measureLine(array $line, ComputedStyle $style, bool $fresh, ?float $crossFill, LayoutEngine $engine): array
+    private function measureLine(array $line, ComputedStyle $style, bool $fresh, ?float $crossFill, LayoutEngine $engine): ?array
     {
-        ['height' => $height, 'fragments' => $frags] = ParallelSplit::measure(
+        $measured = ParallelSplit::measure(
             array_keys($line),
             $crossFill ?? 0.0,
-            fn (int $j): Fragment => $this->layoutItem($line[$j], $style, new Constraints($line[$j]['main'], null, $fresh), null, $engine)->fragment
-                ?? new Fragment($line[$j]['main'], 0.0),
+            fn (int $j): LayoutResult => $this->layoutItem($line[$j], $style, new Constraints($line[$j]['main'], null, $fresh), null, $engine),
             static fn (int $j, Fragment $f): float => $f->height + $line[$j]['style']->margin->vertical(),
         );
+        if ($measured === null) {
+            return null;
+        }
+        ['height' => $height, 'fragments' => $frags, 'tokens' => $tokens] = $measured;
 
         $cells = [];
         foreach ($line as $j => $item) {
@@ -472,11 +491,13 @@ final class FlexLayouter implements Layouter
             $f = $frags[$j];
             $slot = $height - $cs->margin->vertical();
             if ($align === Align::Stretch && $cs->height instanceof Auto && $f->height < $slot - self::EPSILON) {
-                $f = $this->layoutItem($item, $style, new Constraints($item['main'], null, $fresh, $slot), null, $engine)->fragment ?? $f;
+                // An item that stopped at a break fills the slice, and one that is done is stretched to it.
+                $room = ($tokens[$j] ?? null) !== null ? new Constraints($item['main'], null, $fresh, fill: $slot) : new Constraints($item['main'], null, $fresh, $slot);
+                $f = $this->layoutItem($item, $style, $room, null, $engine)->fragment ?? $f;
             }
             $cells[] = ['x' => $item['x'], 'y' => $cs->margin->top->points + self::alignY($align, $slot, $f->height), 'fragment' => $f];
         }
-        return ['height' => $height, 'cells' => $cells];
+        return ['height' => $height, 'tokens' => $tokens, 'cells' => $cells];
     }
 
     /**

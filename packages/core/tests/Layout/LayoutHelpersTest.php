@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Quoin\Tests\Layout;
 
 use Quoin\{PageNumber, Spacer, Text, View};
-use Quoin\Layout\{BoxGeometry, BreakToken, Constraints, ExactWidth, Fragment, LayoutResult, ParallelSplit, Status};
+use Quoin\Layout\{BoxGeometry, BreakToken, Constraints, ExactWidth, ForcedBreak, Fragment, LayoutResult, ParallelSplit, Status};
 use Quoin\Style\{ComputedStyle, Justify, Style, Theme};
 use Quoin\Tests\Support\LayoutHarness;
 use PHPUnit\Framework\TestCase;
@@ -54,10 +54,24 @@ final class LayoutHelpersTest extends TestCase
     public function test_parallel_measure_takes_the_tallest_extent(): void
     {
         $heights = [10.0, 30.0, 20.0];
-        $m = ParallelSplit::measure([0, 1, 2], 5.0, fn (int $k): Fragment => new Fragment(10, $heights[$k]), fn (int $k, Fragment $f): float => $f->height + 1);
+        $m = ParallelSplit::measure([0, 1, 2], 5.0, fn (int $k): LayoutResult => LayoutResult::complete(new Fragment(10, $heights[$k])), fn (int $k, Fragment $f): float => $f->height + 1);
+        self::assertNotNull($m);
         self::assertSame(31.0, $m['height']);
+        self::assertSame([], $m['tokens']);
         self::assertSame([10.0, 30.0, 20.0], array_map(fn (Fragment $f) => $f->height, $m['fragments']));
-        self::assertSame(50.0, ParallelSplit::measure([0], 50.0, fn (int $k): Fragment => new Fragment(10, 1), fn (int $k, Fragment $f): float => $f->height)['height']);
+        self::assertSame(50.0, ParallelSplit::measure([0], 50.0, fn (int $k): LayoutResult => LayoutResult::complete(new Fragment(10, 1)), fn (int $k, Fragment $f): float => $f->height)['height'] ?? null);
+    }
+
+    public function test_parallel_measure_keeps_where_a_child_stopped(): void
+    {
+        $token = new BreakToken(index: 2, forced: ForcedBreak::Page);
+        $extent = static fn (int $k, Fragment $f): float => $f->height;
+        $m = ParallelSplit::measure([0, 1], 0.0, static fn (int $k): LayoutResult => $k === 0 ? LayoutResult::partial(new Fragment(10, 5), $token) : LayoutResult::complete(new Fragment(10, 8)), $extent);
+        self::assertNotNull($m);
+        self::assertSame([0 => $token, 1 => null], $m['tokens']);
+        self::assertSame(ForcedBreak::Page, ParallelSplit::forced($m['tokens']));
+        self::assertNull(ParallelSplit::forced([null, new BreakToken(index: 1)]));
+        self::assertNull(ParallelSplit::measure([0], 0.0, static fn (int $k): LayoutResult => LayoutResult::doesNotFit(), $extent));
     }
 
     public function test_parallel_split_offsets_tokens_and_truncates_trailing_space(): void

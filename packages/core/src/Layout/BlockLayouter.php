@@ -65,6 +65,7 @@ final class BlockLayouter implements Layouter
         $start = min(max(0, $token->index ?? 0), $count);
         $resumeToken = $token?->child;
         $monolithic = $fixed !== null || $capped;
+        $onePage = $engine->context()->onePage;
         $breakAt = null;
 
         for ($i = $start; $i < $count; $i++) {
@@ -82,6 +83,10 @@ final class BlockLayouter implements Layouter
                 if ($monolithic || $i === $count - 1) {
                     continue;
                 }
+                if ($onePage) {
+                    self::noteLeftOut($engine);
+                    continue;
+                }
                 if ($placed === []) {
                     if ($c->fresh) {
                         continue;
@@ -93,7 +98,9 @@ final class BlockLayouter implements Layouter
             }
 
             $cs = $engine->styleOf($child, $style, $i);
-            if ($cs->breakBefore && !$resuming && !$monolithic) {
+            if ($cs->breakBefore && !$resuming && !$monolithic && $onePage) {
+                self::noteLeftOut($engine);
+            } elseif ($cs->breakBefore && !$resuming && !$monolithic) {
                 if ($placed !== []) {
                     $breakAt = new BreakToken(index: $i, forced: ForcedBreak::Page);
                     break;
@@ -218,7 +225,9 @@ final class BlockLayouter implements Layouter
             // Margin-bottom is truncated at the page end, never pushing the box past c.height.
             $cursor = $available === null ? $cursor + $mb : max($cursor, min($cursor + $mb, $available));
             $forcedAfter = !$monolithic && $i < $count - 1 ? self::forcesBreakAfter($child, $cs, $engine) : null;
-            if ($forcedAfter !== null) {
+            if ($forcedAfter !== null && $onePage) {
+                self::noteLeftOut($engine);
+            } elseif ($forcedAfter !== null) {
                 $breakAt = new BreakToken(index: $i + 1, forced: $forcedAfter);
                 break;
             }
@@ -295,6 +304,11 @@ final class BlockLayouter implements Layouter
         }
         $edges = $style->padding->horizontal() + $style->borderWidth->horizontal();
         return ['min' => $min + $edges, 'max' => $max + $edges];
+    }
+
+    private static function noteLeftOut(LayoutEngine $engine): void
+    {
+        $engine->context()->approximated('page break in content that stays on one page (left out)');
     }
 
     private static function kind(Node $break): ForcedBreak

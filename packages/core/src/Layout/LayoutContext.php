@@ -74,6 +74,8 @@ final class LayoutContext
      * @var list<array{float, int}>
      */
     private array $scales = [];
+    /** On while laying out content that has to stay on one page: page and column breaks in it are left out. */
+    public private(set) bool $onePage = false;
     /** Off for Word, which lays the content out itself and keeps it at full size. */
     public bool $fitContent = true;
     /**
@@ -196,6 +198,25 @@ final class LayoutContext
         } finally {
             $this->muted = $muted;
             $this->clipInPlace = $clip;
+        }
+    }
+
+    /**
+     * Runs $fn for a layout that has no next page to go on to, such as a header row or a row with a fixed height:
+     * page and column breaks in it are left out, so what follows them stays.
+     *
+     * @template T
+     * @param \Closure(): T $fn
+     * @return T
+     */
+    public function onOnePage(\Closure $fn): mixed
+    {
+        $was = $this->onePage;
+        $this->onePage = true;
+        try {
+            return $fn();
+        } finally {
+            $this->onePage = $was;
         }
     }
 

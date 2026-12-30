@@ -21,6 +21,10 @@ and the project follows [Semantic Versioning](https://semver.org/).
 
 - `quoin/docx` and `quoin/laravel` require `quoin/core` `~1.1.0`. The picture and zip code the Word package shares with the PowerPoint package moved into core as internal classes. Word files are unchanged.
 
+### Fixed
+
+- A page break in a column of a row, or in a table cell, no longer loses what follows it. The PDF left that content out without a warning, and did the same for `breakBefore()` and `breakAfter()`; a break at the start of the column or cell lost all of it. Now the page ends there and the content goes on in its column on the next page, so documents with such a break can get more pages. In content that has to stay on one page, such as a row with a height, a table header, rows joined by a `rowspan`, or a page header, the break is left out with a fidelity note and everything stays.
+
 ## [1.0.0] - 2026-12-24
 
 The first stable release. The public API is the one 0.23 froze; a breaking change to it now waits for 2.0. Upgrading from 0.23.1 needs no code changes; raise the Composer requirement to `^1.0`. [Versions and compatibility](https://one-learning-community.github.io/quoin/guide/compatibility.html) says what the promise covers.

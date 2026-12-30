@@ -460,7 +460,8 @@ final class Paginator
      */
     private function inRegion(Region $region, \Closure $layout): mixed
     {
-        return $this->ctx->inRegion($region, $layout);
+        // Only the body goes on to a next page.
+        return $this->ctx->inRegion($region, $region === Region::Body ? $layout : fn (): mixed => $this->ctx->onOnePage($layout));
     }
 
     /**
