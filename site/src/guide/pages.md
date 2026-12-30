@@ -332,7 +332,7 @@ A box with a `min-height` that doesn't fit in the space left on a page also move
 
 A page break also works in a column of a `Row` and in a table cell. It ends the page for the whole row: the other columns finish on that page if they fit, and what follows the break goes on in its own column on the next page.
 
-Some content can't go on to a next page, and there a break is left out and reported as a fidelity note. That covers a row with a `height`, or with a `max-height` that fits on the page, table header rows, rows joined by a `rowspan`, page headers and footers, backgrounds, and overlays. A break directly in a `Row`, between its columns, is left out too. In a column with a `height`, a break is left out without a note.
+Some content can't go on to a next page, and there a break is left out and reported as a fidelity note. That covers a row with a `height`, or with a `max-height` that fits on the page, table header rows, rows joined by a `rowspan`, page headers and footers, backgrounds, and overlays. A break directly in a `Row`, between its columns, is left out without a note. So is a break in a column with a `height`.
 
 ```php
 use Quoin\{Column, Document, Page, PageBreak, Text};
@@ -498,7 +498,7 @@ foreach ($output->pages() as $result) {
 
 `$result->minimumReached` is true when the content was too long even at the smallest scale. `pages()` also works for pages without `fitContent()`: their scale is 1. For Word and HTML it's empty, because Quoin doesn't lay out their pages.
 
-A page with `fitContent()` can't have a page break in its body. Give what follows the break a page of its own.
+A page with `fitContent()` can't have a page break in its body, or a column break that moves to a new page, such as one in the last column of a column flow. Give what follows the break a page of its own.
 
 This works in PDF and PowerPoint. Word breaks pages itself, so a Word export keeps the full size and reports it. HTML has no pages to fit.
 

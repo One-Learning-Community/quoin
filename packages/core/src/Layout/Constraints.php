@@ -20,6 +20,9 @@ namespace Quoin\Layout;
  */
 final readonly class Constraints
 {
+    public bool $columnTop;
+    public bool $pageTop;
+
     public function __construct(
         public float $width,
         public ?float $height,
@@ -28,34 +31,38 @@ final readonly class Constraints
         public ?float $fill = null,
         public bool $open = false,
         public ?WidthFrom $from = null,
+        ?bool $columnTop = null,
+        ?bool $pageTop = null,
     ) {
+        $this->columnTop = $columnTop ?? $fresh;
+        $this->pageTop = $pageTop ?? $fresh;
     }
 
     public function scaled(float $by): self
     {
         $size = static fn (?float $v): ?float => $v === null ? null : $v * $by;
 
-        return new self($this->width * $by, $size($this->height), $this->fresh, $size($this->definiteHeight), $size($this->fill), $this->open, $this->from);
+        return new self($this->width * $by, $size($this->height), $this->fresh, $size($this->definiteHeight), $size($this->fill), $this->open, $this->from, $this->columnTop, $this->pageTop);
     }
 
     public function withWidth(float $width): self
     {
-        return new self($width, $this->height, $this->fresh, $this->definiteHeight, $this->fill, $this->open, $this->from);
+        return new self($width, $this->height, $this->fresh, $this->definiteHeight, $this->fill, $this->open, $this->from, $this->columnTop, $this->pageTop);
     }
 
     public function widthFrom(WidthFrom $from): self
     {
-        return new self($this->width, $this->height, $this->fresh, $this->definiteHeight, $this->fill, $this->open, $from);
+        return new self($this->width, $this->height, $this->fresh, $this->definiteHeight, $this->fill, $this->open, $from, $this->columnTop, $this->pageTop);
     }
 
     public function withHeight(?float $height): self
     {
-        return new self($this->width, $height, $this->fresh, $this->definiteHeight, $this->fill, $this->open, $this->from);
+        return new self($this->width, $height, $this->fresh, $this->definiteHeight, $this->fill, $this->open, $this->from, $this->columnTop, $this->pageTop);
     }
 
     public function withFresh(bool $fresh): self
     {
-        return new self($this->width, $this->height, $fresh, $this->definiteHeight, $this->fill, $this->open, $this->from);
+        return new self($this->width, $this->height, $fresh, $this->definiteHeight, $this->fill, $this->open, $this->from, $this->columnTop, $this->pageTop);
     }
 
     public function unbounded(): self

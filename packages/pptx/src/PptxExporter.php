@@ -99,9 +99,10 @@ final class PptxExporter implements Exporter
         if ($slides === [] || $size === null) {
             throw new InvalidStructure('A document needs at least one page.');
         }
-        foreach ($paginator->results as $result) {
-            if ($result->spilled() && !$result->minimumReached) {
-                $fidelity->approximated("content taller than its slide, which became $result->count slides", count($doc->pages()) > 1 ? sprintf('page[%d]', $result->page - 1) : 'page');
+        foreach ($paginator->results as $i => $result) {
+            $more = $paginator->overflows[$i];
+            if ($more > 0 && !$result->minimumReached) {
+                $fidelity->approximated("content taller than its slide, which took $more more slide" . ($more === 1 ? '' : 's'), count($doc->pages()) > 1 ? sprintf('page[%d]', $result->page - 1) : 'page');
             }
         }
         if ($size[0] < Presentation::MIN_SIDE || $size[1] < Presentation::MIN_SIDE || $size[0] > Presentation::MAX_SIDE || $size[1] > Presentation::MAX_SIDE) {

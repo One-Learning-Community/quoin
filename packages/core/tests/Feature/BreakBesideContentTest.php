@@ -6,7 +6,7 @@ namespace Quoin\Tests\Feature;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Quoin\{Column, Document, ListNode, Node, Page, PageBreak, Row, Table, TableCell, Text, View};
+use Quoin\{Column, ColumnBreak, ColumnFlow, Document, ListNode, Node, Page, PageBreak, Row, Table, TableCell, Text, View};
 use Quoin\Exception\InvalidStructure;
 use Quoin\Layout\{LayoutContext, LayoutEngine, Paginator};
 use Quoin\Paint\{PageDisplayList, Painter, TextRun};
@@ -119,6 +119,67 @@ final class BreakBesideContentTest extends TestCase
         self::assertSame([], $this->warnings);
     }
 
+    /** @return iterable<string, array{list<Node>, bool}> */
+    public static function startsWithBreak(): iterable
+    {
+        $tall = static fn (): Text => Text::make(str_repeat('word ', 400));
+        yield 'a column in a row' => [[Text::make('intro'), Row::make(Column::make(PageBreak::make(), Text::make('x')), 'y')], false];
+        yield 'a column' => [[Text::make('intro'), Column::make(PageBreak::make(), Text::make('x'))], false];
+        yield 'a column in a column' => [[Text::make('intro'), Column::make(Column::make(PageBreak::make(), Text::make('x')))], false];
+        yield 'a cell' => [[Text::make('intro'), Table::make()->row(TableCell::make(Column::make(PageBreak::make(), Text::make('x'))), 'y')], false];
+        yield 'breakBefore() in a column' => [[Text::make('intro'), Column::make(Text::make('x')->breakBefore())], false];
+        yield 'a column flow' => [[Text::make('intro'), ColumnFlow::make(PageBreak::make(), Text::make('b'))], false];
+        yield 'too tall after a break' => [[Text::make('intro'), Column::make(PageBreak::make(), $tall())], true];
+        yield 'too tall beside a break' => [[Text::make('intro'), Row::make(Column::make(PageBreak::make(), $tall()), 'y')], true];
+    }
+
+    /** @param list<Node> $body */
+    #[DataProvider('startsWithBreak')]
+    public function test_a_break_at_the_start_of_a_box_is_not_a_page_that_ran_out_of_room(array $body, bool $ranOut): void
+    {
+        $b = new FakeBackend();
+        $ctx = new LayoutContext(FontRegistry::withDefaults($b), Theme::default(), $b, \Quoin\OverflowMode::Throw, static function (string $w): void {
+        });
+        $paginator = new Paginator(new LayoutEngine($ctx), $ctx);
+        $pages = Painter::paint($paginator->paginate(Document::make(self::page()->body(...$body))));
+        self::assertSame($ranOut, $paginator->overflows[0] > 0);
+        self::assertGreaterThanOrEqual(2, count($pages));
+        self::assertSame(['intro'], array_map(static fn (TextRun $r): string => $r->text, array_values(array_filter($pages[0]->ops, static fn (object $op): bool => $op instanceof TextRun))));
+    }
+
+    public function test_a_break_that_keeps_a_heading_from_its_follower_is_not_a_page_that_ran_out_of_room(): void
+    {
+        $b = new FakeBackend();
+        $ctx = new LayoutContext(FontRegistry::withDefaults($b), Theme::default(), $b, \Quoin\OverflowMode::Throw, static function (string $w): void {
+        });
+        $paginator = new Paginator(new LayoutEngine($ctx), $ctx);
+        $pages = Painter::paint($paginator->paginate(Document::make(self::page()->body(
+            Text::make('intro'),
+            Text::make('head')->keepWithNext(),
+            Column::make(PageBreak::make(), Text::make('x')),
+        ))));
+        self::assertSame(0, $paginator->overflows[0]);
+        self::assertGreaterThanOrEqual(2, count($pages));
+    }
+
+    /** @param list<Node> $content */
+    #[DataProvider('pageBreaksStartingAColumn')]
+    public function test_a_page_break_at_the_start_of_a_column_in_a_flow_starts_a_new_page(array $content): void
+    {
+        $flow = ColumnFlow::make(Text::make('a'), Column::make(...$content), Text::make('c'))->columns(2);
+        $pages = $this->pages(self::page()->body($flow));
+        self::assertCount(2, $pages);
+        self::assertSame(['a'], $pages[0]);
+        self::assertContains('b', $pages[1]);
+    }
+
+    /** @return iterable<string, array{list<Node>}> */
+    public static function pageBreaksStartingAColumn(): iterable
+    {
+        yield 'PageBreak' => [[PageBreak::make(), Text::make('b')]];
+        yield 'breakBefore()' => [[Text::make('b')->breakBefore()]];
+    }
+
     public function test_a_break_in_a_page_header_and_footer_keeps_the_rest(): void
     {
         $two = static fn (string $a, string $b): array => [Text::make($a), PageBreak::make(), Text::make($b)];
@@ -132,6 +193,12 @@ final class BreakBesideContentTest extends TestCase
     {
         $this->expectException(InvalidStructure::class);
         $this->pages(self::page()->fitContent(0.5)->body(Row::make(Column::make(Text::make('a'), PageBreak::make(), Text::make('b')), 'c')));
+    }
+
+    public function test_a_page_with_fit_content_refuses_a_break_below_other_content(): void
+    {
+        $this->expectException(InvalidStructure::class);
+        $this->pages(self::page()->fitContent(0.5)->body(Text::make('intro'), Column::make(PageBreak::make(), Text::make('x'))));
     }
 
     private static function page(): Page

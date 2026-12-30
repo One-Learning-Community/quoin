@@ -39,6 +39,10 @@ final class LayoutEngine
     private \SplObjectStorage $fits;
     /** @var \SplObjectStorage<ComputedStyle, array<array-key, ComputedStyle>> framed() */
     private \SplObjectStorage $frames;
+    /** @var \SplObjectStorage<Node, 0|1|2> what a box holds, by box; see BlockLayouter::whatBoxHolds() */
+    private \SplObjectStorage $breakOnly;
+    /** @var \SplObjectStorage<Component, Node> components rendered ahead of their layout, which takes them from here */
+    private \SplObjectStorage $ahead;
 
     private readonly BlockLayouter $block;
     private readonly FlexLayouter $flex;
@@ -51,6 +55,8 @@ final class LayoutEngine
         $this->anywhereIntrinsics = new \SplObjectStorage();
         $this->fits = new \SplObjectStorage();
         $this->frames = new \SplObjectStorage();
+        $this->breakOnly = new \SplObjectStorage();
+        $this->ahead = new \SplObjectStorage();
         $this->block = new BlockLayouter();
         $this->flex = new FlexLayouter();
         $this->columnFlow = new ColumnFlowLayouter();
@@ -95,7 +101,37 @@ final class LayoutEngine
     /** Renders components down to a node, with the current page's theme for those that depend on it. */
     public function expand(Node|Component $node): Node
     {
+        if ($node instanceof Component && isset($this->ahead[$node])) {
+            // Rendered by expandAhead() for a look at what it holds: that render is the one laid out.
+            $rendered = $this->ahead[$node];
+            unset($this->ahead[$node]);
+            return $rendered;
+        }
         return Expander::expand($node, $this->ctx->theme);
+    }
+
+    /**
+     * Renders a component to look at what it holds before it is laid out. The next expand() of it returns
+     * this render, so looking ahead does not render it a second time.
+     */
+    public function expandAhead(Node|Component $node): Node
+    {
+        if ($node instanceof Node) {
+            return $node;
+        }
+        return $this->ahead[$node] ??= Expander::expand($node, $this->ctx->theme);
+    }
+
+    /**
+     * What is known of which boxes hold only breaks, kept for the whole layout (see forgetBoxes()): a box's answer comes
+     * from the boxes in it, so asking again at each level of nesting, or on each page a box spans, would walk the same
+     * boxes, and render the components in them, again.
+     *
+     * @return \SplObjectStorage<Node, 0|1|2>
+     */
+    public function breakOnlyBoxes(): \SplObjectStorage
+    {
+        return $this->breakOnly;
     }
 
     public function context(): LayoutContext
@@ -180,6 +216,19 @@ final class LayoutEngine
     }
 
     /**
+     * Forgets what is known of which boxes hold only breaks. That answer depends on the node tree and on what
+     * Component::render() returns, which takes no context, and on the page's theme: so it is kept for all the pages
+     * laid out with one theme, and dropped when the theme can change (a new page template) or a layouter is replaced.
+     * The scale fitContent() tries, and the widths a column flow tries, do not change it: it reads only whether the
+     * padding, border, margin and minimum height are zero, and the direction, none of which a scale or a width turns on or off.
+     */
+    public function forgetBoxes(): void
+    {
+        $this->breakOnly = new \SplObjectStorage();
+        $this->ahead = new \SplObjectStorage();
+    }
+
+    /**
      * Test seam and extension point: lays out $class nodes with $layouter.
      *
      * @param class-string<Node> $class
@@ -191,6 +240,7 @@ final class LayoutEngine
         $this->anywhereIntrinsics = new \SplObjectStorage();
         $this->fits = new \SplObjectStorage();
         $this->frames = new \SplObjectStorage();
+        $this->forgetBoxes();
     }
 
     /**

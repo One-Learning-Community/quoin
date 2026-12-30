@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Quoin\Tests\Feature;
 
 use PHPUnit\Framework\TestCase;
-use Quoin\{Column, Document, Image, Page, PageBreak, PageNumber, Row, Text, View};
+use Quoin\{Column, ColumnBreak, ColumnFlow, Document, Image, Page, PageBreak, PageNumber, Row, Text, View};
 use Quoin\Exception\{InvalidStructure, InvalidValue};
 use Quoin\Layout\{LayoutContext, LayoutEngine, Paginator};
 use Quoin\Paint\{DrawImage, Painter, TextRun};
@@ -191,8 +191,15 @@ final class FitContentTest extends TestCase
     public function test_a_page_break_in_the_body_is_refused(): void
     {
         $this->expectException(InvalidStructure::class);
-        $this->expectExceptionMessage("it can't have a page break in it (at page[1] > body)");
+        $this->expectExceptionMessage("it can't have a break that starts a new page, such as a page break or a column break that moves on to a new page (at page[1] > body)");
         $this->paint(self::page(2), Page::a4()->body('a', PageBreak::make(), 'b')->fitContent());
+    }
+
+    public function test_a_column_break_that_moves_a_flow_to_a_new_page_is_refused_and_named(): void
+    {
+        $this->expectException(InvalidStructure::class);
+        $this->expectExceptionMessage('or a column break that moves on to a new page (at page > body)');
+        $this->paint(Page::a4()->body('intro', ColumnFlow::make(ColumnBreak::make(), Text::make('b')))->fitContent(0.5));
     }
 
     public function test_a_page_break_inside_a_box_is_refused_too(): void

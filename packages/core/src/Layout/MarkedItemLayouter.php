@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Quoin\Layout;
 
-use Quoin\Node;
+use Quoin\{Node, View};
 use Quoin\Paint\{Clip, Op, Opacity, Tag, Tagged, TextRun};
 use Quoin\Style\ComputedStyle;
 
@@ -20,7 +20,9 @@ final class MarkedItemLayouter implements Layouter
     {
         $item = self::item($node);
         $content = $c->withWidth(max(0.0, $c->width - $item->gutter));
-        $res = $engine->blockLayouter()->layout($item->content, $style, $content, $token, $engine);
+        // A list item that holds only a break lays out as an empty item: the break is not honored, as it never was.
+        $laid = BlockLayouter::whatBoxHolds($item->content, $style, $engine) !== BlockLayouter::HOLDS_CONTENT ? View::make() : $item->content;
+        $res = $engine->blockLayouter()->layout($laid, $style, $content, $token, $engine);
         if ($res->status === Status::DoesNotFit || $res->fragment === null) {
             return $res;
         }

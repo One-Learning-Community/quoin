@@ -100,7 +100,7 @@ final class TableLayouter implements Layouter
     {
         if ($node instanceof TableCell) {
             $this->warnStray($node, $engine);
-            return $this->block->layout($this->column($node), $style, $c, $token, $engine);
+            return $this->block->layoutCell($this->column($node), $style, $c, $token, $engine);
         }
         $was = $this->current;
         $this->current = self::table($node);
@@ -174,7 +174,8 @@ final class TableLayouter implements Layouter
             $this->warnDroppedHeader($table, $engine);
         }
         if ($headerRows !== [] && !$c->fresh && $available !== null && $headerHeight > $available + self::EPSILON) {
-            return LayoutResult::doesNotFit();
+            // A first row that starts with a page break moves the table on because of it, whatever the header needs.
+            return LayoutResult::doesNotFit($this->firstRowStartsWithBreak($table, $token, $offset, $start, $count, $tableGrid, $grid, $style, $engine));
         }
 
         /** @var list<array{y: float, fragment: Fragment}> $placed */
@@ -192,15 +193,15 @@ final class TableLayouter implements Layouter
             $group = $k === $start ? $token?->child : null;
             if ($group === null && !$resuming) {
                 $end = $tableGrid->groupEnd($offset + $k) - $offset;
-                $measured = $this->measureUnit($table, $offset + $k, $offset + $end, $grid, $style, $c->fresh && $placed === [], $engine);
+                $measured = $this->measureUnit($table, $offset + $k, $offset + $end, $grid, $style, $c->fresh && $placed === [], $engine, columnTop: $c->columnTop && $placed === [], pageTop: $c->pageTop && $placed === []);
                 if ($measured === null) {
                     // A cell starts with a page break: the row goes to the top of the next page, below the header.
                     if ($rowsOnPage > 0) {
                         $breakAt = new BreakToken(index: $k, forced: ForcedBreak::Page);
                         break;
                     }
-                    if (!$c->fresh) {
-                        return LayoutResult::doesNotFit();
+                    if (!($c->fresh && $c->pageTop)) {
+                        return LayoutResult::doesNotFit(ForcedBreak::Page);
                     }
                     $measured = $this->measureUnit($table, $offset + $k, $offset + $end, $grid, $style, true, $engine)
                         ?? throw new \LogicException('A row at the top of a page always lays out.');
@@ -276,6 +277,22 @@ final class TableLayouter implements Layouter
         }
 
         return $this->tableFragment($style, $placed, $cursor, $borderWidth, $first, $breakAt);
+    }
+
+    /**
+     * The page break the first row to lay out starts with below the header rows, if its cells open with one.
+     *
+     * @param array{width: float, widths: list<float>, offsets: list<float>, from: list<WidthFrom>} $grid
+     */
+    private function firstRowStartsWithBreak(Table $table, ?BreakToken $token, int $offset, int $start, int $count, TableGrid $tableGrid, array $grid, ComputedStyle $style, LayoutEngine $engine): ?ForcedBreak
+    {
+        if ($start >= $count || $token !== null && ($token->child !== null || $token->parallel !== [])) {
+            return null;
+        }
+        $end = $tableGrid->groupEnd($offset + $start);
+        $measure = fn (): ?array => $this->measureUnit($table, $offset + $start, $end, $grid, $style, false, $engine, columnTop: false, pageTop: false);
+
+        return $engine->context()->trial($measure) === null ? ForcedBreak::Page : null;
     }
 
     /**
@@ -787,10 +804,10 @@ final class TableLayouter implements Layouter
      * @param array{width: float, widths: list<float>, offsets: list<float>, from: list<WidthFrom>} $grid
      * @return ?array{height: float, fragment: Fragment, tokens: array<int, ?BreakToken>}
      */
-    private function measureUnit(Table $table, int $first, int $last, array $grid, ComputedStyle $style, bool $fresh, LayoutEngine $engine, ?float $floorCap = null): ?array
+    private function measureUnit(Table $table, int $first, int $last, array $grid, ComputedStyle $style, bool $fresh, LayoutEngine $engine, ?float $floorCap = null, ?bool $columnTop = null, ?bool $pageTop = null): ?array
     {
         return $first === $last
-            ? $this->measureRow($table, self::rowAt($table, $first), $first, $grid, $style, $fresh, $engine, $floorCap)
+            ? $this->measureRow($table, self::rowAt($table, $first), $first, $grid, $style, $fresh, $engine, $floorCap, $columnTop, $pageTop)
             : $this->measureGroup($table, $first, $last, $grid, $style, $fresh, $engine, $floorCap);
     }
 
@@ -805,12 +822,12 @@ final class TableLayouter implements Layouter
      * @param array{width: float, widths: list<float>, offsets: list<float>, from: list<WidthFrom>} $grid
      * @return ?array{height: float, fragment: Fragment, tokens: array<int, ?BreakToken>}
      */
-    private function measureRow(Table $table, TableRow $row, int $r, array $grid, ComputedStyle $style, bool $fresh, LayoutEngine $engine, ?float $floorCap = null): ?array
+    private function measureRow(Table $table, TableRow $row, int $r, array $grid, ComputedStyle $style, bool $fresh, LayoutEngine $engine, ?float $floorCap = null, ?bool $columnTop = null, ?bool $pageTop = null): ?array
     {
-        return $this->inRow($row, $r, $style, $engine, function (ComputedStyle $rowStyle) use ($table, $row, $r, $grid, $fresh, $engine, $floorCap): ?array {
+        return $this->inRow($row, $r, $style, $engine, function (ComputedStyle $rowStyle) use ($table, $row, $r, $grid, $fresh, $engine, $floorCap, $columnTop, $pageTop): ?array {
             $slots = $this->slots($table, $r, $grid);
             $cellsOf = $row->cells();
-            $measured = $this->measureCells($cellsOf, array_keys($cellsOf), $slots, $rowStyle, $fresh, $engine);
+            $measured = $this->measureCells($cellsOf, array_keys($cellsOf), $slots, $rowStyle, $fresh, $engine, $columnTop, $pageTop);
             if ($measured === null) {
                 return null;
             }
@@ -821,8 +838,8 @@ final class TableLayouter implements Layouter
             foreach ($cellsOf as $j => $cell) {
                 $width = $slots[$j]['width'];
                 $f = ($tokens[$j] ?? null) !== null
-                    ? $this->layoutCell($cell, $j, $width, $rowStyle, new Constraints($width, null, $fresh, fill: $height), null, $engine)->fragment ?? $frags[$j]
-                    : $this->stretch($cell, $j, $frags[$j], $width, $height, $rowStyle, $fresh, $engine, open: $goesOn);
+                    ? $this->layoutCell($cell, $j, $width, $rowStyle, new Constraints($width, null, $fresh, fill: $height, columnTop: $columnTop, pageTop: $pageTop), null, $engine)->fragment ?? $frags[$j]
+                    : $this->stretch($cell, $j, $frags[$j], $width, $height, $rowStyle, $fresh, $engine, open: $goesOn, columnTop: $columnTop, pageTop: $pageTop);
                 $cells[] = ['x' => $slots[$j]['x'], 'fragment' => $f];
             }
             $fragment = self::rowFragment($rowStyle, $grid['width'], $height, $cells, true, !$goesOn, self::rowKey($engine));
@@ -1256,12 +1273,12 @@ final class TableLayouter implements Layouter
      * @param array<int, array{x: float, width: float}> $slots
      * @return ?array{height: float, fragments: array<int, Fragment>, tokens: array<int, ?BreakToken>}
      */
-    private function measureCells(array $cellsOf, array $js, array $slots, ComputedStyle $rowStyle, bool $fresh, LayoutEngine $engine): ?array
+    private function measureCells(array $cellsOf, array $js, array $slots, ComputedStyle $rowStyle, bool $fresh, LayoutEngine $engine, ?bool $columnTop = null, ?bool $pageTop = null): ?array
     {
         return ParallelSplit::measure(
             $js,
             0.0,
-            fn (int $j): LayoutResult => $this->layoutCell($cellsOf[$j], $j, $slots[$j]['width'], $rowStyle, new Constraints($slots[$j]['width'], null, $fresh), null, $engine),
+            fn (int $j): LayoutResult => $this->layoutCell($cellsOf[$j], $j, $slots[$j]['width'], $rowStyle, new Constraints($slots[$j]['width'], null, $fresh, columnTop: $columnTop, pageTop: $pageTop), null, $engine),
             static fn (int $j, Fragment $f): float => $f->height,
         );
     }
@@ -1271,14 +1288,14 @@ final class TableLayouter implements Layouter
      * $token, where $f resumed) when stretching changes its painting, else boxed.
      * $open: the cell's rows go on in the next slice, so it draws no bottom edge.
      */
-    private function stretch(TableCell $cell, int $j, Fragment $f, float $width, float $height, ComputedStyle $rowStyle, bool $fresh, LayoutEngine $engine, ?BreakToken $token = null, bool $open = false): Fragment
+    private function stretch(TableCell $cell, int $j, Fragment $f, float $width, float $height, ComputedStyle $rowStyle, bool $fresh, LayoutEngine $engine, ?BreakToken $token = null, bool $open = false, ?bool $columnTop = null, ?bool $pageTop = null): Fragment
     {
         $paints = $this->paintsStretched($cell, $j, $rowStyle, $engine);
         if ($f->height >= $height - self::EPSILON && !($open && $paints)) {
             return $f;
         }
         if ($paints) {
-            return $this->layoutCell($cell, $j, $width, $rowStyle, new Constraints($width, null, $fresh, $height, $height, $open), $token, $engine)->fragment ?? $f;
+            return $this->layoutCell($cell, $j, $width, $rowStyle, new Constraints($width, null, $fresh, $height, $height, $open, columnTop: $columnTop, pageTop: $pageTop), $token, $engine)->fragment ?? $f;
         }
         $box = new Fragment($f->width, $height);
         $box->addChild(0.0, 0.0, $f);

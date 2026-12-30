@@ -192,7 +192,7 @@ final class ColumnFlowsTest extends TestCase
     public function test_stray_break_message(): void
     {
         self::assertSame(
-            'A ColumnBreak only works inside a ColumnFlow (at "page > body > column-break[0]").',
+            'A ColumnBreak has to be directly inside a ColumnFlow, not in a row or table cell (at "page > body > column-break[0]").',
             ColumnFlows::strayBreak('page > body > column-break[0]')->getMessage(),
         );
     }

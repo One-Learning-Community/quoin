@@ -31,8 +31,14 @@ final class Paginator
     private float $scale = 1.0;
     private bool $fitsPage = false;
 
+    /** How many pages of the current run the body went on from because room ran out. */
+    private int $ranOver = 0;
+
     /** @var list<PageResult> what became of each page of the document, once paginate() is done */
     public private(set) array $results = [];
+
+    /** @var list<int> for each of them, how many of its pages it went on from because room ran out, not at a page break */
+    public private(set) array $overflows = [];
 
     public function __construct(private readonly LayoutEngine $engine, private readonly LayoutContext $ctx)
     {
@@ -51,16 +57,19 @@ final class Paginator
         $out = [];
         $this->each = $each;
         $this->results = [];
+        $this->overflows = [];
         $templates = $doc->pages();
         foreach ($templates as $i => $page) {
             // Overflow paths start at the template: "page > body > image[1]", or "page[2] > ..." with several.
             $name = count($templates) > 1 ? sprintf('page[%d]', $i) : 'page';
             $this->ctx->pushPath($name);
             $first = count($out) + 1;
+            $this->ranOver = 0;
             try {
                 [$scale, $minimum] = $this->paginatePage($page, $name, $out);
                 $result = new PageResult($i + 1, $first, count($out) + 1 - $first, $scale, $minimum);
                 $this->results[] = $result;
+                $this->overflows[] = $this->ranOver;
                 if ($minimum) {
                     $this->ctx->approximated(sprintf('content taller than its page at the smallest scale Page::fitContent() may use (%s), %s', round($scale, 3), $result->spilled() ? "which became {$result->count} pages" : 'cut off'));
                 }
@@ -81,6 +90,7 @@ final class Paginator
     {
         $page->checkMargins($name);
         $this->ctx->usePage($page);
+        $this->engine->forgetBoxes();
         $root = $this->ctx->rootStyle();
         $w = $page->width();
         $h = $page->height();
@@ -170,6 +180,7 @@ final class Paginator
                     // will be rendered.
                     $bandsFor($page->headerVariantOn(false, $number + 1), $page->footerVariantOn(false, $number + 1));
                     $emit(new Fragment($contentWidth, 0.0));
+                    $this->ranOver++;
                     continue;
                 }
                 if ($trial) {
@@ -187,6 +198,9 @@ final class Paginator
                 }
                 $emit(Scaled::fragment($res->fragment, $scale));
                 $token = $res->token;
+                if (self::ranOut($token)) {
+                    $this->ranOver++;
+                }
                 continue;
             }
 
@@ -312,9 +326,27 @@ final class Paginator
     {
         for ($at = $token; $at !== null; $at = $at->child) {
             if ($at->forced === ForcedBreak::Page) {
-                throw new InvalidStructure(sprintf('Page::fitContent() keeps the body on one page, so it can\'t have a page break in it (at %s > body). Put what follows the break in a Page of its own.', $name));
+                throw new InvalidStructure(sprintf('Page::fitContent() keeps the body on one page, so it can\'t have a break that starts a new page, such as a page break or a column break that moves on to a new page (at %s > body). Put what follows the break in a Page of its own.', $name));
             }
         }
+    }
+
+    /** Whether room ran out where the body stopped, in one of its columns or cells at least, and not just at page breaks. */
+    private static function ranOut(?BreakToken $token): bool
+    {
+        if ($token === null) {
+            return false;
+        }
+        if ($token->forced !== ForcedBreak::Page) {
+            return true; // a column break only gets here when the next column had no room for what follows it
+        }
+        for ($at = $token; $at !== null; $at = $at->child) {
+            if (array_any($at->parallel, self::ranOut(...))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function layoutBody(Node|Component $body, ComputedStyle $root, float $contentWidth, float $bodyHeight, ?BreakToken $token, bool $clipInPlace): LayoutResult

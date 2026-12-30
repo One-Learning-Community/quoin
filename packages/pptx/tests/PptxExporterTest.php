@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace Quoin\Pptx\Tests;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Phactorial\Math;
-use Quoin\{Column, Document, Equation, Image, Link, ListItem, ListNode, Page, PageNumber, PdfPage, QrCode, OverflowMode, Row, Span, Svg, Table, TableCell, TableRow, Text, Toc};
+use Quoin\{Column, ColumnBreak, Document, Equation, Image, Link, ListItem, ListNode, Node, Page, PageBreak, PageNumber, PdfPage, QrCode, OverflowMode, Row, Span, Svg, Table, TableCell, TableRow, Text, Toc};
 use Quoin\Exception\{LayoutOverflow, UnsupportedFeature};
 use Quoin\Export\ExportOptions;
 use Quoin\Pptx\{PptxExporter, PptxOptions};
@@ -97,6 +98,34 @@ final class PptxExporterTest extends TestCase
         self::assertGreaterThan(1, count($slides));
         self::assertSame(900, array_sum(array_map(static fn (string $s): int => substr_count(strip_tags($s), 'word'), $slides)));
         self::assertStringContainsString('content taller than its slide', implode("\n", $this->notes));
+    }
+
+    /** @param list<Node> $body */
+    #[DataProvider('breaks')]
+    public function testOnlyContentThatRanOutOfRoomIsReported(array $body, int $slides, ?string $took): void
+    {
+        self::assertCount($slides, $this->slides($this->page(...$body)));
+        self::assertSame($took === null ? [] : ["pptx: approximated content taller than its slide, which took $took at page"], $this->notes);
+    }
+
+    /** @return iterable<string, array{list<Node>, int, ?string}> */
+    public static function breaks(): iterable
+    {
+        $tall = static fn (): Text => Text::make(str_repeat('word ', 300))->size(pt(20)); // two slides
+        $flow = static fn (Node ...$nodes): Node => Column::make(...$nodes)->columns(2);
+        yield 'a page break' => [[Text::make('a'), PageBreak::make(), Text::make('b')], 2, null];
+        yield 'breakBefore()' => [[Text::make('a'), Text::make('b')->breakBefore()], 2, null];
+        yield 'in a column of a row' => [[Row::make(Column::make('a', PageBreak::make(), 'b'), Column::make('c'))], 2, null];
+        yield 'in a table cell' => [[Table::make()->row(Column::make('a', PageBreak::make(), 'b'), 'c')], 2, null];
+        yield 'first in a column of a row, below other content' => [[Text::make('intro'), Row::make(Column::make(PageBreak::make(), 'x'), 'y')], 2, null];
+        yield 'first in a column, below other content' => [[Text::make('intro'), Column::make(PageBreak::make(), 'x')], 2, null];
+        yield 'first in a table cell, below other content' => [[Text::make('intro'), Table::make()->row(TableCell::make(Column::make(PageBreak::make(), 'x')), 'y')], 2, null];
+        yield 'a column break in the last column' => [[$flow(Text::make('a'), ColumnBreak::make(), Text::make('b'), ColumnBreak::make(), Text::make('c'))], 2, null];
+        yield 'too much' => [[$tall()], 2, '1 more slide'];
+        yield 'too much after a break' => [[Text::make('a'), PageBreak::make(), $tall()], 3, '1 more slide'];
+        yield 'too much on both sides of a break' => [[$tall(), PageBreak::make(), $tall()], 4, '2 more slides'];
+        yield 'too much beside a break' => [[Row::make(Column::make('a', PageBreak::make(), 'b')->width(in(1)), Column::make($tall())->width(in(10)))], 2, '1 more slide'];
+        yield 'too tall for the column after a break' => [[Column::make('x')->height(in(4)), $flow(Text::make('a'), ColumnBreak::make(), Column::make('b')->height(in(5)))], 2, '1 more slide'];
     }
 
     public function testABlockEquationIsNativeWithAPictureFallback(): void
@@ -259,7 +288,7 @@ final class PptxExporterTest extends TestCase
                 }
             }
         }
-        self::assertSame([sprintf('pptx: approximated content taller than its slide, which became %d slides at page', count($slides))], $this->notes);
+        self::assertSame([sprintf('pptx: approximated content taller than its slide, which took %d more slides at page', count($slides) - 1)], $this->notes);
     }
 
     public function testATableCellKeepsTheTextOfABoxInIt(): void

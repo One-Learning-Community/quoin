@@ -77,7 +77,7 @@ final class HtmlColumnFlowTest extends TestCase
     public function test_stray_column_break_throws(): void
     {
         $this->expectException(InvalidStructure::class);
-        $this->expectExceptionMessageMatches('/ColumnBreak only works inside a ColumnFlow/');
+        $this->expectExceptionMessageMatches('/ColumnBreak has to be directly inside a ColumnFlow/');
         $this->html(View::make(ColumnBreak::make()));
     }
 

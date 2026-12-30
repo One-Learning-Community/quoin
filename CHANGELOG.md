@@ -24,6 +24,11 @@ and the project follows [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 - A page break in a column of a row, or in a table cell, no longer loses what follows it. The PDF left that content out without a warning, and did the same for `breakBefore()` and `breakAfter()`; a break at the start of the column or cell lost all of it. Now the page ends there and the content goes on in its column on the next page, so documents with such a break can get more pages. In content that has to stay on one page, such as a row with a height, a table header, rows joined by a `rowspan`, or a page header, the break is left out with a fidelity note and everything stays.
+- The error for a `ColumnBreak` in a row or table cell of a column flow no longer says it needs to be inside a column flow. It says it must be directly in one.
+- A page break, or `breakBefore()`, at the start of a column inside a column flow now starts a new page, wherever it falls in the flow, including the top of the second or third column. It used to be ignored, and the content went to the next column.
+- A column flow that starts partway down a page no longer leaves its other columns empty when a column inside it opens with a break. A `ColumnBreak` at the start of such a column used to move its content to the next page. Now it moves on to the next column of the same page, as the same break does directly in the flow.
+- A box that holds only a page break or a column break no longer leaves a blank page at the top of a page. The break is skipped there, as it is directly in the page. This applies to a box with no padding, border, margin or minimum height of its own; a `Card` or a padded `View` that holds only a break lays out as it did in 1.0.0.
+- A table row whose cell holds only a page break now starts a new page, as the same break does directly in the page. It used to be ignored.
 
 ## [1.0.0] - 2026-12-24
 

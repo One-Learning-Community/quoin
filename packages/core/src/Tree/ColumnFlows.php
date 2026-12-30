@@ -105,7 +105,7 @@ final class ColumnFlows
 
     public static function strayBreak(string $path): InvalidStructure
     {
-        return new InvalidStructure(sprintf('A ColumnBreak only works inside a ColumnFlow (at "%s").', $path));
+        return new InvalidStructure(sprintf('A ColumnBreak has to be directly inside a ColumnFlow, not in a row or table cell (at "%s").', $path));
     }
 
     private static function noEdge(\Quoin\Value\Edges $e): bool
