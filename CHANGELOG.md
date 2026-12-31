@@ -10,6 +10,10 @@ and the project follows [Semantic Versioning](https://semver.org/).
 - SVG previews: `Document::toSvg()` gives one self-contained SVG per page, with the same line breaks, page breaks and positions as the PDF. Text is drawn as shapes, so no fonts are needed. `SvgOptions` takes the shared options, `overflow:` and `cacheDir:`. Pages of other PDFs are left out with a warning, and text fonts must be TrueType. See [SVG previews](https://one-learning-community.github.io/quoin/guide/svg-previews.html).
 - Laravel: `->svg()` on a pending document. `->svg()->page(1)` can be returned from a route, and looping over `->svg()` gives every page.
 
+### Fixed
+
+- Minified SVG paths, as in Heroicons and most icon sets, draw correctly in PDFs. Numbers written without a space between them (`10-5`, `.5.5`, `a3 3 0 11-6 0`) were misread, which bent the shape.
+
 ## [1.1.0] - 2026-12-29
 
 PowerPoint export, in the new package `quoin/pptx`, and `fitContent()` for keeping content on one page or slide. Upgrading from 1.0 needs no code changes, and a `^1.0` requirement already allows 1.1. Update the Quoin packages together (`composer update 'quoin/*'`), since `quoin/docx` and `quoin/laravel` require the matching `quoin/core` minor. Add `quoin/pptx` for PowerPoint export.
