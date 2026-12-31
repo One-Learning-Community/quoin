@@ -5,6 +5,10 @@ and the project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-30
+
+SVG page previews, for showing a document in the browser exactly as its PDF looks, and a fix for minified SVG icons that drew as broken shapes. Upgrading from 1.1 needs no code changes, and a `^1.0` requirement already allows 1.2. Update the Quoin packages together (`composer update 'quoin/*'`), since `quoin/docx`, `quoin/pptx` and `quoin/laravel` require the matching `quoin/core` minor.
+
 ### Added
 
 - SVG previews: `Document::toSvg()` gives one self-contained SVG per page, with the same line breaks, page breaks and positions as the PDF. Text is drawn as shapes, so no fonts are needed. `SvgOptions` takes the shared options, `overflow:` and `cacheDir:`. Pages of other PDFs are left out with a warning, and text fonts must be TrueType. See [SVG previews](https://one-learning-community.github.io/quoin/guide/svg-previews.html).

@@ -25,7 +25,7 @@ You write templates with a small set of `<x-doc::*>` tags instead of HTML and CS
 
 **[Documentation](https://one-learning-community.github.io/quoin/)** · [Guide](https://one-learning-community.github.io/quoin/guide/) · [Laravel](https://one-learning-community.github.io/quoin/laravel/) · [Recipes](https://one-learning-community.github.io/quoin/laravel/recipes.html) · [Reference](https://one-learning-community.github.io/quoin/reference/blade-tags.html) · [Examples](https://one-learning-community.github.io/quoin/examples.html)
 
-> **Status: 1.1.** The public API won't break before 2.0. Minor versions add features and patch versions fix bugs. See [Status](#status) below.
+> **Status: 1.2.** The public API won't break before 2.0. Minor versions add features and patch versions fix bugs. See [Status](#status) below.
 
 ## Install
 
@@ -202,7 +202,7 @@ The docs are at [one-learning-community.github.io/quoin](https://one-learning-co
 
 ## Status
 
-This is 1.1. The public API won't break before 2.0. Minor versions add features and patch versions fix bugs.
+This is 1.2. The public API won't break before 2.0. Minor versions add features and patch versions fix bugs.
 
 - **What the promise covers.** [Versions and compatibility](https://one-learning-community.github.io/quoin/guide/compatibility.html) spells it out.
 - **Requirements.** PHP 8.4 or newer. `quoin/laravel` needs Laravel 12 or 13, and CI tests against both.

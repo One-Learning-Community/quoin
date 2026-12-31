@@ -4,7 +4,7 @@ The packages follow [Semantic Versioning](https://semver.org/).
 
 ## The promise
 
-The current version is 1.1. A breaking change to the public API waits for the next major version (2.0). Minor versions add features, and patch versions fix bugs. If you require `^1.0`, Composer takes every 1.x release and nothing past it. The [changelog](https://github.com/One-Learning-Community/quoin/blob/main/CHANGELOG.md) lists every change.
+The current version is 1.2. A breaking change to the public API waits for the next major version (2.0). Minor versions add features, and patch versions fix bugs. If you require `^1.0`, Composer takes every 1.x release and nothing past it. The [changelog](https://github.com/One-Learning-Community/quoin/blob/main/CHANGELOG.md) lists every change.
 
 Before 1.0, a 0.x minor version could change the API. You don't need to change any code to upgrade from 0.23 to 1.0.
 
@@ -18,7 +18,7 @@ Please report security problems privately, as the [security policy](https://gith
 
 `quoin/core`, `quoin/laravel`, `quoin/docx`, and `quoin/pptx` share one version number and are released together. Word export, PowerPoint export, and the Blade package use parts of the core that aren't public, so you need the same minor version of each.
 
-Composer enforces this for you. `quoin/docx`, `quoin/pptx`, and `quoin/laravel` pin `quoin/core` with a tilde, such as `~1.1.0`, so the minors stay aligned. A patch release can move forward on its own. A minor release needs all of them. If a patch ever has to change something one package uses from another, every package raises its minimum patch version (`~1.1.3`).
+Composer enforces this for you. `quoin/docx`, `quoin/pptx`, and `quoin/laravel` pin `quoin/core` with a tilde, such as `~1.2.0`, so the minors stay aligned. A patch release can move forward on its own. A minor release needs all of them. If a patch ever has to change something one package uses from another, every package raises its minimum patch version (`~1.1.3`).
 
 Equations come from `phactorial/phactorial`, which has its own version line and its own releases. The packages require `^1.0`, and Phactorial makes no breaking changes within 1.x, so any later 1.x release fits.
 

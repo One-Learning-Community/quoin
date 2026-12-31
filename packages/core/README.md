@@ -9,7 +9,7 @@ This is a page layout engine for modern PHP that writes PDFs. You build a docume
 
 **Documentation:** [one-learning-community.github.io/quoin](https://one-learning-community.github.io/quoin/guide/)
 
-> **Status: 1.1.** The public API won't break before 2.0. Minor versions add features and patch versions fix bugs. Using Laravel? See
+> **Status: 1.2.** The public API won't break before 2.0. Minor versions add features and patch versions fix bugs. Using Laravel? See
 > [`quoin/laravel`](../laravel) for the Blade front end of this same engine.
 
 ## Requirements
