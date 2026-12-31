@@ -7,6 +7,13 @@
 
 [![core](https://github.com/One-Learning-Community/quoin/actions/workflows/core.yml/badge.svg)](https://github.com/One-Learning-Community/quoin/actions/workflows/core.yml)
 [![laravel](https://github.com/One-Learning-Community/quoin/actions/workflows/laravel.yml/badge.svg)](https://github.com/One-Learning-Community/quoin/actions/workflows/laravel.yml)
+[![docx](https://github.com/One-Learning-Community/quoin/actions/workflows/docx.yml/badge.svg)](https://github.com/One-Learning-Community/quoin/actions/workflows/docx.yml)
+[![pptx](https://github.com/One-Learning-Community/quoin/actions/workflows/pptx.yml/badge.svg)](https://github.com/One-Learning-Community/quoin/actions/workflows/pptx.yml)
+
+[![quoin/core on Packagist](https://img.shields.io/packagist/v/quoin/core?label=quoin%2Fcore)](https://packagist.org/packages/quoin/core)
+[![quoin/laravel on Packagist](https://img.shields.io/packagist/v/quoin/laravel?label=quoin%2Flaravel)](https://packagist.org/packages/quoin/laravel)
+[![quoin/docx on Packagist](https://img.shields.io/packagist/v/quoin/docx?label=quoin%2Fdocx)](https://packagist.org/packages/quoin/docx)
+[![quoin/pptx on Packagist](https://img.shields.io/packagist/v/quoin/pptx?label=quoin%2Fpptx)](https://packagist.org/packages/quoin/pptx)
 
 **Page-aware PDF, Word, PowerPoint, and HTML for modern PHP.**
 
@@ -36,6 +43,13 @@ composer require quoin/laravel
 ```
 
 Without Laravel, install `quoin/core` instead. See [Not using Laravel?](#not-using-laravel)
+
+| Package on Packagist | What it's for |
+|---|---|
+| [`quoin/laravel`](https://packagist.org/packages/quoin/laravel) | Blade tags and Laravel responses. It installs `quoin/core` for you. |
+| [`quoin/core`](https://packagist.org/packages/quoin/core) | The layout engine and the PHP API, with PDF, HTML and SVG output. |
+| [`quoin/docx`](https://packagist.org/packages/quoin/docx) | Adds Word export. |
+| [`quoin/pptx`](https://packagist.org/packages/quoin/pptx) | Adds PowerPoint export. |
 
 ## A Blade document
 
