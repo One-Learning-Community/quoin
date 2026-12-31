@@ -178,4 +178,18 @@ final class SvgPdfTest extends TestCase
         }
         return $fonts;
     }
+
+    /** Icon sets and SVG minifiers write arcs like this one; it drew as a broken shape. */
+    public function test_a_minified_path_draws_like_the_written_out_one(): void
+    {
+        $draw = static fn (string $d): string => self::pdf(Svg::fromString("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path d=\"$d\" fill=\"none\" stroke=\"#000\"/></svg>"));
+        $a = self::raster($draw('M15 12a3 3 0 11-6 0 3 3 0 016 0z'));
+        $b = self::raster($draw('M15 12 a3 3 0 1 1 -6 0 a3 3 0 0 1 6 0 z'));
+        self::assertTrue(self::ink($a, 62, 50));
+        self::assertTrue(self::ink($a, 37, 50));
+        self::assertFalse(self::ink($a, 50, 50));
+        for ($i = 0; $i < 100; $i++) {
+            self::assertSame(imagecolorat($b, $i, 50), imagecolorat($a, $i, 50));
+        }
+    }
 }

@@ -5,6 +5,10 @@ and the project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Minified SVG paths, as in Heroicons and most icon sets, draw correctly in PDFs. Numbers written without a space between them (`10-5`, `.5.5`, `a3 3 0 11-6 0`) were misread, which bent the shape.
+
 ## [1.1.0] - 2026-12-29
 
 PowerPoint export, in the new package `quoin/pptx`, and `fitContent()` for keeping content on one page or slide. Upgrading from 1.0 needs no code changes, and a `^1.0` requirement already allows 1.1. Update the Quoin packages together (`composer update 'quoin/*'`), since `quoin/docx` and `quoin/laravel` require the matching `quoin/core` minor. Add `quoin/pptx` for PowerPoint export.
