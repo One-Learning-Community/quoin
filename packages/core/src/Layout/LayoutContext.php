@@ -132,7 +132,7 @@ final class LayoutContext
 
     public function itemizer(): Itemizer
     {
-        // Strict mode checks text on the painted pages (PdfExporter), so a header laid out only to measure it never throws.
+        // Strict mode checks text on the painted pages (PageLayout), so a header laid out only to measure it never throws.
         // A weak reference, so the context and its itemizers form no cycle: the export's caches are freed when it returns.
         $self = \WeakReference::create($this);
         return $this->itemizers[$this->theme] ??= new Itemizer($this->fonts, static function (string $msg, string $run = '') use ($self): void {
@@ -265,12 +265,12 @@ final class LayoutContext
     /**
      * Characters no font has are left out of the PDF's text. The characters are gathered per node and feature while it
      * is laid out and reported by flushGlyphNotes() as one `dropped` note naming them. D9: only formats that draw with
-     * the embedded fonts (the PDF) report this; Word and browsers fall back to their own fonts. Strict mode
-     * throws from the painted pages (PdfExporter) instead.
+     * the registered fonts (PDF and SVG) report this; Word and browsers fall back to their own fonts. Strict mode
+     * throws from the painted pages (PageLayout) instead.
      */
     public function droppedGlyphs(string $feature, string $chars = '', ?string $path = null): void
     {
-        if ($this->format !== 'pdf' || $this->muted || $this->onWarning === null) {
+        if (!in_array($this->format, ['pdf', 'svg'], true) || $this->muted || $this->onWarning === null) {
             return;
         }
         $chars = str_replace("\u{FFFD}", '', $chars); // drawn from the bundled math font, never missing
