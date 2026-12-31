@@ -118,6 +118,11 @@ final readonly class SvgDocument
                 $title = AltText::normalize($el->textContent);
             }
             $hasText = $hasText || $name === 'text';
+            if ($name === 'path' && $el->hasAttribute('d')) {
+                $el->setAttribute('d', PathData::spaced($el->getAttribute('d')));
+            } elseif (($name === 'polygon' || $name === 'polyline') && $el->hasAttribute('points')) {
+                $el->setAttribute('points', PathData::spacedPoints($el->getAttribute('points')));
+            }
             if (in_array($name, self::UNSUPPORTED, true)) {
                 $unsupported['<' . $name . '>'] = true;
             }
