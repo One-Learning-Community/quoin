@@ -150,6 +150,7 @@ While you're writing a document, preview routes show it with sample data at a fi
 - AES-256 encryption with permissions.
 - HTML export from the same template.
 - Word export with `quoin/docx`. It writes real Word headings, lists and tables, and a table of contents field.
+- SVG previews. `toSvg()` gives you one image per page that looks like the PDF, to show in a browser.
 - PowerPoint export with `quoin/pptx`. Each page becomes a slide with text, lists, tables and equations people can edit. Pages can have speaker notes, and the slides can take their look from your own PowerPoint template.
 
 **Errors**

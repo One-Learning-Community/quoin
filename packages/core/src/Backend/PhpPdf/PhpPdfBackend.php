@@ -59,6 +59,10 @@ final class PhpPdfBackend implements Backend, PdfPageLoader, TaggingCapability
 
     /** @var array<string, PhpPdfFont> */
     private array $fonts = [];
+    /** Whether to keep the files of the images loaded. */
+    private bool $keepsImageBytes = false;
+    /** @var array<string, string> those files, by handle id */
+    private array $imageBytes = [];
     private readonly FontStateCache $fontCache;
     private readonly GdImageConverter $gd;
     /** Handed to the next constructor call by withImageConverter(). */
@@ -92,6 +96,28 @@ final class PhpPdfBackend implements Backend, PdfPageLoader, TaggingCapability
         }
     }
 
+    /**
+     * Keeps each image's file from here on, for output that embeds the file instead of the PDF's version of it.
+     *
+     * @internal
+     */
+    public function keepImageBytes(): self
+    {
+        $this->keepsImageBytes = true;
+        return $this;
+    }
+
+    /**
+     * The image's file as it was loaded, or a PNG of the frame the PDF shows for one that could be animated.
+     *
+     * @internal
+     * @throws \LogicException for an image loaded before keepImageBytes()
+     */
+    public function imageBytes(ImageHandle $image): string
+    {
+        return $this->imageBytes[$image->id()] ?? throw new \LogicException('The bytes of this image were not kept; call keepImageBytes() before loading it.');
+    }
+
     /** @internal The backend contract; the exporter calls it. */
     public function loadFont(string $path): FontHandle
     {
@@ -108,7 +134,7 @@ final class PhpPdfBackend implements Backend, PdfPageLoader, TaggingCapability
         } catch (\Throwable $e) {
             throw new FontNotFound('Font file is not a valid TrueType/OpenType font: ' . $path, 0, $e);
         }
-        return $this->fonts[$real] = new PhpPdfFont($font, sha1($real));
+        return $this->fonts[$real] = new PhpPdfFont($font, sha1($real), $real);
     }
 
     /** @internal The backend contract; the exporter calls it. */
@@ -147,6 +173,9 @@ final class PhpPdfBackend implements Backend, PdfPageLoader, TaggingCapability
         }
         return ImageFormat::quietly(function () use ($bytes, $mime): PhpPdfImage {
             $embed = $this->gd->handles($mime) ? $this->gd->toPng($bytes, $mime) : $bytes;
+            if ($this->keepsImageBytes) {
+                $this->imageBytes[sha1($bytes)] = ImageFormat::mayAnimate($bytes, $mime) ? $embed : $bytes;
+            }
             return new PhpPdfImage(PdfImage::fromBytes($embed), sha1($bytes));
         });
     }
@@ -237,7 +266,7 @@ final class PhpPdfBackend implements Backend, PdfPageLoader, TaggingCapability
                     $this->drawOps($pdfPage, $page->height, $page->ops);
                 }
             }
-            if ($tagged) {
+            if ($this->root !== null) {
                 $this->headings = $this->root->headings();
                 $this->structureHasContent = $this->root->holdsContent();
                 $this->writeStructure($doc, $this->root);

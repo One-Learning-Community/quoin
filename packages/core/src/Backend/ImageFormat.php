@@ -36,6 +36,17 @@ final class ImageFormat
         };
     }
 
+    /** Whether a viewer could play $bytes as an animation: any GIF, and WebP or AVIF that says it is one. */
+    public static function mayAnimate(string $bytes, string $mime): bool
+    {
+        return match ($mime) {
+            'image/gif' => true,
+            'image/webp' => substr($bytes, 12, 4) === 'VP8X' && (ord($bytes[20] ?? "\0") & 0x02) !== 0,
+            'image/avif' => substr($bytes, 8, 4) === 'avis',
+            default => false,
+        };
+    }
+
     /**
      * Whether $bytes is a whole image of a readable format, judged by structure
      * (not just the magic number): PNG chunks up to IEND, JPEG markers to a scan, a

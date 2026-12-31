@@ -103,4 +103,35 @@ final class PhpPdfFontTest extends TestCase
             @unlink($tmp);
         }
     }
+
+    public function test_glyph_run_ends_where_advance_does(): void
+    {
+        $f = $this->font();
+        foreach ([0.0, 2.0] as $spacing) {
+            $run = $f->glyphRun('AVATAR To. office', 12, $spacing);
+            $last = $run[count($run) - 1]['x'] + $f->advance('e', 12) + $spacing;
+            self::assertEqualsWithDelta($f->advance('AVATAR To. office', 12, $spacing), $last, 0.0001);
+        }
+    }
+
+    public function test_glyph_run_kerns_only_without_letter_spacing(): void
+    {
+        $f = $this->font();
+        self::assertLessThan($f->advance('A', 12), $f->glyphRun('AV', 12)[1]['x']);
+        self::assertEqualsWithDelta($f->advance('A', 12) + 2, $f->glyphRun('AV', 12, 2.0)[1]['x'], 0.0001);
+    }
+
+    public function test_glyph_run_of_a_missing_character_takes_1000_units(): void
+    {
+        $run = $this->font()->glyphRun('中a', 10);
+        self::assertSame(0, $run[0]['gid']);
+        self::assertEqualsWithDelta(10.0, $run[1]['x'], 0.0001);
+        self::assertSame([], $this->font()->glyphRun('', 10));
+    }
+
+    public function test_path_and_units_per_em(): void
+    {
+        self::assertSame(realpath(self::INTER), $this->font()->path());
+        self::assertSame(2048, $this->font()->unitsPerEm());
+    }
 }

@@ -5,6 +5,11 @@ and the project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- SVG previews: `Document::toSvg()` gives one self-contained SVG per page, with the same line breaks, page breaks and positions as the PDF. Text is drawn as shapes, so no fonts are needed. `SvgOptions` takes the shared options, `overflow:` and `cacheDir:`. Pages of other PDFs are left out with a warning, and text fonts must be TrueType. See [SVG previews](https://one-learning-community.github.io/quoin/guide/svg-previews.html).
+- Laravel: `->svg()` on a pending document. `->svg()->page(1)` can be returned from a route, and looping over `->svg()` gives every page.
+
 ### Fixed
 
 - Minified SVG paths, as in Heroicons and most icon sets, draw correctly in PDFs. Numbers written without a space between them (`10-5`, `.5.5`, `a3 3 0 11-6 0`) were misread, which bent the shape.

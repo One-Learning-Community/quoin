@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Quoin\Export;
 
-use Quoin\{Annotated, Document, Equation, Node, Page, PageBreak, Table, Text, View};
+use Quoin\{Annotated, Document, Equation, Node, Page, PageBreak, PdfPage, Table, Text, View};
 use Quoin\Layout\TableGrid;
 use Quoin\Markup\{MathNotes, Note};
 use Quoin\Style\{ComputedStyle, Direction, PageThemes, StyleResolver};
@@ -20,13 +20,13 @@ final class NoteReporter implements TreeVisitor
     /** A colspan the grid cut at its last column: in every format, since each lays the columns out from the same grid. */
     public const string COLSPAN_CLAMPED = 'table cell colspan runs past column ' . TableGrid::MAX_COLUMNS . '; clamped';
 
-    private function __construct(private readonly Fidelity $fidelity)
+    private function __construct(private readonly Fidelity $fidelity, private readonly int $pageCount)
     {
     }
 
     public static function report(Document $doc, StyleResolver|PageThemes $styles, Fidelity $fidelity): void
     {
-        (new TreeWalker($styles))->walk($doc, new self($fidelity));
+        (new TreeWalker($styles))->walk($doc, new self($fidelity, count($doc->pages())));
     }
 
     public function enter(Node $node, ComputedStyle $style, Visit $at): bool
@@ -42,6 +42,9 @@ final class NoteReporter implements TreeVisitor
         }
         if (($node instanceof Text || $node instanceof View) && $node->contentFit() !== null && in_array($this->fidelity->format, ['docx', 'html'], true)) {
             $this->fidelity->approximated('fitContent(), content kept at its full size', $at->path());
+        }
+        if ($node instanceof PdfPage && $this->fidelity->format === 'svg') {
+            $this->fidelity->dropped('a page of another PDF', $at->path());
         }
         if ($node instanceof Equation) {
             $this->reportAll(MathNotes::of($node->math()), $at);
@@ -85,6 +88,9 @@ final class NoteReporter implements TreeVisitor
 
     public function enterPage(Page $page, int $index): void
     {
+        if ($page->templatePage() !== null && $this->fidelity->format === 'svg') {
+            $this->fidelity->dropped('PDF page template', $this->pageCount > 1 ? sprintf('page[%d]', $index) : 'page');
+        }
     }
 
     public function leavePage(Page $page, int $index): void

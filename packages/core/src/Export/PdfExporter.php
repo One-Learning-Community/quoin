@@ -7,11 +7,6 @@ namespace Quoin\Export;
 use Quoin\Backend\{Backend, TaggingCapability};
 use Quoin\Document;
 use Quoin\Exception\{InvalidStructure, UnsupportedFeature};
-use Quoin\Layout\{LayoutContext, LayoutEngine, Paginator};
-use Quoin\Paint\{Clip, Op, Opacity, PageDisplayList, Painter, Tagged, TextRun};
-use Quoin\Style\PageThemes;
-use Quoin\Text\FontRegistry;
-use Quoin\Toc\TocIndex;
 
 /** @internal Engine detail, not public API. It may change in any release. */
 final class PdfExporter implements Exporter
@@ -32,40 +27,18 @@ final class PdfExporter implements Exporter
         $pdfA = $options->pdfA();
         $wantsTags = $options->tagged() || ($pdfA?->requiresTagging() ?? false);
         $tagged = $wantsTags && self::requireTaggable($doc, $options, $backend, $pdfA?->requiresTagging() === true ? $pdfA : null);
-        $fonts = $options->fonts();
-        $themes = PageThemes::for($options->theme(), $doc);
-        NoteReporter::report($doc, $themes, new Fidelity('pdf', $options));
-        $ctx = new LayoutContext(
-            FontRegistry::fromSet($fonts, $backend),
-            $themes->document(),
-            $backend,
-            $options->overflow(),
-            $options->onWarning(),
-            $fonts->fallbacks,
-        );
-        $ctx->themes = $themes;
-        $ctx->bookmarks = $options->bookmarks();
-        $ctx->tagged = $tagged;
-        $ctx->strict = $options->strict();
-        $ctx->toc = TocIndex::collect($doc, $themes);
-        // Each page is painted as soon as it is laid out, so its layout is freed before the next page's.
-        $paginator = new Paginator(new LayoutEngine($ctx), $ctx);
-        $pages = Painter::resolve($paginator->paginate($doc, Painter::paintPage(...)));
-        $ctx->flushGlyphNotes();
-        if ($options->strict()) {
-            self::requireGlyphs($pages);
-        }
+        $layout = PageLayout::of($doc, $options, $backend, $options->overflow(), 'pdf', $options->bookmarks(), $tagged);
 
         $meta = $doc->meta()->withEncryption($options->encryption());
 
-        $bytes = $backend->render($meta, $pages, $tagged, $pdfA);
-        $ctx->flushGlyphNotes(); // SVG text resolves its fonts while the pages are written
+        $bytes = $backend->render($meta, $layout->pages, $tagged, $pdfA);
+        $layout->flushGlyphNotes(); // SVG text resolves its fonts while the pages are written
         if ($tagged && $backend instanceof TaggingCapability) {
             self::checkHeadings($backend->headings(), $options);
             self::checkContent($backend->structureHasContent(), $options);
         }
 
-        return new Output($bytes, 'application/pdf', 'pdf', $paginator->results);
+        return new Output($bytes, 'application/pdf', 'pdf', $layout->results);
     }
 
     /**
@@ -161,48 +134,6 @@ final class PdfExporter implements Exporter
                 $options->onWarning()?->__invoke('pdf: ' . $message);
             }
             $previous = $level;
-        }
-    }
-
-    /**
-     * Strict mode: text on a page with characters its font has no glyph for (they print as empty boxes) throws.
-     *
-     * @param list<PageDisplayList> $pages
-     * @throws UnsupportedFeature
-     */
-    private static function requireGlyphs(array $pages): void
-    {
-        foreach ($pages as $i => $page) {
-            foreach (self::textRuns($page->ops) as $run) {
-                if ($run->font->covers($run->text)) {
-                    continue;
-                }
-                $missing = implode('', array_filter(
-                    array_unique(mb_str_split($run->text, 1, 'UTF-8')),
-                    static fn (string $ch): bool => !$run->font->covers($ch),
-                ));
-                throw UnsupportedFeature::from(new FidelityReport(
-                    FidelityLevel::Dropped,
-                    'pdf',
-                    sprintf('characters no font has ("%s"; register a fallback font that has them)', $missing),
-                    sprintf('page %d', $i + 1),
-                ));
-            }
-        }
-    }
-
-    /**
-     * @param list<Op> $ops
-     * @return iterable<TextRun>
-     */
-    private static function textRuns(array $ops): iterable
-    {
-        foreach ($ops as $op) {
-            if ($op instanceof TextRun) {
-                yield $op;
-            } elseif ($op instanceof Clip || $op instanceof Opacity || $op instanceof Tagged) {
-                yield from self::textRuns($op->ops);
-            }
         }
     }
 
