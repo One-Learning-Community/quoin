@@ -6,7 +6,7 @@ namespace Quoin;
 
 use Quoin\Exception\InvalidStructure;
 use Quoin\Support\Utf8;
-use Quoin\Export\{ExportOptions, Exporter, HtmlExporter, HtmlOptions, Output, PdfExporter, PdfOptions};
+use Quoin\Export\{ExportOptions, Exporter, HtmlExporter, HtmlOptions, Output, PdfExporter, PdfOptions, SvgExporter, SvgOptions, SvgPages};
 use Quoin\Paint\DocumentMeta;
 use Quoin\Style\ThemeOverride;
 
@@ -114,15 +114,24 @@ final class Document
      */
     public function export(Exporter $exporter, ?ExportOptions $options = null): Output
     {
-        if ($this->pages === []) {
-            throw new InvalidStructure('A document needs at least one page: Document::make(Page::a4()->body(...)).');
-        }
+        $this->requirePages();
+
+        return self::withoutCollector(fn (): Output => $exporter->export($this, $options ?? $exporter->defaultOptions()));
+    }
+
+    /**
+     * @template T
+     * @param \Closure(): T $export
+     * @return T
+     */
+    private static function withoutCollector(\Closure $export): mixed
+    {
         $gc = gc_enabled();
         if ($gc) {
             gc_disable();
         }
         try {
-            return $exporter->export($this, $options ?? $exporter->defaultOptions());
+            return $export();
         } finally {
             if ($gc) {
                 gc_enable();
@@ -139,5 +148,23 @@ final class Document
     public function toHtml(?HtmlOptions $options = null): Output
     {
         return $this->export(new HtmlExporter(), $options);
+    }
+
+    /**
+     * One SVG per page, drawn like the PDF: for showing the pages in a browser. Text is drawn as shapes, so it needs no
+     * fonts and can't be selected. Pages of other PDFs are left out, with a warning.
+     */
+    public function toSvg(?SvgOptions $options = null): SvgPages
+    {
+        $this->requirePages();
+
+        return self::withoutCollector(fn (): SvgPages => (new SvgExporter())->export($this, $options ?? new SvgOptions()));
+    }
+
+    private function requirePages(): void
+    {
+        if ($this->pages === []) {
+            throw new InvalidStructure('A document needs at least one page: Document::make(Page::a4()->body(...)).');
+        }
     }
 }

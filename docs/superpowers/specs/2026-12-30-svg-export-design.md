@@ -64,11 +64,13 @@ draw each other's letters. The same document still gives the same bytes.
 
 **Opacity.** It's applied to each shape, not to the group, because that's what the PDF does.
 
-**Embedded SVGs.** Each goes in as an image, so its ids and styles can't affect the page. First its text becomes
-outlines in the fonts the PDF would use, and whatever the PDF writer skips (`SvgDocument::$unsupported`) is removed.
-Otherwise the preview would show things the PDF doesn't.
+**Embedded SVGs.** Each is read the way php-pdf's SVG renderer reads it, and written as new shapes with every property
+spelled out. That renderer supports part of SVG and treats some of it differently from a browser: `x` and `y` on a
+`<use>`, unknown colors, group opacity. Copying the source would show the browser's reading of it. Writing new shapes also
+keeps the source's styles, ids and scripts out of the page. (Changed while building: the first design embedded each as an
+image, which cut off content outside the view box and came out blurred in `rsvg-convert`.)
 
-**Images.** Embedded in the file, in their original format.
+**Images.** Embedded in the file, in their original format. An animated one goes in as the still frame the PDF shows.
 
 **Links.** Web and mail links stay clickable when the SVG is inline. Links within the document are left out, since their
 target may be in another file.
