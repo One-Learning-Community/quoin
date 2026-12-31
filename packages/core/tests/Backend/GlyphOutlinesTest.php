@@ -32,7 +32,7 @@ final class GlyphOutlinesTest extends TestCase
         $font = self::font(Math::stixTwoMathPath());
         $expected = Font::fromFile(Math::stixTwoMathPath());
         $different = [];
-        for ($gid = 0, $n = $font->pdfFont()->ttf()->numGlyphs(); $gid < $n; $gid++) {
+        for ($gid = 0, $n = $font->pdfFont()->ttf()->numGlyphs(); $gid < $n; $gid += 10) { // every one would take 60 MB
             if ($font->outline($gid) !== $expected->outlinePath($gid)) {
                 $different[] = $gid;
             }

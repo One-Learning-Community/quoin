@@ -74,6 +74,7 @@ Output formats:
 | `->docx()` | Gives you a Word file. You need `quoin/docx` installed, or it throws `MissingExporter`. See [Word export](/guide/word-export.md). |
 | `->pptx(template: $path)` | Gives you a PowerPoint file, in the look of a template if you pass one. You need `quoin/pptx` installed, or it throws `MissingExporter`. See [PowerPoint export](/guide/powerpoint-export.md). |
 | `->html()` | Gives you the HTML. See [HTML export](/guide/html-export.md). |
+| `->svg()` | Gives you one SVG image per page, for previews: `->svg()->page(1)`. See [SVG previews](/guide/svg-previews.md). |
 | `->document()` | Gives you the core `Document` object the view built, if you want to work with it in PHP. |
 
 On a PDF, Word, or PowerPoint file you can then call `download()`, `streamDownload()`, `inline()`, `save()`, `store()`, `toString()` or `attachment()`. The [quick start](./README.md#a-route) says what each one does. There's also `output()`, which gives you the core `Output` object if you need it in PHP. Its `pages()` method says [how many pages each page became](/guide/pages.md#fitting-content-on-one-page).

@@ -102,7 +102,7 @@ The headings, lists, tables and page numbers in the Word file are real Word feat
 
 For PowerPoint, install `quoin/pptx` and call `pptx()`. Each page becomes a slide. See [PowerPoint export](/guide/powerpoint-export.md).
 
-There's also `html()`, which gives you the document as a full web page or as a fragment to put inside one of your own pages. See [HTML export](/guide/html-export.md).
+There's also `html()`, which gives you the document as a full web page or as a fragment to put inside one of your own pages. See [HTML export](/guide/html-export.md). To show the pages in a browser exactly as the PDF has them, use `svg()`. See [SVG previews](/guide/svg-previews.md).
 
 ## Mail
 

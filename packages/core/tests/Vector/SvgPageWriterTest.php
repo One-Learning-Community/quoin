@@ -128,6 +128,16 @@ final class SvgPageWriterTest extends TestCase
         $jpeg = TestImages::jpeg();
         $svg = $this->write(new Opacity(0.5, [new DrawImage(1, 2, 30, 40, $this->backend->loadImageBytes($jpeg))]));
         // The PDF ignores the camera's rotation flag, and a browser would follow it.
-        self::assertStringContainsString('<image x="1" y="2" width="30" height="40" preserveAspectRatio="none" style="image-orientation:none" opacity="0.5" href="data:image/jpeg;base64,' . base64_encode($jpeg) . '"/>', $svg);
+        self::assertMatchesRegularExpression('~<image id="(q[0-9a-f]{8}-i0)" width="30" height="40" preserveAspectRatio="none" style="image-orientation:none" href="data:image/jpeg;base64,' . preg_quote(base64_encode($jpeg), '~') . '"/>.*<use href="#\1" x="1" y="2" opacity="0.5"/>~', $svg);
+    }
+
+    #[RequiresPhpExtension('gd')]
+    public function test_a_repeated_image_is_embedded_once(): void
+    {
+        $image = $this->backend->loadImageBytes(TestImages::jpeg());
+        $svg = $this->write(new DrawImage(0, 0, 40, 20, $image), new DrawImage(5, 50, 40, 20, $image), new DrawImage(60, 10, 20, 40, $image));
+        self::assertSame(1, substr_count($svg, 'base64,'));
+        self::assertStringContainsString('x="5" y="50"/>', $svg);
+        self::assertStringContainsString('transform="matrix(0.5 0 0 2 60 10)"/>', $svg);
     }
 }

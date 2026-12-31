@@ -53,7 +53,11 @@ final class EmbeddedSvg
     {
         $dom = new \DOMDocument();
         // Checked when the document was parsed; without the namespace, elements are found by their plain names.
-        if (!$dom->loadXML((string) preg_replace('~\sxmlns="http://www\.w3\.org/2000/svg"~', '', $op->svg->xml), LIBXML_NONET) || $dom->documentElement === null) {
+        $previous = libxml_use_internal_errors(true);
+        $dom->loadXML((string) preg_replace('~\sxmlns="http://www\.w3\.org/2000/svg"~', '', $op->svg->xml), LIBXML_NONET);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+        if ($dom->documentElement === null) {
             return '';
         }
         $root = $dom->documentElement;

@@ -140,4 +140,17 @@ final class EmbeddedSvgTest extends TestCase
     {
         self::assertStringStartsWith('<g transform="matrix(0.5 0 0 0.5 25 5)" stroke-miterlimit="10">', self::draw('<rect width="5" height="5"/>', 'viewBox="-50 -10 200 200" preserveAspectRatio="xMinYMin"'));
     }
+
+    /** Common in markup copied out of a web page; a warning here would be an exception in Laravel. */
+    public function test_an_undeclared_prefix_gives_no_warning(): void
+    {
+        $svg = Svg::fromString('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g inkscape:label="Layer 1"><rect width="7" height="7"/></g></svg>');
+        set_error_handler(static fn (int $no, string $message): never => throw new \ErrorException($message));
+        try {
+            $out = Document::make(Page::a5()->body($svg))->toSvg(new SvgOptions(cacheDir: false))->page(1)->bytes();
+        } finally {
+            restore_error_handler();
+        }
+        self::assertStringContainsString('width="7" height="7"', $out);
+    }
 }
